@@ -1,4 +1,5 @@
 import type { ApiRequest, ApiResponse } from "../../http/types";
+import { nextSerialNo } from "../../lib/serial";
 import axios from "axios";
 import { validationResult } from "express-validator";
 import { isValidObjectId } from "../../middleware/auth";
@@ -682,35 +683,10 @@ export const buyDataPlan = async (req: ApiRequest, res: ApiResponse) => {
 	}
 };
 
+/** Kept for the controllers not yet moved to services: answers the request itself on failure, as before. */
 export const getSerialNo = async (res, model, category, deepRoot) => {
 	try {
-		var userInit = await model.find(deepRoot ? deepRoot : {});
-		let maxSerial =
-			userInit.length > 0
-				? userInit.map(
-						item =>
-							category === item.item_id.substring(0, category.length) &&
-							Number(
-								item.item_id.slice(
-									category.length + 1,
-									item?.item_id?.lastIndexOf("|")
-								)
-							)
-					)
-				: [];
-		let initSerial =
-			maxSerial.length === 0 ? 0 : Math.max(...maxSerial.map(item => item));
-		let finalSerial = initSerial + 1;
-
-		if (finalSerial <= 9) {
-			return `${category}|0${finalSerial}|${moment().format(
-				"YYYYMMDDHHmmssASSS"
-			)}`;
-		} else {
-			return `${category}|${finalSerial}|${moment().format(
-				"YYYYMMDDHHmmssASSS"
-			)}`;
-		}
+		return await nextSerialNo(model, category, deepRoot);
 	} catch (error) {
 		console.log(error.message);
 		return res.status(500).json({

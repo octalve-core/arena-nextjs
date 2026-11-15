@@ -34,9 +34,9 @@ Agent/admin pages (users, wallets, transactions, controls, administration).
 | `src/client/agent/transactions/add.tsx`             | 949   |
 | `src/client/agent/transactions/index.tsx`           | 43    |
 | `src/client/agent/users/index.tsx`                  | 72    |
-| `src/client/agent/users/profile/[id].tsx`           | 295   |
+| `src/client/agent/users/profile/[id].tsx`           | 297   |
 | `src/client/agent/users/purchase/[id].tsx`          | 72    |
-| `src/client/agent/users/upgrade.tsx`                | 227   |
+| `src/client/agent/users/upgrade.tsx`                | 228   |
 | `src/client/agent/users/wallet/[id].tsx`            | 138   |
 | `src/client/agent/wallets/bonus-data.tsx`           | 156   |
 | `src/client/agent/wallets/bonus.tsx`                | 23    |

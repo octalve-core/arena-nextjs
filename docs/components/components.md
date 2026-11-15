@@ -11,9 +11,9 @@ Feature components used by the page folders (dashboards, products, wallets, tran
 | `src/client/components/Charts.tsx`                                    | 208   |
 | `src/client/components/Converter.tsx`                                 | 955   |
 | `src/client/components/Dashboard.tsx`                                 | 211   |
-| `src/client/components/DefaultHeader.tsx`                             | 143   |
-| `src/client/components/dev/dev-inbox.css`                             | 315   |
-| `src/client/components/dev/DevEmailInbox.tsx`                         | 428   |
+| `src/client/components/DefaultHeader.tsx`                             | 144   |
+| `src/client/components/dev/dev-inbox.css`                             | 318   |
+| `src/client/components/dev/DevEmailInbox.tsx`                         | 429   |
 | `src/client/components/Documentation.tsx`                             | 77    |
 | `src/client/components/ErrorPage.tsx`                                 | 42    |
 | `src/client/components/Faqs.tsx`                                      | 172   |
@@ -32,7 +32,7 @@ Feature components used by the page folders (dashboards, products, wallets, tran
 | `src/client/components/home-six/HomeSixCard.tsx`                      | 53    |
 | `src/client/components/home-six/HomeSixNav.tsx`                       | 86    |
 | `src/client/components/home-subscription/home-subscription.style.tsx` | 31    |
-| `src/client/components/home-three/home-three-nav.tsx`                 | 63    |
+| `src/client/components/home-three/home-three-nav.tsx`                 | 68    |
 | `src/client/components/home-three/service-card.tsx`                   | 23    |
 | `src/client/components/index.ts`                                      | 17    |
 | `src/client/components/LoadMore.tsx`                                  | 77    |
@@ -46,8 +46,8 @@ Feature components used by the page folders (dashboards, products, wallets, tran
 | `src/client/components/Products/index.tsx`                            | 122   |
 | `src/client/components/Products/tv-subscriptions.tsx`                 | 743   |
 | `src/client/components/Referral.tsx`                                  | 184   |
-| `src/client/components/Settings.tsx`                                  | 2449  |
+| `src/client/components/Settings.tsx`                                  | 2461  |
 | `src/client/components/Sidebar.tsx`                                   | 310   |
-| `src/client/components/Transactions/index.tsx`                        | 1375  |
+| `src/client/components/Transactions/index.tsx`                        | 1376  |
 | `src/client/components/Users/index.tsx`                               | 671   |
 | `src/client/components/Wallets/index.tsx`                             | 3102  |

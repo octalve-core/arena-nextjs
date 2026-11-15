@@ -7,7 +7,7 @@ Redux store, reducers, action creators, `GlobalState` context (`Context.tsx`), a
 | File                                             | Lines |
 | ------------------------------------------------ | ----- |
 | `src/client/store/Actions/ActionTypes.ts`        | 350   |
-| `src/client/store/Actions/AuthActions.ts`        | 242   |
+| `src/client/store/Actions/AuthActions.ts`        | 244   |
 | `src/client/store/Actions/GeneralAction.ts`      | 1282  |
 | `src/client/store/Actions/UserActions.ts`        | 400   |
 | `src/client/store/Config.ts`                     | 23    |
@@ -22,7 +22,7 @@ Redux store, reducers, action creators, `GlobalState` context (`Context.tsx`), a
 | `src/client/store/Reducer/GeneralReducer.ts`     | 395   |
 | `src/client/store/Reducer/index.ts`              | 63    |
 | `src/client/store/Reducer/ManualReducer.ts`      | 222   |
-| `src/client/store/Reducer/SettingsReducer.ts`    | 105   |
+| `src/client/store/Reducer/SettingsReducer.ts`    | 106   |
 | `src/client/store/Reducer/StatReducer.ts`        | 206   |
 | `src/client/store/Reducer/UseCaseReducer.ts`     | 117   |
 | `src/client/store/Reducer/UserReducer.ts`        | 253   |

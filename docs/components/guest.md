@@ -19,11 +19,11 @@ Guest (signed-out) marketing/auth screens (landing variants `home-one`…`home-s
 | `src/client/guest/home-one/index.tsx`          | 452   |
 | `src/client/guest/home-seven/index.tsx`        | 621   |
 | `src/client/guest/home-six/index.tsx`          | 325   |
-| `src/client/guest/home-three/index.tsx`        | 418   |
+| `src/client/guest/home-three/index.tsx`        | 419   |
 | `src/client/guest/home-two/home-two.style.css` | 20    |
 | `src/client/guest/home-two/index.tsx`          | 495   |
 | `src/client/guest/home.tsx`                    | 367   |
-| `src/client/guest/login.tsx`                   | 132   |
-| `src/client/guest/register.tsx`                | 278   |
+| `src/client/guest/login.tsx`                   | 134   |
+| `src/client/guest/register.tsx`                | 287   |
 | `src/client/guest/services/index.tsx`          | 49    |
 | `src/client/guest/setup.tsx`                   | 135   |

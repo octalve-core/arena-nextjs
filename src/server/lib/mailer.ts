@@ -5,6 +5,7 @@ import nodemailer from "nodemailer";
 import { devToolsEnabled } from "../../shared/dev-tools";
 import { recordDevEmail } from "./dev-inbox";
 import { htmlToText } from "./html-text";
+import { brandName } from "./brand";
 
 // Templates live in src/server/views/mail (traced into the build via next.config.ts)
 const viewsDir = path.join(process.cwd(), "src/server/views/mail");
@@ -37,13 +38,7 @@ export function mailTransport(
 	return devToolsEnabled(env) ? "inbox" : "gmail";
 }
 
-/** The name shown in mail. Was a hard-coded "HonourWorld" (a previous brand) when nothing was configured. */
-export const brandName = (
-	env: Record<string, string | undefined> = process.env
-): string =>
-	env.AGENT_ACCOUNT_NAME?.trim() ||
-	env.NEXT_PUBLIC_AGENT_NAME?.trim() ||
-	"Data Arena";
+export { brandName };
 
 const templateFor = (type?: string) =>
 	type === "login"
