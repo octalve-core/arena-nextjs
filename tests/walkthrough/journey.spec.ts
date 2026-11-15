@@ -2,6 +2,7 @@ import { test, expect } from "./harness/fixture";
 import { readMail } from "./flows/inbox";
 import { crawl, reportUnreached } from "./flows/crawl";
 import { menuTour, signIn, signOut } from "./flows/auth";
+import { agentProducts, agentFundsCustomer } from "./flows/chapters";
 import coverage from "./coverage.json";
 
 const pagesFor = (role: string) =>
@@ -191,6 +192,7 @@ test("Data Arena: full walkthrough", async ({ wt }) => {
 	// 2. The agent's side
 	// =========================================================================================================
 	await menuTour(wt, menuFor("agent"));
+	await agentProducts(wt);
 
 	await wt.step(
 		"Sign out: the agent leaves",
@@ -372,6 +374,7 @@ test("Data Arena: full walkthrough", async ({ wt }) => {
 			await crawl(wt, { from: entry, targets, avoid: /logout/, visited });
 		reportUnreached(wt, targets, visited);
 	}
+	await agentFundsCustomer(wt);
 	await wt.step(
 		"Sign out: the agent leaves again",
 		"The agent logs out",

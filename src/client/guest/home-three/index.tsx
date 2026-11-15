@@ -360,19 +360,19 @@ const HomeThree = () => {
 									className="transition hover:text-slate-900"
 									aria-label="Instagram"
 								>
-									<FaInstagramSquare size={24} />
+									<FaInstagramSquare size={24} aria-hidden="true" />
 								</button>
 								<button
 									className="transition hover:text-slate-900"
 									aria-label="X (Twitter)"
 								>
-									<SiX size={24} />
+									<SiX size={24} aria-hidden="true" />
 								</button>
 								<button
 									className="transition hover:text-slate-900"
 									aria-label="Facebook"
 								>
-									<FaFacebookF size={24} />
+									<FaFacebookF size={24} aria-hidden="true" />
 								</button>
 							</div>
 						</div>

@@ -78,11 +78,66 @@ export async function agentProducts(wt: Walkthrough): Promise<void> {
 		"Products: the site's own data list",
 		"The plans the agent added are now the site's price list",
 		async () => {
-			await wt.click(page.getByRole("button", { name: "data list" }));
+			await wt.click(
+				page.getByRole("button", { name: "data list", exact: true })
+			);
 			for (const [network] of plans)
 				await expect(
 					page.getByText(network, { exact: true }).first()
 				).toBeVisible();
+		}
+	);
+}
+
+export const CUSTOMER_EMAIL = "tunde.bello@example.test";
+
+/** The customer has no money yet: the agent tops the wallet up by hand, the way a shop would after a bank transfer. */
+export async function agentFundsCustomer(wt: Walkthrough): Promise<void> {
+	const { page } = wt;
+
+	await wt.step(
+		"Wallet: open manual top up",
+		"The agent opens Wallet, then Manual top up",
+		async () => {
+			await wt.click(
+				page.getByRole("link", { name: "Wallet", exact: true }).first()
+			);
+			await wt.click(
+				page.getByRole("link", { name: /manual top up/i }).first()
+			);
+			await expect(
+				page.getByRole("button", { name: "manual top up" })
+			).toBeVisible();
+		}
+	);
+
+	await wt.step(
+		"Wallet: top up the customer's wallet",
+		"The agent credits N20,000 to the customer, found by e-mail",
+		async () => {
+			await wt.click(page.getByRole("button", { name: "manual top up" }));
+			const dialog = page.getByRole("dialog");
+			await expect(dialog).toBeVisible();
+			await wt.choose(dialog.locator("select").first(), {
+				label: "User Email",
+			});
+			await wt.type(
+				dialog.getByPlaceholder("example@mail.com"),
+				CUSTOMER_EMAIL
+			);
+			await wt.type(dialog.getByPlaceholder("2000"), "20000");
+			await wt.click(
+				dialog.getByRole("button", { name: "top up", exact: true })
+			);
+			await closeSuccess(wt);
+		}
+	);
+
+	await wt.step(
+		"Wallet: the top up is in the manual history",
+		"The new entry shows in the manual funding history",
+		async () => {
+			await expect(page.getByText(/20,000/).first()).toBeVisible();
 		}
 	);
 }
