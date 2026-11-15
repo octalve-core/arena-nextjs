@@ -25,5 +25,6 @@ Severity is a first estimate from reading the code. Items found by static analys
 | [ISS-0017](ISS-0017-signed-out-public-pages-redirected-home.md)                         | Medium   | Signed-out visits to public pages bounced to `/`                      | Fixed in the port (deliberate deviation) |
 | [ISS-0018](ISS-0018-first-agent-cannot-be-created-bvn-required.md)                      | High     | The first agent cannot be created on an empty database                | Fixed (setup wizard, ADR 0012)           |
 | [ISS-0019](ISS-0019-guessable-placeholder-password-and-math-random-pins.md)             | Medium   | Guessable placeholder password, secrets in logs, `Math.random` PINs   | Fixed                                    |
+| [ISS-0020](ISS-0020-agent-activation-fails-on-a-duplicate-wallet.md)                    | High     | Activating the first agent always failed (duplicate wallet)           | Fixed                                    |
 
 New issue: copy [`template.md`](template.md).

@@ -37,6 +37,14 @@ export function mailTransport(
 	return devToolsEnabled(env) ? "inbox" : "gmail";
 }
 
+/** The name shown in mail. Was a hard-coded "HonourWorld" (a previous brand) when nothing was configured. */
+export const brandName = (
+	env: Record<string, string | undefined> = process.env
+): string =>
+	env.AGENT_ACCOUNT_NAME?.trim() ||
+	env.NEXT_PUBLIC_AGENT_NAME?.trim() ||
+	"Data Arena";
+
 const templateFor = (type?: string) =>
 	type === "login"
 		? "maillogin.hbs"
@@ -76,9 +84,7 @@ export let EmailGmail = async (details: any): Promise<any> => {
 		title: details?.title,
 		message: details?.message,
 		password: details.password,
-		account: process?.env.AGENT_ACCOUNT_NAME
-			? process?.env.AGENT_ACCOUNT_NAME
-			: "HonourWorld",
+		account: brandName(),
 	});
 
 	const recipients: string[] = ([] as string[]).concat(details.email ?? []);
@@ -105,11 +111,7 @@ export let EmailGmail = async (details: any): Promise<any> => {
 
 	// send mail with defined transport object
 	await transporter.sendMail({
-		from: `${
-			process?.env.AGENT_ACCOUNT_NAME
-				? process?.env.AGENT_ACCOUNT_NAME
-				: "HonourWorld"
-		}: ${process.env.MAIL_USER}`, // sender address
+		from: `${brandName()}: ${process.env.MAIL_USER}`, // sender address
 		to: recipients, // list of receivers
 		subject: details.subject, // Subject line
 		html: htmlToSend, // html body

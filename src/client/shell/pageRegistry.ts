@@ -67,6 +67,7 @@ export const pageRegistry: Record<
 	"guest/login": () => import("../guest/login"),
 	"guest/register": () => import("../guest/register"),
 	"guest/services": () => import("../guest/services/index"),
+	"guest/setup": () => import("../guest/setup"),
 	"portal/bundles": () => import("../portal/bundles"),
 	"portal/converter": () => import("../portal/converter"),
 	"portal/dashboard": () => import("../portal/dashboard"),

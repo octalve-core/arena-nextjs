@@ -862,41 +862,48 @@ export const confirmEmail2 = async (req: ApiRequest, res: ApiResponse) => {
 			}
 		}
 
-		try {
-			var levelCheck = 1;
-			do {
-				var wallet_id =
-					levelCheck === 1 && otpCheck?.telephone
-						? otpCheck?.telephone?.slice(otpCheck?.telephone?.length - 10)
-						: getUniquePasscode(10);
+		// An agent made by the setup wizard (or register-agent) already has its wallet, and its Monnify account.
+		// Creating a second wallet broke the unique `user` index, so activation always failed (ISS-0020).
+		var newWallet: any = await WalletModel.findOne({ user: otpCheck?._id });
+		const walletExisted = !!newWallet;
+		var wallet_id: any = newWallet?.wallet_id;
 
-				var checkWalletId = await WalletModel.findOne({ wallet_id });
-				levelCheck = levelCheck + 1;
-			} while (checkWalletId);
+		if (!walletExisted)
+			try {
+				var levelCheck = 1;
+				do {
+					wallet_id =
+						levelCheck === 1 && otpCheck?.telephone
+							? otpCheck?.telephone?.slice(otpCheck?.telephone?.length - 10)
+							: getUniquePasscode(10);
 
-			var newWallet = new WalletModel({
-				user: otpCheck?._id,
-				wallet_id,
-			});
-			await newWallet.save();
-		} catch (error) {
-			await WalletModel.findByIdAndDelete(newWallet?._id);
-			await UserModel.findByIdAndUpdate(
-				otpCheck?._id,
-				{
-					isEmailVerified: false,
-					token: otpCheck?.token,
-					status: false,
-					statusText: "pending",
-					password: otpCheck?.password,
-				},
-				{ new: true }
-			);
-			console.log({ error: error.message });
-			if (error) return ErrorResponse(res, 400, error.message, "wallet");
-		}
+					var checkWalletId = await WalletModel.findOne({ wallet_id });
+					levelCheck = levelCheck + 1;
+				} while (checkWalletId);
 
-		if (process.env?.MONNIFY_SECRET_KEY) {
+				newWallet = new WalletModel({
+					user: otpCheck?._id,
+					wallet_id,
+				});
+				await newWallet.save();
+			} catch (error) {
+				await WalletModel.findByIdAndDelete(newWallet?._id);
+				await UserModel.findByIdAndUpdate(
+					otpCheck?._id,
+					{
+						isEmailVerified: false,
+						token: otpCheck?.token,
+						status: false,
+						statusText: "pending",
+						password: otpCheck?.password,
+					},
+					{ new: true }
+				);
+				console.log({ error: error.message });
+				if (error) return ErrorResponse(res, 400, error.message, "wallet");
+			}
+
+		if (process.env?.MONNIFY_SECRET_KEY && !walletExisted) {
 			try {
 				var resAuth = await axios.post(
 					`/api/v1/auth/login`,
@@ -915,7 +922,7 @@ export const confirmEmail2 = async (req: ApiRequest, res: ApiResponse) => {
 			}
 		}
 
-		if (process.env?.MONNIFY_SECRET_KEY) {
+		if (process.env?.MONNIFY_SECRET_KEY && !walletExisted) {
 			try {
 				let data: any = {
 					accountReference: wallet_id,
@@ -1074,7 +1081,9 @@ export let mailProcessUser = async (newDev: any): Promise<any> => {
 
 	let details: any = {
 		subject: newDev?.subject ? newDev?.subject : "Account Verification Link",
-		fullname: newDev?.fullname,
+		fullname:
+			newDev?.fullname ||
+			[newDev?.firstName, newDev?.lastName].filter(Boolean).join(" "),
 		email: newDev?.email,
 		url: mailT,
 		// image: `${process.env.BACKEND_ENDPOINT}/Images/logo.png`,

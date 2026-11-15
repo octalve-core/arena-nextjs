@@ -4,7 +4,8 @@
 
 Framework glue: react-router compatibility layer (`router.tsx`), preloader.
 
-| File                          | Lines |
-| ----------------------------- | ----- |
-| `src/client/lib/preloader.ts` | 11    |
-| `src/client/lib/router.tsx`   | 91    |
+| File                               | Lines |
+| ---------------------------------- | ----- |
+| `src/client/lib/preloader.ts`      | 11    |
+| `src/client/lib/router.tsx`        | 91    |
+| `src/client/lib/useSetupStatus.ts` | 27    |

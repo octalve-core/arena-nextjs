@@ -28,7 +28,8 @@
 		"db:down": "docker compose down",
 		"seed": "tsx scripts/seed-dev.ts",
 		"e2e:full": "pnpm db:up && MONGO_URL=mongodb://127.0.0.1:27018/data-arena-e2e pnpm seed && PW_PROD=1 E2E_MONGO_URL=mongodb://127.0.0.1:27018/data-arena-e2e playwright test",
-		"e2e:prod": "PW_PROD=1 playwright test"
+		"e2e:prod": "PW_PROD=1 playwright test",
+		"test:integration": "vitest run --config vitest.integration.config.ts"
 	},
 	"dependencies": {
 		"@redux-devtools/extension": "^3.3.0",

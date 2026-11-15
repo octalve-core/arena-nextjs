@@ -8,7 +8,7 @@ import {
 	recordDevEmail,
 } from "@/server/lib/dev-inbox";
 import { htmlToText } from "@/server/lib/html-text";
-import { EmailGmail, mailTransport } from "@/server/lib/mailer";
+import { brandName, EmailGmail, mailTransport } from "@/server/lib/mailer";
 
 afterEach(() => {
 	clearDevEmails();
@@ -180,5 +180,56 @@ describe("EmailGmail through the inbox transport", () => {
 				.sort()
 		).toEqual(["a@x.test", "b@x.test"]);
 		expect(getDevEmails("b@x.test")).toHaveLength(1);
+	});
+});
+
+describe("mail wording", () => {
+	const templates = [
+		"login",
+		"login_user",
+		"notification",
+		"admin",
+		"reset",
+		"feedback",
+		undefined,
+	];
+
+	it("every template renders a name, the configured brand, and no legacy brand or stray punctuation", async () => {
+		vi.stubEnv("APP_ENV", "development");
+		vi.stubEnv("MAIL_USER", "");
+		vi.stubEnv("MAIL_PASS", "");
+		vi.stubEnv("MAIL_TRANSPORT", "");
+		vi.stubEnv("AGENT_ACCOUNT_NAME", "");
+		vi.stubEnv("NEXT_PUBLIC_AGENT_NAME", "DataArena");
+		for (const type of templates)
+			await EmailGmail({
+				type,
+				email: "ada@x.test",
+				subject: `s-${type}`,
+				fullname: "Ada Obi",
+				token: "12345",
+				password: "pw",
+				message: "m",
+				privilege: "agent",
+			});
+		const mails = getDevEmails();
+		expect(mails).toHaveLength(templates.length);
+		for (const mail of mails) {
+			expect(mail.text, mail.subject).not.toMatch(/HonourWorld/);
+			expect(mail.text, mail.subject).toContain("DataArena");
+			expect(mail.text, mail.subject).not.toMatch(
+				/Hey!,|Hi ,|Here is your|,you/
+			);
+			if (!/s-(login|login_user|feedback)$/.test(mail.subject))
+				expect(mail.text, mail.subject).toContain("Ada Obi");
+		}
+	});
+
+	it("brandName prefers the mail brand, then the site brand, then a neutral default", () => {
+		expect(
+			brandName({ AGENT_ACCOUNT_NAME: "A", NEXT_PUBLIC_AGENT_NAME: "B" })
+		).toBe("A");
+		expect(brandName({ NEXT_PUBLIC_AGENT_NAME: "B" })).toBe("B");
+		expect(brandName({})).toBe("Data Arena");
 	});
 });

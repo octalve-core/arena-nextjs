@@ -10,7 +10,7 @@ mounted ([ADR 0004](../adr/0004-the-app-shell-is-client-rendered-and-lives-in-th
 
 | Role           | Folder    | Page                     |
 | -------------- | --------- | ------------------------ |
-| signed out     | `guest/`  | [guest](guest.md) (16)   |
+| signed out     | `guest/`  | [guest](guest.md) (17)   |
 | signed-in user | `portal/` | [portal](portal.md) (21) |
 | agent          | `agent/`  | [agent](agent.md) (46)   |
 
