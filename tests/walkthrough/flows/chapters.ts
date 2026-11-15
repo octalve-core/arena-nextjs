@@ -141,3 +141,219 @@ export async function agentFundsCustomer(wt: Walkthrough): Promise<void> {
 		}
 	);
 }
+
+/** Opens one tile on the Products page and waits for that product's page. */
+async function openProduct(
+	wt: Walkthrough,
+	tile: string,
+	heading: RegExp
+): Promise<void> {
+	const { page } = wt;
+	await wt.click(
+		page.getByRole("link", { name: "Products", exact: true }).first()
+	);
+	await wt.click(page.getByRole("link", { name: tile, exact: true }).first());
+	await expect(
+		page.getByRole("heading", { name: heading, level: 1 })
+	).toBeVisible();
+}
+
+/** The customer buys airtime: pick the network, amount and number, check the summary, pay. */
+export async function userBuysAirtime(wt: Walkthrough): Promise<void> {
+	const { page } = wt;
+
+	await wt.step(
+		"Airtime: open the airtime product",
+		"The customer opens Products, then Airtime",
+		async () => {
+			await openProduct(wt, "Airtime", /airtime/i);
+		}
+	);
+
+	await wt.step(
+		"Airtime: buy N200 of MTN airtime",
+		"The customer fills in the buy airtime form",
+		async () => {
+			await wt.click(page.getByRole("button", { name: "buy airtime" }));
+			const dialog = page.getByRole("dialog");
+			await expect(dialog).toBeVisible();
+			await wt.choose(dialog.locator("select"), "MTN");
+			await wt.type(dialog.getByPlaceholder("500"), "200");
+			await wt.type(dialog.getByPlaceholder("08012345678"), "08031112222");
+			await wt.click(dialog.getByRole("button", { name: "proceed" }));
+			await expect(dialog).toContainText("Recipient number");
+		}
+	);
+
+	await wt.step(
+		"Airtime: check the summary and pay",
+		"The summary shows what will be bought; the customer confirms",
+		async () => {
+			const dialog = page.getByRole("dialog");
+			await expect(dialog).toContainText("08031112222");
+			await wt.click(dialog.getByRole("button", { name: "buy", exact: true }));
+			await closeSuccess(wt);
+		}
+	);
+
+	await wt.step(
+		"Airtime: the purchase is in the history",
+		"The new airtime purchase shows in the customer's airtime history",
+		async () => {
+			await expect(page.getByText("08031112222").first()).toBeVisible();
+		}
+	);
+}
+
+/** The customer buys a data bundle the agent priced earlier (MTN SME 500MB at N300). */
+export async function userBuysData(wt: Walkthrough): Promise<void> {
+	const { page } = wt;
+
+	await wt.step(
+		"Data: open the data product",
+		"The customer opens Products, then Data",
+		async () => {
+			await openProduct(wt, "Data", /data/i);
+		}
+	);
+
+	await wt.step(
+		"Data: pick a bundle for a phone number",
+		"The customer chooses the network and bundle and enters a number",
+		async () => {
+			await wt.click(page.getByRole("button", { name: "buy data" }));
+			const dialog = page.getByRole("dialog");
+			await expect(dialog).toBeVisible();
+			await wt.choose(dialog.locator("select").first(), { label: "MTN [SME]" });
+			await wt.choose(dialog.locator("select").nth(1), { index: 1 });
+			await expect(dialog.getByRole("spinbutton")).toHaveValue("300");
+			await wt.type(dialog.getByRole("textbox"), "08031112222");
+			await wt.click(dialog.getByRole("button", { name: "proceed" }));
+			await expect(dialog).toContainText("Plan: 500MB");
+		}
+	);
+
+	await wt.step(
+		"Data: check the summary and pay",
+		"The summary shows the bundle and price; the customer confirms",
+		async () => {
+			const dialog = page.getByRole("dialog");
+			await expect(dialog).toContainText("08031112222");
+			await wt.click(dialog.getByRole("button", { name: "buy", exact: true }));
+			await closeSuccess(wt);
+		}
+	);
+
+	await wt.step(
+		"Data: the purchase is in the history",
+		"The new data purchase shows in the customer's data history",
+		async () => {
+			await expect(page.getByText("08031112222").first()).toBeVisible();
+		}
+	);
+}
+
+/** The customer pays a cable (TV) subscription: the app checks the smart card first and shows the holder's name. */
+export async function userBuysCable(wt: Walkthrough): Promise<void> {
+	const { page } = wt;
+
+	await wt.step(
+		"Cable: open the cable subscriptions",
+		"The customer opens Products, then Cable Subscriptions",
+		async () => {
+			await openProduct(wt, "Cable Subscriptions", /tv subscriptions/i);
+		}
+	);
+
+	await wt.step(
+		"Cable: choose a package and enter the smart card",
+		"The customer picks the cable company and package and types the smart card number",
+		async () => {
+			await wt.click(page.getByRole("button", { name: "subscribe" }));
+			const dialog = page.getByRole("dialog");
+			await expect(dialog).toBeVisible();
+			await wt.choose(dialog.locator("select").first(), { index: 1 });
+			await wt.choose(dialog.locator("select").nth(1), { index: 1 });
+			await wt.type(dialog.getByPlaceholder("08012345678"), "7012345678");
+			await expect(
+				dialog.getByRole("button", { name: "proceed" })
+			).toBeEnabled();
+			await wt.click(dialog.getByRole("button", { name: "proceed" }));
+			await expect(dialog).toContainText("Customer name");
+		}
+	);
+
+	await wt.step(
+		"Cable: check the smart card holder and pay",
+		"The summary shows who owns the smart card; the customer confirms",
+		async () => {
+			const dialog = page.getByRole("dialog");
+			await expect(dialog).toContainText("ADA OBI");
+			await wt.click(dialog.getByRole("button", { name: "pay", exact: true }));
+			await closeSuccess(wt);
+		}
+	);
+
+	await wt.step(
+		"Cable: the subscription is in the history",
+		"The new cable payment shows in the customer's cable history",
+		async () => {
+			await expect(page.getByText("7012345678").first()).toBeVisible();
+		}
+	);
+}
+
+/** The customer pays an electricity bill: the app validates the meter, shows the account holder, then pays. */
+export async function userBuysElectricity(wt: Walkthrough): Promise<void> {
+	const { page } = wt;
+
+	await wt.step(
+		"Electricity: open the electricity bills",
+		"The customer opens Products, then Electricity Bills",
+		async () => {
+			await openProduct(wt, "Electricity bills", /electricity bills/i);
+		}
+	);
+
+	await wt.step(
+		"Electricity: fill in the meter and the amount",
+		"The customer picks prepaid and the electricity company, then types the meter number and amount",
+		async () => {
+			await wt.click(page.getByRole("button", { name: "pay bills" }));
+			const dialog = page.getByRole("dialog");
+			await expect(dialog).toBeVisible();
+			await wt.choose(dialog.locator("select").nth(0), "PREPAID");
+			await wt.choose(dialog.locator("select").nth(1), { index: 1 });
+			await wt.type(
+				dialog.locator('input[type="number"]').first(),
+				"45012345678"
+			);
+			await wt.type(dialog.getByPlaceholder("500"), "2000");
+			await wt.type(dialog.getByPlaceholder("080 000 0000"), "08031112222");
+			await expect(
+				dialog.getByRole("button", { name: "proceed" })
+			).toBeEnabled();
+			await wt.click(dialog.getByRole("button", { name: "proceed" }));
+			await expect(dialog).toContainText("Customer name");
+		}
+	);
+
+	await wt.step(
+		"Electricity: check the account holder and pay",
+		"The summary shows the meter's owner and address; the customer confirms",
+		async () => {
+			const dialog = page.getByRole("dialog");
+			await expect(dialog).toContainText("ADA OBI");
+			await wt.click(dialog.getByRole("button", { name: "pay", exact: true }));
+			await closeSuccess(wt);
+		}
+	);
+
+	await wt.step(
+		"Electricity: the payment is in the history",
+		"The new bill payment shows in the customer's bills history",
+		async () => {
+			await expect(page.getByText("45012345678").first()).toBeVisible();
+		}
+	);
+}

@@ -14,6 +14,7 @@ import WalletHistory from "../../models/wallet-history.model";
 import UseCaseModel from "../../models/use-case.model";
 import bcrypt from "bcryptjs";
 import moment from "moment";
+import { selfApiUrl } from "../../lib/self-url";
 
 export const buyCablesPlan = async (req: ApiRequest, res: ApiResponse) => {
 	try {
@@ -63,17 +64,12 @@ export const buyCablesPlan = async (req: ApiRequest, res: ApiResponse) => {
 		}
 
 		try {
-			var res1 = await axios.get(
-				`${req?.headers.host?.includes("localhost") ? "http" : "https"}://${
-					req?.headers.host
-				}/api/v1/direct/cables-packages`,
-				{
-					headers: {
-						Authorization: req.header("Authorization"),
-						InApp: req?.header("Authorization"),
-					},
-				}
-			);
+			var res1 = await axios.get(selfApiUrl("/api/v1/direct/cables-packages"), {
+				headers: {
+					Authorization: req.header("Authorization"),
+					InApp: req?.header("Authorization"),
+				},
+			});
 		} catch (error) {
 			console.log({ errorAPI: error.response?.data, message: error?.message });
 			let er = error?.response?.data?.message

@@ -32,6 +32,7 @@
 		"test:integration": "vitest run --config vitest.integration.config.ts",
 		"walkthrough": "node scripts/walkthrough.mjs",
 		"walkthrough:fast": "node scripts/walkthrough.mjs --fast --keep-up",
+		"walkthrough:up": "node scripts/walkthrough.mjs --up",
 		"walkthrough:matrix": "node scripts/gen-coverage-matrix.mjs",
 		"walkthrough:scratch": "WT_SPEC=scratch playwright test -c playwright.walkthrough.config.ts"
 	},

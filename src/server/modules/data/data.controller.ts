@@ -17,6 +17,7 @@ import moment from "moment";
 import bcrypt from "bcryptjs";
 import { referralSystem } from "../electricity/electricity.controller";
 import { client } from "../../lib/cache";
+import { selfApiUrl } from "../../lib/self-url";
 
 export const getNormalDataPlans = async (req: ApiRequest, res: ApiResponse) => {
 	try {
@@ -238,17 +239,12 @@ export const buyDataPlan = async (req: ApiRequest, res: ApiResponse) => {
 		let { network, planId, phone, pin } = req.body;
 
 		try {
-			var res1 = await axios.get(
-				`${req?.headers.host?.includes("localhost") ? "http" : "https"}://${
-					req?.headers.host
-				}/api/v1/direct/data`,
-				{
-					headers: {
-						Authorization: req.header("Authorization"),
-						InApp: req?.header("Authorization"),
-					},
-				}
-			);
+			var res1 = await axios.get(selfApiUrl("/api/v1/direct/data"), {
+				headers: {
+					Authorization: req.header("Authorization"),
+					InApp: req?.header("Authorization"),
+				},
+			});
 		} catch (error) {
 			console.log({ errorAPI: error.response?.data, message: error?.message });
 			let er = error?.response?.data?.message

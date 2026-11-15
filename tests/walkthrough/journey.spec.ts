@@ -2,7 +2,14 @@ import { test, expect } from "./harness/fixture";
 import { readMail } from "./flows/inbox";
 import { crawl, reportUnreached } from "./flows/crawl";
 import { menuTour, signIn, signOut } from "./flows/auth";
-import { agentProducts, agentFundsCustomer } from "./flows/chapters";
+import {
+	agentProducts,
+	agentFundsCustomer,
+	userBuysAirtime,
+	userBuysData,
+	userBuysCable,
+	userBuysElectricity,
+} from "./flows/chapters";
 import coverage from "./coverage.json";
 
 const pagesFor = (role: string) =>
@@ -378,6 +385,31 @@ test("Data Arena: full walkthrough", async ({ wt }) => {
 	await wt.step(
 		"Sign out: the agent leaves again",
 		"The agent logs out",
+		async () => {
+			await signOut(wt);
+		}
+	);
+
+	// =========================================================================================================
+	// 6. The customer comes back with money in the wallet
+	// =========================================================================================================
+	wt.as("user");
+	await wt.step(
+		"Login: the customer comes back",
+		"The customer signs in again, now that the agent has topped up the wallet",
+		async () => {
+			await wt.click(page.getByRole("link", { name: "Log in" }));
+			await expect(page).toHaveURL(/\/login/);
+			await signIn(wt, USER.email, USER.newPassword);
+		}
+	);
+	await userBuysAirtime(wt);
+	await userBuysData(wt);
+	await userBuysCable(wt);
+	await userBuysElectricity(wt);
+	await wt.step(
+		"Sign out: the customer leaves again",
+		"The customer logs out",
 		async () => {
 			await signOut(wt);
 		}

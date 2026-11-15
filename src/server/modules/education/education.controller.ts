@@ -19,6 +19,7 @@ import { dataValidationControl } from "../user/user.controller";
 import EducationPlanModel from "../../models/education-plan.model";
 import ContentModel from "../../models/content.model";
 import { isValidObjectId } from "../../middleware/auth";
+import { selfApiUrl } from "../../lib/self-url";
 
 export const buyEducationPlan = async (req: ApiRequest, res: ApiResponse) => {
 	try {
@@ -63,17 +64,12 @@ export const buyEducationPlan = async (req: ApiRequest, res: ApiResponse) => {
 			);
 
 		try {
-			var res1 = await axios.get(
-				`${req?.headers.host?.includes("localhost") ? "http" : "https"}://${
-					req?.headers.host
-				}/api/v1/direct/education`,
-				{
-					headers: {
-						Authorization: req.header("Authorization"),
-						InApp: req?.header("Authorization"),
-					},
-				}
-			);
+			var res1 = await axios.get(selfApiUrl("/api/v1/direct/education"), {
+				headers: {
+					Authorization: req.header("Authorization"),
+					InApp: req?.header("Authorization"),
+				},
+			});
 		} catch (error) {
 			console.log({ errorAPI: error.response?.data, message: error?.message });
 			let er = error?.response?.data?.message

@@ -64,6 +64,18 @@ const CABLES = [
 	validity: "30 days",
 	status: true,
 }));
+// What the app's cable purchase reads: packages grouped by lower-case cable name, each with a `code` and a `name`
+// (it finds the plan by both) and a `price`.
+const CABLE_PACKAGES: Record<string, unknown[]> = {};
+for (const c of CABLES)
+	(CABLE_PACKAGES[c.cable as string] ??= []).push({
+		code: `${String(c.cable).toUpperCase()}-${c.planId}`,
+		name: c.name,
+		package: c.name,
+		price: c.price,
+		validity: c.validity,
+	});
+
 const DISCOS = [
 	"ikeja-electric",
 	"eko-electric",
@@ -73,6 +85,10 @@ const DISCOS = [
 ].map((disco, i) => ({
 	disco,
 	name: disco,
+	fullname: disco
+		.split("-")
+		.map(w => w[0].toUpperCase() + w.slice(1))
+		.join(" "),
 	planId: i + 1,
 	status: true,
 	id: i + 1,
@@ -136,8 +152,8 @@ const routes: Record<string, Handler> = {
 				cable: name,
 			}))
 		),
-	"GET /cables": () => ok(CABLES),
-	"GET /direct/cables-packages": () => ok(CABLES),
+	"GET /cables": () => ok(CABLE_PACKAGES),
+	"GET /direct/cables-packages": () => ok(CABLE_PACKAGES),
 	"GET /electricity": () => ok(DISCOS),
 	"GET /direct/electricity": () => ok(DISCOS),
 	"GET /education": () => ok(EDUCATION),

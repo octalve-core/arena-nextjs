@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// pnpm walkthrough [--fast] [--skip-build] [--keep-up]
+// pnpm walkthrough [--fast] [--skip-build] [--keep-up] [--up]
 //
 // Runs the full walkthrough from a FRESH, EMPTY database against a PRODUCTION build:
 //   1. Mongo up (docker) and the walkthrough database dropped
@@ -10,6 +10,9 @@
 //      failed -> everything is kept in out/walkthrough/_evidence/<timestamp>/ and no deliverable is written
 //
 //   --skip-build  reuse the last production build (only when no source changed)
+//   --up          development: (re)build, start the mock provider and the app and leave them running with the data
+//                 that is already in the database; no reset, no run. For writing one chapter at a time with
+//                 `pnpm walkthrough:scratch`. NEVER used for the final run.
 //   --fast        iteration loop: keep the servers up between runs and empty the collections instead of dropping the
 //                 database (indexes survive). NEVER used for the final run.
 import { spawn, spawnSync } from "node:child_process";
@@ -18,6 +21,7 @@ import path from "node:path";
 
 const root = path.resolve(import.meta.dirname, "..");
 const args = new Set(process.argv.slice(2));
+if (args.has("--up")) args.add("--keep-up");
 const out = path.join(root, "out/walkthrough");
 const APP_PORT = 3300;
 const MOCK_PORT = 4010;
@@ -73,11 +77,38 @@ const waitFor = async (url, what, ms = 90_000) => {
 	throw new Error(`${what} did not come up at ${url}`);
 };
 
+// A server left over from an earlier run would keep serving its old build (and make the new one fail with
+// EADDRINUSE), so whatever listens on our two ports is stopped before a build and a start. (`ss`, not `lsof`:
+// lsof does not see these sockets everywhere.)
+const listeners = port => {
+	const r = spawnSync("ss", ["-H", "-ltnp", `sport = :${port}`], {
+		encoding: "utf8",
+	});
+	return [...r.stdout.matchAll(/pid=(\d+)/g)].map(m => Number(m[1]));
+};
+const freePort = async port => {
+	for (const pid of listeners(port)) {
+		try {
+			process.kill(pid, "SIGTERM");
+		} catch {
+			/* already gone */
+		}
+	}
+	const end = Date.now() + 10_000;
+	while (Date.now() < end) {
+		if (!listeners(port).length) return;
+		await new Promise(r => setTimeout(r, 250));
+	}
+	throw new Error(`port ${port} is still in use`);
+};
+
 // ---- 1. database ----------------------------------------------------------------------------------------------
 sh("docker", ["compose", "up", "-d", "--wait"]);
 const serversUp =
 	args.has("--fast") && (await up(`http://127.0.0.1:${APP_PORT}/api/health`));
-if (args.has("--fast") && serversUp) {
+if (args.has("--up")) {
+	console.log(`up: keeping the data in ${DB}`);
+} else if (args.has("--fast") && serversUp) {
 	mongosh(
 		`const d=db.getSiblingDB("${DB}"); d.getCollectionNames().forEach(c=>d[c].deleteMany({}))`
 	);
@@ -98,6 +129,8 @@ process.on("SIGINT", () => process.exit(130));
 
 fs.mkdirSync(path.join(out, "_logs"), { recursive: true });
 if (!serversUp) {
+	await freePort(APP_PORT);
+	await freePort(MOCK_PORT);
 	if (!args.has("--skip-build")) {
 		console.log("building (production, dev inbox on)...");
 		const b = sh("pnpm", ["build"], { stdio: ["ignore", "ignore", "inherit"] });
@@ -128,6 +161,13 @@ if (!serversUp) {
 	children.push(mock, app);
 	await waitFor(`http://127.0.0.1:${MOCK_PORT}/health`, "mock provider");
 	await waitFor(`http://127.0.0.1:${APP_PORT}/api/health`, "app");
+}
+
+if (args.has("--up")) {
+	console.log(
+		`servers up: app http://127.0.0.1:${APP_PORT}, mock provider http://127.0.0.1:${MOCK_PORT}`
+	);
+	process.exit(0);
 }
 
 // ---- 4. the run -------------------------------------------------------------------------------------------------
