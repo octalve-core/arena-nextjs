@@ -175,10 +175,19 @@ export const WebhookLinkPaystack = async (
 		}
 
 		if (eventSplit?.[0] === "charge") {
-			let findPender = await PendingHistoryModel?.findOne({
-				"data?.authorization?.authorization_code":
-					data?.authorization?.authorization_code,
-			});
+			// Idempotency key: the TRANSACTION reference, in both shapes a pending record can have (the webhook
+			// stores the event data, `data.reference`; the client-verify path stores Paystack's response,
+			// `data.data.reference`). Guarded: an undefined value would match any record without a reference.
+			const reference =
+				typeof data?.reference === "string" ? data.reference : "";
+			let findPender = reference
+				? await PendingHistoryModel?.findOne({
+						$or: [
+							{ "data.reference": reference },
+							{ "data.data.reference": reference },
+						],
+					})
+				: null;
 			if (findPender) {
 				if (findPender?.statusText?.toLowerCase() !== "success") {
 					await PendingHistoryModel?.findByIdAndUpdate(
@@ -228,8 +237,7 @@ export const WebhookLinkPaystack = async (
 							title: "wallet",
 							usage: "wallet",
 							description: `User funded wallet: ${data?.gateway_response} through card payment`,
-							// @ts-expect-error LEGACY BUG: variable is undefined/uninitialised here; throws ReferenceError at runtime (see docs/issues)
-							data: dataRes,
+							data,
 							amount: findPender?.amount,
 							item_id: wallet_item_id,
 						});
@@ -336,9 +344,13 @@ export const WebhookLinkPaystack = async (
 		}
 
 		if (eventSplit?.[0] === "transfer") {
-			let findPender = await PendingHistoryModel?.findOne({
-				"data?.transfer_code": data?.transfer_code,
-			});
+			const transferCode =
+				typeof data?.transfer_code === "string" ? data.transfer_code : "";
+			let findPender = transferCode
+				? await PendingHistoryModel?.findOne({
+						"data.transfer_code": transferCode,
+					})
+				: null;
 
 			if (findPender?.statusText?.toLowerCase() !== "success") {
 				await PendingHistoryModel?.findByIdAndUpdate(
@@ -2224,7 +2236,7 @@ export const transferFund = async (req: ApiRequest, res: ApiResponse) => {
 			return res.status(400).json({
 				error: errors.array(),
 			});
-		var { amount, user, type } = req?.body;
+		var { amount, user, type, pin } = req?.body;
 
 		let typeArr = ["wallet", "email", "telephone"];
 
@@ -2296,7 +2308,6 @@ export const transferFund = async (req: ApiRequest, res: ApiResponse) => {
 
 		if (req?.userAuth !== "api") {
 			if (findWallet?.wallet_pin) {
-				// @ts-expect-error LEGACY BUG: variable is undefined/uninitialised here; throws ReferenceError at runtime (see docs/issues)
 				if (!pin)
 					return ErrorResponse(
 						res,
@@ -2304,7 +2315,6 @@ export const transferFund = async (req: ApiRequest, res: ApiResponse) => {
 						"Wallet transaction pin required",
 						"wallet_pin"
 					);
-				// @ts-expect-error LEGACY BUG: variable is undefined/uninitialised here; throws ReferenceError at runtime (see docs/issues)
 				let isMatch = await bcrypt.compare(pin, findWallet?.wallet_pin);
 				if (!isMatch)
 					return ErrorResponse(res, 400, "Invalid wallet pin", "wallet_pin");

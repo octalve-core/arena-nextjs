@@ -1,6 +1,6 @@
 # ISS-0002 — Paystack webhook references an undefined `dataRes`
 
-Severity: High · Status: Open (preserved from legacy)
+Severity: High · Status: Fixed
 Affects: `POST /api/v1/wallet/manage-webhook` (public; called by Paystack)
 Where: `src/server/modules/wallet/wallet.controller.ts:232`
 
@@ -12,9 +12,9 @@ Where: `src/server/modules/wallet/wallet.controller.ts:232`
 
 On a `charge.success` event the credit path throws after the lookups, before the wallet is credited by the webhook. The client-driven `POST /manage-paystack` (`fundWallet`) is a separate path. Static analysis; confirm with a Paystack test event.
 
-## Suggested fix
+## Fix
 
-Decide the intended payload: in `fundWallet` the same `data` field stores `dataRes`, the Paystack verification response; the webhook has the event payload instead.
+The webhook stores the event payload (`data`) as the history data, the same as the other branch of the handler. The branch was also unreachable because of [ISS-0022](ISS-0022-paystack-webhook-lookups-never-matched.md). Tests: `tests/unit/wallet-fixes.test.ts`.
 
 ## How it was found
 
