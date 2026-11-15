@@ -1,0 +1,58 @@
+# Open items
+
+What is **not** done or **not** verified, most important first. Defects inherited from the legacy code are in [issues/](issues/README.md) and are not repeated here.
+
+## Test coverage (biggest gap)
+
+- **No automated tests for business logic.** ~22k lines of server code (wallet, transactions, provider calls, webhooks) are covered only indirectly by the adapter tests and the login/page-tour e2e. Purchases and payment callbacks need provider sandboxes or recorded fixtures. Until then, treat every change in `src/server/modules/*` as unverified.
+- The e2e walkthrough renders every portal/agent page but does not assert on their data or exercise forms beyond login.
+- The CI workflow (`.github/workflows/ci.yml`) was written but **has not run on GitHub**; local equivalents (`pnpm check`, `pnpm e2e:full`) pass.
+
+## Types and lint
+
+- TypeScript `strict` is **off** (`tsconfig.json`). `any` is pervasive; 8 `@ts-expect-error typing debt` markers remain where types did not line up (`grep -rn "typing debt" src`). Tighten incrementally: per-folder `strict`, then `noImplicitAny`.
+- 17 `@ts-expect-error LEGACY BUG` markers (see issues/).
+- ESLint: 0 errors, 85 warnings (`@typescript-eslint/no-unused-vars` 35, `no-redeclare` 32). Purely stylistic legacy rules (`prefer-const`, `no-var`) are switched off in `eslint.config.mjs`.
+- Client files keep the legacy mixed naming (PascalCase and kebab-case).
+
+## Rendering
+
+- Only `/` is server-rendered, and only for `DataArena` / `Spike Mobile` deployments (`NEXT_PUBLIC_AGENT_NAME` / `NEXT_PUBLIC_PROVIDER_NAME`). Other deployments' landing (`guest/home`) is still client-rendered.
+- `reactStrictMode` is **off** on purpose: the legacy effects are not idempotent (double invocation would fire auth/payment requests twice in development). Turning it on needs an effect audit.
+- `DataProvider` calls `useSelector(state => state)`, so the whole tree re-renders on any store change, and React-Redux logs a dev warning. Selecting per slice is a safe, contained improvement.
+- No Content-Security-Policy: the payment widgets (Paystack, Flutterwave, Monnify) inject third-party scripts/frames. Needs an allow-list per provider.
+
+## Dependencies on the watch-list
+
+`pnpm audit --prod` is clean, but several packages predate React 19 or are unmaintained:
+
+| Package                                                                       | Concern                                                                                                                                |
+| ----------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------- |
+| `mongoose@6`, `mongoose-slug-updater`, `mongoose-autopopulate`                | Mongoose 6 is end-of-life; upgrade needs the tests above ([ADR 0003](adr/0003-mongoose-6-and-express-validator-6-are-kept-for-now.md)) |
+| `express-validator@6`                                                         | v7 renames `param` to `path`, breaking the UI's error display                                                                          |
+| `react-redux@8`, `redux@4`, `redux-thunk@2`                                   | Work on React 19; v9/v5 are the supported line                                                                                         |
+| `reactstrap@9.2.3`, `react-transition-group`                                  | Modal paths exercised by e2e work; other components untested on React 19                                                               |
+| `react18-otp-input`                                                           | Package marked unsupported; replace                                                                                                    |
+| `recharts@2`, `react-calendar@4`, `react-paginate@8`                          | Dashboard widgets; rendered by the page tours, interactions untested                                                                   |
+| `flutterwave-node-v3`, `flutterwave-react-v3`, `monnify-js`, `react-paystack` | Payment SDKs, unmaintained-ish; pinned axios via `pnpm.overrides`                                                                      |
+
+## Operations
+
+- **Rate limiter and `node-cache` are per process** (see [DEPLOYMENT.md](DEPLOYMENT.md)). Move to Redis before running more than one instance.
+- No structured logging, request IDs or error reporting; handlers `console.log` as in the legacy server.
+- Gmail SMTP for transactional mail is a deliverability and quota risk.
+- Uploads: files are buffered in memory and a temp file per upload (cleaned up after the response). Large video uploads should move to direct-to-Cloudinary.
+- Webhook signatures: see [ISS-0015](issues/ISS-0015-webhook-signatures-are-checked-against-re-serialised-json.md).
+
+## Structure follow-ups
+
+- `data`, `electricity` and `user` controllers export helpers imported by other controllers. Extract a `src/server/services/` layer.
+- Replace the ~120 `privilege === "..."` literals with `@/shared/constants` (`Privilege`, helpers).
+- `src/client/lib/router.tsx` emulates react-router so 50 call sites did not change. Moving them to `next/navigation` directly would remove the layer.
+- Demo/template pages (`guest/home-one` … `home-seven`) are still routable by URL, as before. Remove the ones that are not used.
+
+## Product questions for the owner
+
+- Should the default landing variant (`guest/home`, used when `NEXT_PUBLIC_AGENT_NAME` is not `DataArena`) also be server-rendered?
+- Is pinch-zoom allowed? The legacy viewport disabled it; the port enables it (accessibility).
+- Should `/home-*` demo routes be removed?

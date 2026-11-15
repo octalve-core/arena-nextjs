@@ -1,0 +1,20 @@
+# Local MongoDB for development and the authenticated e2e walkthrough.
+#   pnpm db:up      start it   (mongodb://127.0.0.1:27018/data-arena)
+#   pnpm db:down    stop it    (data is kept in the `arena-mongo-data` volume)
+name: arena-nextjs
+services:
+  mongo:
+    image: mongo:7
+    container_name: arena-mongo
+    ports:
+      - "127.0.0.1:27018:27017"
+    volumes:
+      - arena-mongo-data:/data/db
+    healthcheck:
+      test:
+        ["CMD", "mongosh", "--quiet", "--eval", "db.adminCommand('ping').ok"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+volumes:
+  arena-mongo-data:

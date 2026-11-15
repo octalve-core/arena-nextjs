@@ -1,0 +1,67 @@
+# Deployment
+
+## Requirements
+
+- Node.js **>= 20.9** (CI and `.nvmrc` use 22), pnpm 10 (`corepack enable`).
+- MongoDB reachable from the app (`MONGO_URL`). The compose file in the repo root is for **local development only**.
+- A reverse proxy / platform that terminates TLS and sets forwarding headers (see "Client IP").
+
+## Build and run
+
+```bash
+pnpm install --frozen-lockfile
+pnpm build        # NEXT_PUBLIC_* values are inlined here, set them BEFORE building
+pnpm start        # next start, honours PORT
+```
+
+`NEXT_PUBLIC_*` variables are baked into the browser bundle at build time. Changing them requires a rebuild; server-only variables are read at runtime.
+
+## Environment
+
+See `.env.example` (the full, annotated list). The ones that matter operationally:
+
+| Variable                                   | Where  | Notes                                                                                                            |
+| ------------------------------------------ | ------ | ---------------------------------------------------------------------------------------------------------------- |
+| `MONGO_URL`                                | server | Required. Connection fails fast (8 s) with a JSON 500 instead of hanging                                         |
+| `ACCESS_TOKEN_SECRET`                      | server | **Required in production, >= 32 random chars.** The API answers 500 until it is set (`src/server/lib/config.ts`) |
+| `TRUSTED_PROXY_HOPS`                       | server | Number of reverse proxies in front of the app (default 1). See "Client IP"                                       |
+| `PROVIDER_*`, `HONOURWORLD_*`, `CEBIZ_*`   | server | VTU upstream providers                                                                                           |
+| `PAYSTACK_*`, `MONNIFY_*`, `FLUTTERWAVE_*` | server | Payment gateways (secret keys server-only; public keys are `NEXT_PUBLIC_*`)                                      |
+| `MAIL_USER`, `MAIL_PASS`                   | server | Gmail SMTP for transactional mail (templates in `src/server/views/mail`)                                         |
+| `CLOUDINARY_*`                             | server | Image/video uploads (`/api/v1/file`)                                                                             |
+| `DASHBOARD_ENDPOINT`, `BACKEND_ENDPOINT`   | server | Used in e-mail links. **Both are now the same origin** (the site URL)                                            |
+| `NEXT_PUBLIC_AGENT_NAME`                   | build  | `DataArena` selects the standalone, server-rendered landing page                                                 |
+| `NEXT_PUBLIC_BASE_URL`                     | build  | Leave empty: the UI calls `/api/v1/...` on the same origin                                                       |
+| `NEXT_PUBLIC_SITE_URL`                     | build  | Canonical URL for metadata, `sitemap.xml`, `robots.txt`                                                          |
+
+Existing deployments that still set `REACT_APP_*` keep working: `next.config.ts` maps each one to its `NEXT_PUBLIC_*` name when the latter is unset.
+
+## Cutover checklist (from the two legacy deployments)
+
+1. Point the new app at the **same MongoDB** (models and collection names are unchanged).
+2. Copy the server env vars; rename/duplicate `REACT_APP_*` to `NEXT_PUBLIC_*` (optional, see above). Set `ACCESS_TOKEN_SECRET` to the **same value** as before so existing sessions stay valid.
+3. Update provider dashboards: webhook **host** changes, **paths do not**:
+   - Paystack: `/api/v1/wallet/manage-webhook`
+   - Monnify: `/api/v1/wallet/manage-webhook-monnify`
+   - Flutterwave: `/api/v1/wallet/manage-webhook-flutterwave`
+   - Cebiz: `/api/v1/wallet/manage-webhook-cebiz`
+   - Transactions webhook: `/api/v1/transactions/manage-transaction-webhook`
+4. Resellers using API keys keep the same base path (`/api/v1/...`); only the host changes.
+5. Remove the old `_redirects`/Netlify SPA rewrite. Next.js serves every route itself.
+6. Verify: `GET /api/health` returns `{"status":"ok","db":true}` after the first API request.
+
+## Client IP and rate limiting
+
+The API rate-limits per client IP (60/120/300 requests per minute by mount, see [functions/](functions/index.md)). The IP comes from, in order: `cf-connecting-ip` / `x-vercel-forwarded-for` (set by the edge), then the **Nth entry from the right** of `X-Forwarded-For` (`TRUSTED_PROXY_HOPS`, default 1), then `x-real-ip`. The left-most entry is client-supplied and is deliberately ignored, otherwise anyone could rotate it to dodge the limiter. If you run **two** proxies (e.g. CDN + load balancer) set `TRUSTED_PROXY_HOPS=2`.
+
+Request bodies are capped (1 MB for JSON/urlencoded, 25 MB for multipart uploads); larger requests get `413`.
+
+## Single instance vs serverless
+
+The rate limiter and `node-cache` (provider-data cache) are **in-process**. That is exactly right for one long-running Node process. With several instances or serverless functions each instance has its own counters/cache, so limits are looser than configured. For horizontal scale, move both to a shared store (Redis); tracked in [open-items.md](open-items.md).
+
+Email templates are read from disk at runtime; `next.config.ts` (`outputFileTracingIncludes`) ensures they ship with the API bundle.
+
+## Security headers
+
+Pages get `X-Content-Type-Options`, `Referrer-Policy`, `X-Frame-Options: SAMEORIGIN`, `Permissions-Policy` and (production) HSTS; the API adds `no-store`, `nosniff` and permissive CORS (`*`, same as the legacy server). There is **no Content-Security-Policy** yet because the payment widgets inject scripts and frames; see open-items.

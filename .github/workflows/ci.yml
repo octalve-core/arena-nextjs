@@ -1,0 +1,49 @@
+name: CI
+
+on:
+  push:
+    branches: [dev, main, prod]
+  pull_request:
+    branches: [dev, main, prod]
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    services:
+      mongo:
+        image: mongo:7
+        ports: ["27018:27017"]
+        options: >-
+          --health-cmd "mongosh --quiet --eval 'db.adminCommand(\"ping\").ok'"
+          --health-interval 5s --health-timeout 5s --health-retries 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm audit --prod
+      - run: pnpm typecheck
+      - run: pnpm lint
+      - run: pnpm format:check
+      - run: pnpm test
+      - run: pnpm exec playwright install --with-deps chromium
+      - name: Seed + production-build e2e walkthrough
+        env:
+          MONGO_URL: mongodb://127.0.0.1:27018/data-arena-e2e
+          E2E_MONGO_URL: mongodb://127.0.0.1:27018/data-arena-e2e
+          PW_PROD: "1"
+        run: pnpm seed && pnpm exec playwright test
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: test-results
+          path: out/
+          retention-days: 7

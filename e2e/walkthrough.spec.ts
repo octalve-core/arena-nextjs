@@ -1,0 +1,89 @@
+import { expect, test } from "@playwright/test";
+
+/**
+ * Browser walkthrough that needs no database: the server-rendered landing page,
+ * the client-rendered public pages, and the API's contract at the HTTP edge.
+ * Flows that need data live in e2e/authenticated.spec.ts (requires MONGO_URL).
+ */
+
+test.describe("landing page (server-rendered)", () => {
+	test("is in the first HTML response, before any JavaScript runs", async ({
+		request,
+	}) => {
+		const html = await (await request.get("/")).text();
+		expect(html).toContain("<title>Cheap VTU Website in Nigeria");
+		expect(html).toContain('name="description"');
+		// Real landing content, not an empty shell
+		expect(html).toMatch(/Get Started|Sign ?up|Login/i);
+	});
+
+	test("renders, drops the preloader and links into the app", async ({
+		page,
+	}) => {
+		const errors: string[] = [];
+		page.on("pageerror", e => errors.push(e.message));
+
+		await page.goto("/");
+		await expect(page.locator("#app-preloader")).toBeHidden({
+			timeout: 10_000,
+		});
+		await expect(page.locator("body")).toContainText(/data|airtime/i);
+		expect(errors, errors.join("\n")).toEqual([]);
+	});
+});
+
+test.describe("public pages (client-rendered)", () => {
+	for (const path of ["/login", "/register", "/forget-password"]) {
+		test(`${path} mounts the form`, async ({ page }) => {
+			const errors: string[] = [];
+			page.on("pageerror", e => errors.push(e.message));
+
+			await page.goto(path);
+			await expect(page.locator("#app-preloader")).toBeHidden({
+				timeout: 15_000,
+			});
+			await expect(page.locator("input").first()).toBeVisible();
+			expect(errors, errors.join("\n")).toEqual([]);
+		});
+	}
+
+	test("unknown page shows the 'Oh No!' error page", async ({ page }) => {
+		await page.goto("/definitely-not-a-page");
+		await expect(page.getByText("Oh No!")).toBeVisible({ timeout: 15_000 });
+	});
+
+	test("landing → login navigation works client-side", async ({ page }) => {
+		await page.goto("/");
+		await page
+			.getByRole("button", { name: /login|get started|sign/i })
+			.first()
+			.click();
+		await expect(page).toHaveURL(/\/(login|register)/);
+	});
+});
+
+test.describe("API contract", () => {
+	test("unknown route → 400 with the legacy error body", async ({
+		request,
+	}) => {
+		const res = await request.get("/api/v1/nope");
+		expect(res.status()).toBe(400);
+		expect(await res.json()).toEqual({
+			error: [{ msg: "Route not found", param: "server" }],
+		});
+	});
+
+	test("CORS preflight is answered", async ({ request }) => {
+		const res = await request.fetch("/api/v1/user/login", {
+			method: "OPTIONS",
+			headers: { "access-control-request-headers": "authorization" },
+		});
+		expect(res.status()).toBe(204);
+		expect(res.headers()["access-control-allow-origin"]).toBe("*");
+	});
+
+	test("security headers are set on API responses", async ({ request }) => {
+		const res = await request.get("/api/v1/nope");
+		expect(res.headers()["x-content-type-options"]).toBe("nosniff");
+	});
+});

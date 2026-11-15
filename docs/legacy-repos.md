@@ -1,0 +1,47 @@
+# Legacy repositories
+
+Both are **read-only inputs**. Nothing in them was modified.
+
+| Legacy repo       | Stack                                                                 | Became                                       | Notes                                                                                                                          |
+| ----------------- | --------------------------------------------------------------------- | -------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------ |
+| `Data-Arenna`     | CRA 5, react-router 6, Redux, Bootstrap 5 + Tailwind 3, ~35k lines JS | `src/client/` + `src/app/` + `public/Assets` | Package renamed `sub-agent-website` → this app. `public/index.html`, `_redirects`, `netlify.toml` dropped (Next serves routes) |
+| `Data-Arenna-Api` | Express 4, Mongoose 6, express-validator 6, hbs, ~22k lines JS        | `src/server/`                                | `Server.js` → `src/server/http/app.ts` + `src/app/api/v1/[...path]/route.ts`                                                   |
+
+## Where things went
+
+| Legacy                                       | New                                                                                                                            |
+| -------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------ |
+| `Controllers/XController.js`                 | `src/server/modules/<mount>/<mount>.controller.ts`                                                                             |
+| `Routes/XRoute(s).js`                        | `src/server/modules/<mount>/<mount>.routes.ts`                                                                                 |
+| `Models/*.js`                                | `src/server/models/<name>.model.ts`                                                                                            |
+| `Middlewares/Auth, Idempotency, RateLimiter` | `src/server/middleware/{auth,idempotency,rate-limiter}.ts`                                                                     |
+| `Middlewares/Db, Mailer, ClassExports`       | `src/server/lib/{db,mailer,api-helpers}.ts`                                                                                    |
+| `views/screens/*.hbs`                        | `src/server/views/mail/*.hbs`                                                                                                  |
+| `Public/Images`                              | `public/Images`                                                                                                                |
+| `src/Screens`, `src/Pages`, `src/Views`      | `src/client/guest`, `portal`, `agent`                                                                                          |
+| `src/Components`, `Data`, `Utils`, `Styles`  | `src/client/components`, `store`, `utils`, `styles`                                                                            |
+| `src/Assets/*`                               | `public/Assets/*` (imports became `/Assets/...` URLs)                                                                          |
+| `src/App.js`, `Routes.jsx`, `PageRender.jsx` | `src/client/shell/`                                                                                                            |
+| `process.env.REACT_APP_*`                    | `process.env.NEXT_PUBLIC_*` (with fallback, [ADR 0008](adr/0008-environment-variables-next-public-with-react-app-fallback.md)) |
+
+## Intentional differences from the legacy behaviour
+
+Everything else is meant to behave identically. Differences, all deliberate:
+
+| #   | Change                                                                                                                                                                                                                                                                         | Why                                           |
+| --- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | --------------------------------------------- |
+| 1   | Unhandled server errors return JSON `{error:[{msg,param}]}` (was an HTML 500)                                                                                                                                                                                                  | Consistent API shape                          |
+| 2   | Rate-limit rejections are JSON with `param: "rate_limit"` (was plain text)                                                                                                                                                                                                     | The UI reads the JSON error shape             |
+| 3   | Missing `User-Agent` no longer crashes auth ([ISS-0016](issues/ISS-0016-missing-user-agent-returned-500.md))                                                                                                                                                                   | Robustness                                    |
+| 4   | Signed-out direct visits to public pages stay put ([ISS-0017](issues/ISS-0017-signed-out-public-pages-redirected-home.md))                                                                                                                                                     | Pages were unreachable                        |
+| 5   | Client IP uses the trusted-proxy hop, not the spoofable first `X-Forwarded-For` entry                                                                                                                                                                                          | Rate limiter could be bypassed                |
+| 6   | Bodies are capped (1 MB JSON, 25 MB multipart) → 413; upload temp files are removed after the response                                                                                                                                                                         | DoS / disk hygiene                            |
+| 7   | MongoDB connects with an 8 s selection timeout; connection cached per process                                                                                                                                                                                                  | Fail fast, no per-request connects            |
+| 8   | Production refuses to serve the API without a strong `ACCESS_TOKEN_SECRET`                                                                                                                                                                                                     | Prevent forgeable sessions                    |
+| 9   | `GET /` is the landing page; the legacy hbs "logo + name" page is gone. `GET /api/health` added                                                                                                                                                                                | Single app / probes                           |
+| 10  | Pages get security headers (nosniff, referrer, frame, permissions, HSTS in prod)                                                                                                                                                                                               | Parity with `helmet()` for the API            |
+| 11  | Viewport allows zoom; `ionicons` loads only on the demo page that uses it; favicon falls back to `/Images/logo.png`                                                                                                                                                            | Accessibility, fewer third-party scripts      |
+| 12  | Dependencies upgraded where the audit demanded or React 19 required (see [ADR 0003](adr/0003-mongoose-6-and-express-validator-6-are-kept-for-now.md), [0010](adr/0010-react-19-is-the-runtime.md)); unused `smooth-scroll`, `uuid`, `react-document-meta`, CRA tooling removed | Security, compatibility                       |
+| 13  | Axios default base URL is the same origin (was `http://localhost:9000`)                                                                                                                                                                                                        | Single app                                    |
+| 14  | `react-router-dom` replaced by a compatibility layer over `next/navigation`; the dynamic `require()` page loader replaced by a generated registry                                                                                                                              | Next.js has no webpack-only `require` context |
+| 15  | Sloppy-mode global `end` in `pagination()` declared (the CommonJS file allowed it; ESM does not)                                                                                                                                                                               | Would throw under strict mode                 |

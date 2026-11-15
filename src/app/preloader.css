@@ -1,0 +1,72 @@
+/* Full-screen loader shown until the client app mounts (was inline in CRA's index.html). */
+.preloader {
+	position: fixed;
+	inset: 0;
+	width: 100%;
+	height: 100%;
+	z-index: 999999999 !important;
+	background: #000;
+	transition:
+		opacity 0.5s ease,
+		visibility 0s linear 0.5s;
+}
+
+.preloader[data-hidden="true"] {
+	opacity: 0;
+	visibility: hidden;
+	pointer-events: none;
+}
+
+.centered {
+	width: 400px;
+	height: 400px;
+	position: absolute;
+	top: 50%;
+	left: 50%;
+	transform: translate(-50%, -50%);
+	background: #000;
+	filter: blur(10px) contrast(20);
+}
+
+.blob-1,
+.blob-2 {
+	width: 70px;
+	height: 70px;
+	position: absolute;
+	background: #fff;
+	border-radius: 50%;
+	top: 50%;
+	left: 50%;
+	transform: translate(-50%, -50%);
+}
+
+.blob-1 {
+	left: 20%;
+	animation: osc-l 2.5s ease infinite;
+}
+
+.blob-2 {
+	left: 80%;
+	animation: osc-r 2.5s ease infinite;
+	background: #0ff;
+}
+
+@keyframes osc-l {
+	0%,
+	100% {
+		left: 20%;
+	}
+	50% {
+		left: 50%;
+	}
+}
+
+@keyframes osc-r {
+	0%,
+	100% {
+		left: 80%;
+	}
+	50% {
+		left: 50%;
+	}
+}

@@ -1,0 +1,314 @@
+/* Dev e-mail inbox widget. Namespaced (dei-) and self-contained: the legacy global styles restyle bare
+   buttons/headings, so nothing here relies on inherited element styles. */
+.dei-root {
+	position: fixed;
+	right: 16px;
+	bottom: 16px;
+	z-index: 2147483000;
+	font:
+		14px/1.4 system-ui,
+		-apple-system,
+		"Segoe UI",
+		Roboto,
+		sans-serif;
+	color: #1f2937;
+}
+.dei-root *,
+.dei-root *::before,
+.dei-root *::after {
+	box-sizing: border-box;
+}
+.dei-launcher {
+	position: relative;
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	width: 48px;
+	height: 48px;
+	margin-left: auto;
+	border: 1px solid #9ca3af;
+	border-radius: 50%;
+	background: #fff;
+	color: #111827;
+	box-shadow: 0 4px 14px rgb(0 0 0 / 0.18);
+	cursor: pointer;
+	padding: 0;
+}
+.dei-launcher:hover {
+	background: #f3f4f6;
+}
+.dei-launcher:focus-visible,
+.dei-root button:focus-visible,
+.dei-root a:focus-visible,
+.dei-input:focus-visible {
+	outline: 2px solid #1d4ed8;
+	outline-offset: 2px;
+}
+.dei-unread {
+	position: absolute;
+	top: -4px;
+	right: -4px;
+	min-width: 20px;
+	height: 20px;
+	padding: 0 5px;
+	border-radius: 10px;
+	background: #b91c1c;
+	color: #fff;
+	font-size: 11px;
+	font-weight: 700;
+	line-height: 20px;
+	text-align: center;
+}
+.dei-dialog {
+	position: absolute;
+	right: 0;
+	bottom: 60px;
+	display: flex;
+	flex-direction: column;
+	width: min(26rem, calc(100vw - 2rem));
+	max-height: 70vh;
+	overflow: hidden;
+	border: 1px solid #d1d5db;
+	border-radius: 14px;
+	background: #fff;
+	box-shadow: 0 12px 32px rgb(0 0 0 / 0.22);
+}
+.dei-head {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	gap: 8px;
+	padding: 4px 4px 4px 16px;
+	border-bottom: 1px solid #e5e7eb;
+	background: #f3f4f6;
+}
+.dei-title {
+	margin: 0;
+	font-size: 14px;
+	font-weight: 600;
+	color: #111827;
+}
+.dei-title:focus {
+	outline: none;
+}
+.dei-badge {
+	margin-left: 6px;
+	padding: 1px 6px;
+	border: 1px solid #b45309;
+	border-radius: 4px;
+	background: #fef3c7;
+	color: #78350f;
+	font-size: 10px;
+	font-weight: 700;
+	letter-spacing: 0.05em;
+	text-transform: uppercase;
+}
+.dei-actions {
+	display: flex;
+}
+.dei-icon-btn {
+	min-height: 40px;
+	padding: 0 10px;
+	border: 0;
+	border-radius: 8px;
+	background: transparent;
+	color: #374151;
+	font-size: 13px;
+	font-weight: 500;
+	cursor: pointer;
+}
+.dei-icon-btn:hover:not(:disabled) {
+	background: #e5e7eb;
+	color: #111827;
+}
+.dei-icon-btn:disabled {
+	color: #6b7280;
+	cursor: default;
+}
+.dei-body {
+	min-height: 0;
+	flex: 1;
+	overflow-y: auto;
+}
+.dei-pad {
+	padding: 16px;
+}
+.dei-note {
+	margin: 0;
+	padding: 16px;
+	color: #4b5563;
+}
+.dei-empty {
+	text-align: center;
+	padding: 24px;
+}
+.dei-error {
+	margin: 6px 0;
+	color: #b91c1c;
+	font-weight: 500;
+}
+.dei-list {
+	margin: 0;
+	padding: 0;
+	list-style: none;
+}
+.dei-list li + li {
+	border-top: 1px solid #e5e7eb;
+}
+.dei-row {
+	display: flex;
+	flex-direction: column;
+	gap: 2px;
+	width: 100%;
+	min-height: 44px;
+	padding: 10px 16px;
+	border: 0;
+	background: transparent;
+	text-align: left;
+	cursor: pointer;
+}
+.dei-row:hover {
+	background: #f3f4f6;
+}
+.dei-row-meta {
+	display: flex;
+	justify-content: space-between;
+	gap: 12px;
+	color: #4b5563;
+	font-size: 12px;
+}
+.dei-trunc {
+	min-width: 0;
+	overflow: hidden;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+}
+.dei-subject {
+	overflow: hidden;
+	color: #111827;
+	font-size: 14px;
+	font-weight: 600;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+}
+.dei-back {
+	min-height: 40px;
+	margin: 0 0 4px -8px;
+	padding: 0 8px;
+	border: 0;
+	border-radius: 8px;
+	background: transparent;
+	color: #374151;
+	font-size: 13px;
+	font-weight: 500;
+	cursor: pointer;
+}
+.dei-back:hover {
+	background: #e5e7eb;
+}
+.dei-meta {
+	margin: 0;
+	color: #4b5563;
+	font-size: 12px;
+}
+.dei-msg-subject {
+	margin: 4px 0 0;
+	color: #111827;
+	font-size: 14px;
+	font-weight: 600;
+}
+.dei-code {
+	margin: 10px 0 0;
+	padding: 8px 10px;
+	border: 1px solid #1d4ed8;
+	border-radius: 8px;
+	background: #eff6ff;
+	color: #1e3a8a;
+}
+.dei-code strong {
+	font-size: 18px;
+	letter-spacing: 0.12em;
+}
+.dei-text {
+	margin: 12px 0 0;
+	padding: 12px;
+	border: 1px solid #e5e7eb;
+	border-radius: 8px;
+	background: #f9fafb;
+	color: #374151;
+	font:
+		12px/1.5 system-ui,
+		sans-serif;
+	white-space: pre-wrap;
+	overflow-wrap: anywhere;
+}
+.dei-label {
+	display: block;
+	margin: 12px 0 4px;
+	color: #374151;
+	font-size: 11px;
+	font-weight: 700;
+	letter-spacing: 0.05em;
+	text-transform: uppercase;
+}
+.dei-links {
+	margin: 0;
+	padding: 0;
+	list-style: none;
+}
+.dei-links a {
+	display: inline-block;
+	min-height: 32px;
+	color: #1d4ed8;
+	font-size: 12px;
+	overflow-wrap: anywhere;
+	text-decoration: underline;
+}
+.dei-input {
+	display: block;
+	width: 100%;
+	padding: 10px 12px;
+	border: 1px solid #9ca3af;
+	border-radius: 10px;
+	background: #fff;
+	color: #111827;
+	font-size: 14px;
+}
+.dei-primary {
+	min-height: 44px;
+	margin-top: 12px;
+	padding: 0 16px;
+	border: 0;
+	border-radius: 10px;
+	background: #1e40af;
+	color: #fff;
+	font-size: 14px;
+	font-weight: 600;
+	cursor: pointer;
+}
+.dei-primary:hover {
+	background: #1e3a8a;
+}
+.dei-filter {
+	padding: 10px 16px 12px;
+	border-bottom: 1px solid #e5e7eb;
+	background: #fafafa;
+}
+.dei-filter .dei-label {
+	margin: 0 0 4px;
+}
+.dei-select {
+	display: block;
+	width: 100%;
+	min-height: 40px;
+	padding: 6px 10px;
+	border: 1px solid #9ca3af;
+	border-radius: 10px;
+	background: #fff;
+	color: #111827;
+	font-size: 13px;
+}
+.dei-select:focus-visible {
+	outline: 2px solid #1d4ed8;
+	outline-offset: 2px;
+}
