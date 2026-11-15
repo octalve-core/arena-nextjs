@@ -6,7 +6,10 @@ import {
 	agentProducts,
 	agentFundsCustomer,
 	agentManagesUsers,
+	agentAddsTransactions,
+	agentManagesTransactions,
 	userBuysAirtime,
+	userBuysTroubledAirtime,
 	userBuysData,
 	userBuysCable,
 	userBuysElectricity,
@@ -361,6 +364,7 @@ test("Data Arena: full walkthrough", async ({ wt }) => {
 		}
 	);
 	await userBuysAirtime(wt);
+	await userBuysTroubledAirtime(wt);
 	await userBuysData(wt);
 	await userBuysCable(wt);
 	await userBuysElectricity(wt);
@@ -386,6 +390,8 @@ test("Data Arena: full walkthrough", async ({ wt }) => {
 		}
 	);
 	await agentManagesUsers(wt);
+	await agentAddsTransactions(wt);
+	await agentManagesTransactions(wt);
 	await wt.step(
 		"Sign out: the agent leaves for the last time",
 		"The agent logs out",

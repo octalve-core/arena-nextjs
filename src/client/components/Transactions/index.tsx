@@ -476,15 +476,8 @@ export const TransactionDetails = ({
 	type,
 	criteria,
 }: any) => {
-	let { auth, manageTransaction, general } = useContext(GlobalState),
-		[loading, setLoading] = useState<any>(false),
-		[submit, setSubmit] = useState<any>(false);
-
-	useEffect(() => {
-		if (submit && general?.isDeleted) setThisData(false);
-		if (submit && general?.isUpdated) setThisData(false);
-		// eslint-disable-next-line react-hooks/exhaustive-deps
-	}, [general?.isDeleted, submit, general?.isUpdated]);
+	let { auth, manageTransaction } = useContext(GlobalState),
+		[loading, setLoading] = useState<any>(false);
 
 	return (
 		<>
@@ -506,7 +499,8 @@ export const TransactionDetails = ({
 									loading={loading === "mark-delete"}
 									onClick={async () => {
 										setLoading("mark-delete");
-										await manageTransaction(
+										// the dialog closes only when the action worked, so a refusal stays on screen with its message
+										const done = await manageTransaction(
 											thisData,
 											type,
 											criteria,
@@ -514,7 +508,7 @@ export const TransactionDetails = ({
 											"mark-delete"
 										);
 										setLoading("");
-										setSubmit(true);
+										if (done) setThisData(false);
 									}}
 								/>
 							) : null}
@@ -527,7 +521,8 @@ export const TransactionDetails = ({
 										loading={loading === "mark-fail"}
 										onClick={async () => {
 											setLoading("mark-fail");
-											await manageTransaction(
+											// the dialog closes only when the action worked, so a refusal stays on screen with its message
+											const done = await manageTransaction(
 												thisData,
 												type,
 												criteria,
@@ -535,7 +530,7 @@ export const TransactionDetails = ({
 												"mark-fail"
 											);
 											setLoading("");
-											setSubmit(true);
+											if (done) setThisData(false);
 										}}
 									/>
 									<Buttons
@@ -545,7 +540,8 @@ export const TransactionDetails = ({
 										loading={loading === "mark-success"}
 										onClick={async () => {
 											setLoading("mark-success");
-											await manageTransaction(
+											// the dialog closes only when the action worked, so a refusal stays on screen with its message
+											const done = await manageTransaction(
 												thisData,
 												type,
 												criteria,
@@ -553,7 +549,7 @@ export const TransactionDetails = ({
 												"mark-success"
 											);
 											setLoading("");
-											setSubmit(true);
+											if (done) setThisData(false);
 										}}
 									/>
 								</>

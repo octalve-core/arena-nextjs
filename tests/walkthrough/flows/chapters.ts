@@ -19,6 +19,22 @@ export async function closeSuccess(
 	return text;
 }
 
+/** The app answers a refused action with an "Error" dialog; read it, close it. */
+export async function closeError(
+	wt: Walkthrough,
+	expected: RegExp
+): Promise<string> {
+	const dialog = wt.page
+		.getByRole("dialog")
+		.filter({ hasText: expected })
+		.last();
+	await expect(dialog).toBeVisible();
+	const text = await wt.read(dialog);
+	await wt.click(dialog.getByRole("button", { name: "close", exact: true }));
+	await expect(dialog).toBeHidden();
+	return text;
+}
+
 /** The agent decides what the site sells: picks plans from the provider's list and prices them. */
 export async function agentProducts(wt: Walkthrough): Promise<void> {
 	const { page } = wt;
@@ -376,7 +392,9 @@ export async function agentManagesUsers(wt: Walkthrough): Promise<void> {
 				page.getByRole("link", { name: "Users", exact: true }).first()
 			);
 			await expect(page.getByText(CUSTOMER_NAME).first()).toBeVisible();
-			await expect(page.getByText("14,550.00").first()).toBeVisible();
+			// N20,000 funded - N200 + N300 + N2,950 + N2,000 purchases (airtime, data, cable, electricity) - 2 x N100 left
+			// pending by the provider (the four refused ones were refunded) = N14,350
+			await expect(page.getByText("14,350.00").first()).toBeVisible();
 		}
 	);
 
@@ -482,4 +500,197 @@ export async function agentManagesUsers(wt: Walkthrough): Promise<void> {
 			await expect(page.getByRole("dialog")).toBeHidden();
 		}
 	);
+}
+
+/**
+ * Six more airtime purchases whose outcome the provider decides by the number (see the mock provider): two it
+ * leaves pending, two it refuses, two it refuses with "retry later". They give the agent something to deal with.
+ */
+export async function userBuysTroubledAirtime(wt: Walkthrough): Promise<void> {
+	const { page } = wt;
+	const buys: [phone: string, label: string, answer: RegExp | null][] = [
+		["08000000400", "the provider leaves pending", null],
+		["08000000402", "the provider also leaves pending", null],
+		["08000000300", "the provider refuses", /purchase refused/i],
+		["08000000302", "the provider refuses again", /purchase refused/i],
+		["08000000401", "the provider says to retry later", /retry later/i],
+		["08000000403", "the provider again says to retry later", /retry later/i],
+	];
+	await wt.step(
+		"Airtime: back to the airtime product",
+		"The customer opens Products, then Airtime, to buy a few more times",
+		async () => {
+			await openProduct(wt, "Airtime", /airtime/i);
+		}
+	);
+	for (const [phone, label, refusal] of buys)
+		await wt.step(
+			`Airtime: N100 to ${phone}, ${label}`,
+			`The customer buys N100 of MTN airtime for ${phone}; ${label}`,
+			async () => {
+				await wt.click(page.getByRole("button", { name: "buy airtime" }));
+				const dialog = page.getByRole("dialog");
+				await expect(dialog).toBeVisible();
+				await wt.choose(dialog.locator("select"), "MTN");
+				await wt.type(dialog.getByPlaceholder("500"), "100");
+				await wt.type(dialog.getByPlaceholder("08012345678"), phone);
+				await wt.click(dialog.getByRole("button", { name: "proceed" }));
+				await expect(dialog).toContainText("Recipient number");
+				await wt.click(
+					dialog.getByRole("button", { name: "buy", exact: true })
+				);
+				if (refusal) {
+					await closeError(wt, refusal);
+					// the summary stays open after a refusal: close it like a person
+					await wt.click(
+						page
+							.getByRole("dialog")
+							.last()
+							.getByRole("button", { name: "Go back" })
+					);
+				} else await closeSuccess(wt);
+				await expect(page.getByRole("dialog")).toBeHidden();
+			}
+		);
+}
+
+/** The agent records a purchase by hand for the customer (Manage User > add transaction). */
+export async function agentAddsTransactions(wt: Walkthrough): Promise<void> {
+	const { page } = wt;
+	const manage = page.getByRole("button", { name: `Manage ${CUSTOMER_NAME}` });
+	const form = () => page.getByRole("dialog").last();
+
+	await wt.step(
+		"Add transaction: open it for the customer",
+		"From Manage User the agent chooses add transaction; the customer is already picked",
+		async () => {
+			await wt.click(
+				page.getByRole("link", { name: "Users", exact: true }).first()
+			);
+			await wt.click(manage);
+			await wt.click(
+				page
+					.getByRole("dialog")
+					.last()
+					.getByRole("button", { name: "add transaction" })
+			);
+			await expect(page).toHaveURL(/\/transactions\/add/);
+			await expect(
+				page
+					.getByRole("heading", { name: /add transaction/i, level: 3 })
+					.first()
+			).toBeVisible();
+		}
+	);
+
+	await wt.step(
+		"Add transaction: airtime",
+		"The agent records N150 of MTN airtime that was sold outside the app",
+		async () => {
+			await wt.click(
+				page.getByRole("button", { name: "airtime", exact: true })
+			);
+			await expect(form()).toContainText(/add airtime/i);
+			await wt.choose(form().locator("select").nth(1), "MTN");
+			await wt.type(form().getByPlaceholder("500"), "150");
+			await wt.type(
+				form().getByPlaceholder("08012345678").first(),
+				"08031113333"
+			);
+			await wt.type(form().getByLabel("Provider reference"), "HW-AIR-0001");
+			await wt.click(form().getByRole("button", { name: "proceed" }));
+			await closeSuccess(wt, /airtime purchase/i);
+		}
+	);
+
+	await wt.step(
+		"Add transaction: data",
+		"The agent records an MTN data bundle, priced from the agent's own plan",
+		async () => {
+			await wt.click(page.getByRole("button", { name: "data", exact: true }));
+			await expect(form()).toContainText(/add data/i);
+			await wt.choose(form().locator("select").nth(1), "MTN");
+			await wt.choose(form().locator("select").nth(2), { index: 1 });
+			await wt.type(form().getByPlaceholder("300").last(), "08031114444");
+			await wt.type(form().getByLabel("Provider reference"), "HW-DATA-0001");
+			await wt.click(form().getByRole("button", { name: "proceed" }));
+			await closeSuccess(wt, /data purchase/i);
+		}
+	);
+}
+
+/** The agent deals with what is stuck: pending purchases and refused ones, one at a time and in bulk. */
+export async function agentManagesTransactions(wt: Walkthrough): Promise<void> {
+	const { page } = wt;
+	const row = (phone: string) =>
+		page.locator("div.row.bland2", { hasText: phone }).first();
+	const open = async (phone: string) => {
+		await wt.click(row(phone).getByText(phone).first());
+		await expect(page.getByRole("dialog")).toContainText(
+			/transaction details/i
+		);
+	};
+
+	await wt.step(
+		"Transactions: find what is stuck",
+		"The agent opens Transactions and finds the customer's purchases, including the pending and refused ones",
+		async () => {
+			await wt.click(
+				page.getByRole("link", { name: "Transactions", exact: true }).first()
+			);
+			// the list shows ten rows to a page and the oldest of these purchases is on the second page
+			await wt.choose(
+				page.getByRole("combobox", { name: "Rows per page" }),
+				"50"
+			);
+			await expect(page.getByText("08000000400").first()).toBeVisible();
+			await expect(page.getByText("08000000300").first()).toBeVisible();
+		}
+	);
+
+	const single: [phone: string, button: string, what: string][] = [
+		[
+			"08000000400",
+			"fail transaction",
+			"marks the pending purchase failed, which gives the money back",
+		],
+		[
+			"08000000402",
+			"validate transaction",
+			"confirms the other pending purchase as delivered",
+		],
+		[
+			"08000000300",
+			"delete transaction",
+			"deletes a purchase the provider refused",
+		],
+	];
+	for (const [phone, button, what] of single)
+		await wt.step(
+			`Transactions: ${button} for ${phone}`,
+			`The agent opens the purchase for ${phone} and ${what}`,
+			async () => {
+				await open(phone);
+				await wt.click(
+					page.getByRole("dialog").getByRole("button", { name: button })
+				);
+				await closeSuccess(wt);
+			}
+		);
+
+	const bulk: [phone: string, button: string, what: string][] = [
+		["08000000302", "delete selected", "deletes it"],
+		["08000000401", "fail selected", "marks it failed"],
+		["08000000403", "validate selected", "confirms it as delivered"],
+	];
+	for (const [phone, button, what] of bulk)
+		await wt.step(
+			`Transactions: ${button} for ${phone}`,
+			`The agent ticks the refused purchase for ${phone} and, with the bulk button, ${what}`,
+			async () => {
+				await wt.click(row(phone).getByRole("checkbox"));
+				await wt.click(page.getByRole("button", { name: button }));
+				await closeSuccess(wt);
+			}
+		);
 }

@@ -37,5 +37,6 @@ Severity is a first estimate from reading the code. Items found by static analys
 | [ISS-0029](ISS-0029-agent-transaction-tools-charge-twice-or-lose-data.md)               | High     | Agent's add/delete/confirm and provider callback race, double-charge on rollback, drop PIN and token data   | Fixed (2 decisions open)                 |
 | [ISS-0030](ISS-0030-upgrade-approval-and-airtime-to-cash-completion-pay-twice.md)       | High     | Upgrade approval and airtime-to-cash completion charge or pay twice; a decline can overwrite an approval    | Fixed (1 decision open)                  |
 | [ISS-0031](ISS-0031-signing-out-resets-several-store-slices-to-the-wrong-state.md)      | Medium   | Signing out resets several store slices to another reducer's state: next notification or FAQ fails silently | Fixed                                    |
+| [ISS-0032](ISS-0032-transaction-details-dialog-stays-open-after-the-second-action.md)   | Low      | The transaction details dialog stays open after the second and later actions                                | Fixed                                    |
 
 New issue: copy [`template.md`](template.md).

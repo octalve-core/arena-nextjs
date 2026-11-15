@@ -134,5 +134,29 @@
 		"status": "Needs Decision",
 		"resolution": "Options: key the limit per signed-in user as well as per address, raise it, and/or make pages fetch less (several pages load the same lists twice). Not changed without the owner's choice because the limit is also the API's abuse protection",
 		"match": "^(other (Pacing needed|Chatty page)|failed-request .* answered 429)"
+	},
+	{
+		"id": "WT-018",
+		"title": "The agent's manual airtime, data, cable and electricity forms asked for a \"Honour World Reference\" (the legacy provider brand) in a field whose placeholder was a phone number, and the label was not linked to its input",
+		"where": "agent, Transactions > Add transaction (every category)",
+		"status": "Fixed",
+		"resolution": "Labelled \"Provider reference\" with its own placeholder, and linked to the input (agent/transactions/add.tsx)",
+		"match": "^$"
+	},
+	{
+		"id": "WT-019",
+		"title": "The Transaction details dialog stayed open after the second and later actions (fail, validate, delete): it closed through two flags that stay true after the first action, and was left showing stale details over the list",
+		"where": "agent, Transactions > a transaction",
+		"status": "Fixed",
+		"resolution": "ISS-0032: manageTransaction reports whether it worked and the dialog closes only then; tests/unit/manage-transaction.test.ts",
+		"match": "^$"
+	},
+	{
+		"id": "WT-020",
+		"title": "A purchase the provider accepted but left pending (answer code 400) is stored with status true: the customer's history and the agent's list call it \"successful\", while only the agent's detail dialog still offers validate and fail; the bulk actions need status false, so they only ever reach refused \"retry later\" purchases (labelled \"pending\"). The legacy API stores it the same way",
+		"where": "customer and agent Transactions lists; agent transaction details",
+		"status": "Needs Decision",
+		"resolution": "Decide whether a pending provider answer should be stored as status false with a \"pending\" label (so customers are not told it succeeded, and the bulk actions reach it). Not changed: it alters what every customer sees for such purchases and interacts with the pending double-charge question in ISS-0029",
+		"match": "^$"
 	}
 ]

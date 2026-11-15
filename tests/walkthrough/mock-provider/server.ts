@@ -114,6 +114,24 @@ const ok = (data: unknown, msg = "Successful") => ({
 	data,
 });
 
+/** An answer the provider gives with HTTP 400, carrying the provider's own `code` (what the app records on the transaction). */
+class Refuse {
+	constructor(
+		readonly code: number,
+		readonly msg: string
+	) {}
+}
+
+// Numbers that make the provider answer differently, so the agent's tools for pending and failed purchases have
+// something to work on (everything else succeeds):
+//   08000000400, 08000000402  accepted but still pending   (HTTP 200, code 400)
+//   08000000300, 08000000302  refused                      (HTTP 400, code 300)
+//   08000000401, 08000000403  refused, but "retry later"   (HTTP 400, code 400)
+const PENDING = ["08000000400", "08000000402"];
+const REFUSED = ["08000000300", "08000000302"];
+const RETRY_LATER = ["08000000401", "08000000403"];
+const phoneOf = (b: any) => String(b?.phone ?? b?.telephone ?? "");
+
 type Handler = (body: any, query: URLSearchParams) => unknown;
 const routes: Record<string, Handler> = {
 	"GET /network": () =>
@@ -162,11 +180,16 @@ const routes: Record<string, Handler> = {
 		ok({ balance: 5_000_000, wallet_balance: 5_000_000 }),
 
 	// the agent-side catalogue endpoints (HONOURWORLD_API_ENDPOINT)
-	"GET /get/networks": () =>
-		ok(NETWORKS.map((name, i) => ({ id: i + 1, name, network: name }))),
-	"GET /get/data/plans": () => ok(DATA),
-	"GET /fetch/packages": () => ok(CABLES),
-	"GET /disco/types": () => ok(DISCOS),
+	// what the agent's "add transaction" checks against, in the shapes the provider answers with: the networks as
+	// one comma-separated `message`, and bare lists for the data plans, the cable packages (one list per cable,
+	// each item with a `code`, `name` and `price`) and the discos (plain names)
+	"GET /get/networks": () => ({
+		...ok(NETWORKS.map((name, i) => ({ id: i + 1, name, network: name }))),
+		message: NETWORKS.join(","),
+	}),
+	"GET /get/data/plans": () => DATA,
+	"GET /fetch/packages": () => Object.values(CABLE_PACKAGES),
+	"GET /disco/types": () => DISCOS.map(d => d.disco),
 
 	"POST /data/buy": b =>
 		ok(
@@ -178,16 +201,36 @@ const routes: Record<string, Handler> = {
 			},
 			"Data purchase successful"
 		),
-	"POST /airtime/buy": b =>
-		ok(
+	"POST /airtime/buy": b => {
+		const phone = phoneOf(b);
+		if (REFUSED.includes(phone))
+			return new Refuse(300, "Network unavailable, purchase refused");
+		if (RETRY_LATER.includes(phone))
+			return new Refuse(400, "Provider busy, retry later");
+		if (PENDING.includes(phone))
+			return {
+				...ok(
+					{
+						code: 400,
+						reference: ref(),
+						status: "pending",
+						amount: b?.amount,
+						phone,
+					},
+					"Airtime purchase pending"
+				),
+				code: 400,
+			};
+		return ok(
 			{
 				reference: ref(),
 				status: "success",
 				amount: b?.amount,
-				phone: b?.phone ?? b?.telephone,
+				phone,
 			},
 			"Airtime purchase successful"
-		),
+		);
+	},
 	"POST /airtime_pin/buy": b =>
 		ok(
 			{
@@ -275,8 +318,19 @@ const server = http.createServer((req, res) => {
 				message: "Unauthorised: bad provider key",
 				error: [{ msg: "Unauthorised", param: "provider" }],
 			};
-		} else if (routes[key]) payload = routes[key](body, url.searchParams);
-		else {
+		} else if (routes[key]) {
+			payload = routes[key](body, url.searchParams);
+			if (payload instanceof Refuse) {
+				status = 400;
+				payload = {
+					status: "Fail",
+					code: payload.code,
+					message: payload.msg,
+					reference: ref(),
+					error: [{ msg: payload.msg, param: "provider" }],
+				};
+			}
+		} else {
 			status = 404;
 			payload = {
 				status: "Fail",
