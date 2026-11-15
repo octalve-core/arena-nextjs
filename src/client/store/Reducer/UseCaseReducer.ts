@@ -82,7 +82,7 @@ export const UpgradeReducer = (state = initialState2, action?) => {
 		case ADD_UPGRADE_FAIL:
 			return { ...state, isUpdated: false, isAdded: false };
 		case LOGOUT:
-			return initialState;
+			return initialState2;
 		default:
 			return state;
 	}

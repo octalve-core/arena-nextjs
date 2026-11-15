@@ -3,6 +3,7 @@ import {
 	expect,
 	type Locator,
 	type Page,
+	type Request,
 } from "@playwright/test";
 import AxeBuilder from "@axe-core/playwright";
 import fs from "node:fs";
@@ -23,6 +24,7 @@ export type Role = "guest" | "user" | "agent";
 export const TYPE_DELAY = { min: 14, max: 34 } as const;
 const MOVE_STEPS = 6;
 const BEAT = 90; // ms pause after a press, so the ripple and the result are visible
+const API_BUDGET = 80; // calls per rolling minute before the next page load waits (the limit is 120 per address)
 
 const ROOT = process.cwd();
 export const RUN_DIR = path.join(ROOT, "out/walkthrough/_run");
@@ -104,6 +106,9 @@ export class Walkthrough {
 	private allowed: { re: RegExp; why: string }[] = [];
 	private axeSeen = new Set<string>();
 	private apiCounts = new Map<string, number>();
+	/** when each API call of the last minute was made (the server limits calls per IP per minute) */
+	private apiTimes: number[] = [];
+	private pacingReported = false;
 	private seenFinding = new Set<string>();
 
 	constructor(readonly page: Page) {
@@ -160,7 +165,15 @@ export class Walkthrough {
 			await this.settle();
 		} catch (error) {
 			const text = String((error as Error).message ?? error).split("\n")[0];
-			this.record("other", "High", `Step failed: ${text}`);
+			const waiting = [...this.inflight.entries()].map(
+				([r, at]) =>
+					`${r.method()} ${new URL(r.url()).pathname} (${Math.round((Date.now() - at) / 1000)}s)`
+			);
+			this.record(
+				"other",
+				"High",
+				`Step failed: ${text}${waiting.length ? `; still waiting for ${waiting.join(", ")}` : ""}`
+			);
 			rec.endTime = this.now();
 			rec.page = this.path();
 			this.steps.push(rec);
@@ -179,6 +192,7 @@ export class Walkthrough {
 		this.steps.push(rec);
 	}
 
+	private inflight = new Map<Request, number>();
 	private lastCaption = "";
 	/** How chatty was the page? A person's browsing is rate limited per IP, so calls per step matter. */
 	private recordApiLoad(rec: StepRecord): void {
@@ -213,7 +227,32 @@ export class Walkthrough {
 		await this.page.mouse.move(x, y, { steps: MOVE_STEPS });
 	}
 
+	/**
+	 * The API answers 429 once one address makes more than 120 calls in a minute, and a page load makes 8 to 25
+	 * of them. A person reading a page between clicks stays far below that; the walkthrough would not, so before an
+	 * action that loads a page it waits until the last minute's calls leave room for one more page. This is
+	 * reading time, not a way around the limit: the limit itself, and the pages that make so many calls, are
+	 * reported as findings.
+	 */
+	private async pace(): Promise<void> {
+		for (;;) {
+			const cutoff = Date.now() - 60_000;
+			this.apiTimes = this.apiTimes.filter(at => at > cutoff);
+			if (this.apiTimes.length < API_BUDGET) return;
+			if (!this.pacingReported) {
+				this.pacingReported = true;
+				this.record(
+					"other",
+					"Medium",
+					`Pacing needed: browsing at this speed makes more than ${API_BUDGET} API calls a minute (the server answers 429 above 120 per address), so the walkthrough waits between pages. The pages' own request counts are listed as "Chatty page" findings`
+				);
+			}
+			await this.pause(this.apiTimes[0] + 60_000 - Date.now() + 100);
+		}
+	}
+
 	async click(target: Locator): Promise<void> {
+		await this.pace();
 		await this.glide(target);
 		await target.click();
 		await this.pause(BEAT);
@@ -268,10 +307,12 @@ export class Walkthrough {
 	}
 
 	async back(): Promise<void> {
+		await this.pace();
 		await this.page.goBack();
 		await this.settle();
 	}
 	async forward(): Promise<void> {
+		await this.pace();
 		await this.page.goForward();
 		await this.settle();
 	}
@@ -356,8 +397,34 @@ export class Walkthrough {
 		});
 	}
 
+	/** A timestamped account of what the browser did, kept with the run's evidence (browser.log). */
+	private browserLog(line: string): void {
+		try {
+			fs.mkdirSync(RUN_DIR, { recursive: true });
+			fs.appendFileSync(
+				path.join(RUN_DIR, "browser.log"),
+				`${this.now().toFixed(1)}s [${this.current || "-"}] ${line}\n`
+			);
+		} catch {
+			/* the log is evidence, never a reason to fail the run */
+		}
+	}
+
 	private observe(): void {
 		const { page } = this;
+		page.on("console", msg =>
+			this.browserLog(`console.${msg.type()} ${msg.text().slice(0, 300)}`)
+		);
+		page.on("request", req => {
+			if (new URL(req.url()).pathname.startsWith("/api/v1/"))
+				this.browserLog(`> ${req.method()} ${new URL(req.url()).pathname}`);
+		});
+		page.on("response", res => {
+			if (new URL(res.url()).pathname.startsWith("/api/v1/"))
+				this.browserLog(
+					`< ${res.status()} ${res.request().method()} ${new URL(res.url()).pathname}`
+				);
+		});
 		page.on("request", req => {
 			const url = new URL(req.url());
 			if (
@@ -366,6 +433,7 @@ export class Walkthrough {
 			) {
 				const key = `${req.method()} ${url.pathname}`;
 				this.apiCounts.set(key, (this.apiCounts.get(key) ?? 0) + 1);
+				this.apiTimes.push(Date.now());
 			}
 		});
 		page.on("pageerror", e =>
@@ -380,7 +448,14 @@ export class Walkthrough {
 			if (this.allowed.some(a => a.re.test(text))) return;
 			this.record("console-error", "Medium", text.slice(0, 300));
 		});
+		// what is still waiting for an answer, so a step that fails says what the page was waiting for
+		page.on("request", req => {
+			if (new URL(req.url()).pathname.startsWith("/api/"))
+				this.inflight.set(req, Date.now());
+		});
+		page.on("requestfinished", req => this.inflight.delete(req));
 		page.on("requestfailed", req => {
+			this.inflight.delete(req);
 			const url = req.url();
 			if (this.allowed.some(a => a.re.test(url))) return;
 			const external = !url.startsWith(

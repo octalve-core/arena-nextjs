@@ -118,5 +118,21 @@
 		"status": "Needs Decision",
 		"resolution": "Either enforce what the text says or change the text; use type=text with a date pattern. Left as is: it changes who can register.",
 		"match": "^$"
+	},
+	{
+		"id": "WT-016",
+		"title": "Signing out reset the notification, FAQ, upgrade, success-message and airtime-PIN slices of the store to another reducer's initial state, and kept the previous visit's token: after the next sign-in sending a notification (or adding an FAQ) threw inside the reducer, the send was accepted by the server but the page showed no Success dialog and the Send button stayed disabled",
+		"where": "agent, Users > Manage User > notification (after signing in again)",
+		"status": "Fixed",
+		"resolution": "ISS-0031: each reducer resets to its own initial state, the add is tolerant of a missing list, the signed-out token is null; tests/unit/logout-reset.test.ts",
+		"match": "^$"
+	},
+	{
+		"id": "WT-017",
+		"title": "The API answers 429 above 120 calls per minute per address, one bucket shared by several mounts, and ordinary pages make 8 to 25 calls each (a sign-in 23): a person moving between pages every few seconds hits it and the page shows 'Too many requests'. The walkthrough therefore waits between pages (it reports 'Pacing needed') and lists the chattiest pages ('Chatty page')",
+		"where": "every signed-in page; most visibly the agent's Products, Transactions and Wallet pages",
+		"status": "Needs Decision",
+		"resolution": "Options: key the limit per signed-in user as well as per address, raise it, and/or make pages fetch less (several pages load the same lists twice). Not changed without the owner's choice because the limit is also the API's abuse protection",
+		"match": "^(other (Pacing needed|Chatty page)|failed-request .* answered 429)"
 	}
 ]
