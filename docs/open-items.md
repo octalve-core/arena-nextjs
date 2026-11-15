@@ -2,6 +2,17 @@
 
 What is **not** done or **not** verified, most important first. Defects inherited from the legacy code are in [issues/](issues/README.md) and are not repeated here.
 
+## Decided next steps (owner, 2026-11-15)
+
+In this order. Each links to the ADR that records the decision.
+
+1. **Fix the open issue register** (ISS-0001 to ISS-0015), High first, each as a separate tested change ([ADR 0007](adr/0007-legacy-bugs-are-preserved-and-marked-not-silently-fixed.md)).
+2. **Separate services from controllers**, module by module with tests, piloted on airtime; shared logic in `src/server/services/`, all database access behind `src/server/repositories/` ([ADR 0006](adr/0006-source-layout-feature-modules-on-the-server-role-folders-on-the-client.md)).
+3. **Postgres spike** on wallet transactions once the repository boundary exists; decide with evidence. Mongoose 8 / express-validator 7 happen at that boundary ([ADR 0003](adr/0003-mongoose-6-and-express-validator-6-are-kept-for-now.md)).
+4. **Finish the full walkthrough** to one green run (`pnpm walkthrough`): remaining journey for the user role, guest pages, actions and modals, and the label/heading accessibility findings. It is also the regression check for the older React-19 libraries on each promotion ([ADR 0010](adr/0010-react-19-is-the-runtime.md)).
+5. **Native route handlers**, low-risk modules first (faqs, notification, feedback), after services and contract tests exist ([ADR 0002](adr/0002-express-compatible-adapter-keeps-the-controllers-unchanged.md)).
+6. **Remove the `REACT_APP_*` fallback** once the legacy deployments have migrated; the build already warns ([ADR 0008](adr/0008-environment-variables-next-public-with-react-app-fallback.md)).
+
 ## Test coverage (biggest gap)
 
 - **No automated tests for business logic.** ~22k lines of server code (wallet, transactions, provider calls, webhooks) are covered only indirectly by the adapter tests and the login/page-tour e2e. Purchases and payment callbacks need provider sandboxes or recorded fixtures. Until then, treat every change in `src/server/modules/*` as unverified.

@@ -1,7 +1,7 @@
 # 0007 — Legacy bugs are preserved and marked, not silently fixed
 
-Status: Proposed
-Decided by: implementation (pending owner review) · Date: 2026-11-15
+Status: Accepted
+Decided by: project owner (answered question by question, 2026-11-15) · Date: 2026-11-15
 Recorded: 2026-11-15
 
 ## Context
@@ -11,6 +11,10 @@ Compiling the old JavaScript as TypeScript and running the browser walkthrough e
 ## Decision
 
 A port must not change money-moving behaviour unreviewed. Each defect is kept as-is and marked with `// @ts-expect-error LEGACY BUG: ...` at the exact line, and logged in [issues/](../issues/README.md) with route, evidence and a suggested fix. Fixes happen as separate, reviewed, tested changes. Deliberate deviations (robustness or security fixes) are listed in [legacy-repos.md](../legacy-repos.md).
+
+## Owner decision
+
+Accepted. The policy stays (marker, issue, tested fix) for anything found later. Owner decision: the open register (ISS-0001 to ISS-0015) is fixed now, High first, each as a separate tested change, before the services/repositories extraction, so the refactor carries no known defects.
 
 ## Alternatives Considered
 
