@@ -8,7 +8,10 @@ const VIEWPORT = { width: 1366, height: 768 };
 
 export default defineConfig({
 	testDir: "./tests/walkthrough",
-	testMatch: "journey.spec.ts",
+	// WT_SPEC=scratch is the development loop (one chapter against the data a full run left behind); the
+	// deliverable only ever comes from journey.spec.ts
+	testMatch:
+		process.env.WT_SPEC === "scratch" ? "scratch.spec.ts" : "journey.spec.ts",
 	outputDir: "out/walkthrough/_pw",
 	timeout: 30 * 60_000,
 	expect: { timeout: 15_000 },

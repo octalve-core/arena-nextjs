@@ -62,5 +62,61 @@
 		"status": "Fixed",
 		"resolution": "Owner approved: 200 with data: null; reducer treats null as no key; tests/unit/keys-no-key.test.ts, doc-reducer.test.ts",
 		"match": "^$"
+	},
+	{
+		"id": "WT-009",
+		"title": "Guest pages /about, /services, /blogs, /home and six alternative landing designs (/home-one..seven) are not linked from anywhere in the DataArena deployment (the header that links them is not rendered)",
+		"where": "guest",
+		"status": "Needs Decision",
+		"resolution": "Link them from the landing page or delete them. Left as is: deleting pages is a product decision.",
+		"match": "^$"
+	},
+	{
+		"id": "WT-010",
+		"title": "/home (agent and user) only redirects to /dashboard and nothing links to it",
+		"where": "agent, user /home",
+		"status": "Needs Decision",
+		"resolution": "Delete the page. Left as is.",
+		"match": "^$"
+	},
+	{
+		"id": "WT-011",
+		"title": "The contact form (and its feedback API) was unreachable: the landing's \"Contact Us\" scrolled to the top of the same page",
+		"where": "guest /",
+		"status": "Fixed",
+		"resolution": "\"Contact Us\" now links to /contact",
+		"match": "^$"
+	},
+	{
+		"id": "WT-012",
+		"title": "Public pages (login, register, contact...) had no way back to the landing page",
+		"where": "guest",
+		"status": "Fixed",
+		"resolution": "A logo that links home on every public page except the landing page",
+		"match": "^$"
+	},
+	{
+		"id": "WT-013",
+		"title": "/controls, /administration and /reports existed but nothing linked to them (in the legacy app too)",
+		"where": "agent",
+		"status": "Fixed",
+		"resolution": "Added to the agent menu; navigation test pins it (tests/unit/navigation.test.ts)",
+		"match": "^$"
+	},
+	{
+		"id": "WT-014",
+		"title": "Dashboard, controls and wallet hub cards navigated from clickable divs/spans: not reachable by keyboard, not real links",
+		"where": "agent, user dashboards and hubs",
+		"status": "Fixed",
+		"resolution": "Converted to links (same look)",
+		"match": "^$"
+	},
+	{
+		"id": "WT-015",
+		"title": "Registration says the password needs an uppercase and a lowercase letter but only checks for a digit, a special character and 8 characters; the date of birth input has the invalid type \"dob\"",
+		"where": "guest /register",
+		"status": "Needs Decision",
+		"resolution": "Either enforce what the text says or change the text; use type=text with a date pattern. Left as is: it changes who can register.",
+		"match": "^$"
 	}
 ]

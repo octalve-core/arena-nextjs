@@ -2,7 +2,7 @@ import React, { useContext, useEffect, useState } from "react";
 const user = "/Assets/avatar3.png";
 import moment from "moment";
 import { BiCog } from "react-icons/bi";
-import { useNavigate, useParams } from "@/client/lib/router";
+import { Link, useNavigate, useParams } from "@/client/lib/router";
 import { GlobalState } from "../../store/Context";
 import { ModalComponents } from "../DefaultHeader";
 import { Buttons, EmptyComponent } from "../../utils";
@@ -35,21 +35,28 @@ export const ThreeBoxBar = ({ list, setSubActive }: any) => {
 						className="col-6 col-md-4 productCard"
 						key={index}
 					>
-						<div
-							className="row mx-0 p-3 eachProduct rounded20 text-white h-100"
-							onClick={() => (item?.link ? navigate(item?.link) : {})}
-							style={{
-								background: item?.color,
-							}}
-						>
-							<div className="col my-auto d-none d-md-flex">
-								<img src={item?.icon} className="img-fluid" alt="Icon" />
-							</div>
-							<div className="col my-auto">
-								<p className="text2 m-0">{item?.number}</p>
-								<h6 className="text-capitalize fontReduce2">{item?.name}</h6>
-							</div>
-						</div>
+						{(() => {
+							const Card: any = item?.link ? Link : "div";
+							return (
+								<Card
+									{...(item?.link ? { to: item.link } : {})}
+									className="row mx-0 p-3 eachProduct rounded20 text-white h-100 text-decoration-none"
+									style={{
+										background: item?.color,
+									}}
+								>
+									<div className="col my-auto d-none d-md-flex">
+										<img src={item?.icon} className="img-fluid" alt="Icon" />
+									</div>
+									<div className="col my-auto">
+										<p className="text2 m-0">{item?.number}</p>
+										<h6 className="text-capitalize fontReduce2">
+											{item?.name}
+										</h6>
+									</div>
+								</Card>
+							);
+						})()}
 					</div>
 				))}
 			</div>

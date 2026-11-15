@@ -233,3 +233,21 @@ describe("mail wording", () => {
 		expect(brandName({})).toBe("Data Arena");
 	});
 });
+
+describe("mail with no recipient", () => {
+	it("goes to a clearly named mailbox instead of an empty one", async () => {
+		vi.stubEnv("APP_ENV", "development");
+		vi.stubEnv("MAIL_USER", "");
+		vi.stubEnv("MAIL_PASS", "");
+		vi.stubEnv("MAIL_TRANSPORT", "");
+		await EmailGmail({
+			type: "feedback",
+			email: "",
+			subject: "Hello",
+			fullname: "A",
+			message: "m",
+		});
+		expect(getDevEmails()[0].to).toBe("(no recipient configured)");
+		expect(listMailboxes()[0].address).toBe("(no recipient configured)");
+	});
+});

@@ -39,9 +39,10 @@ const HomeThreeNav = () => {
 							</a>
 						</li>
 						<li className="nav-item">
-							<a className="nav-link !text-[#0C111F]" href="#top">
+							{/* was href="#top" (scrolled to the top of the same page); the contact form lives at /contact */}
+							<Link className="nav-link !text-[#0C111F]" to="/contact">
 								Contact Us
-							</a>
+							</Link>
 						</li>
 					</ul>
 					<div className="-ml-auto d-flex align-items-center gap-3">

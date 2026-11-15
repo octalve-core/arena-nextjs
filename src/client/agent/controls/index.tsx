@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useContext } from "react";
-import { useNavigate, useParams } from "@/client/lib/router";
+import { Link, useParams } from "@/client/lib/router";
 import { Container } from "reactstrap";
 import { ModalComponents } from "../../components";
 import { GlobalState } from "../../store/Context";
@@ -11,8 +11,7 @@ const Controls = () => {
 		setStateName("Controls");
 		// eslint-disable-next-line react-hooks/exhaustive-deps
 	}, []);
-	let navigate = useNavigate(),
-		params = useParams(),
+	let params = useParams(),
 		controlsTab = [
 			{ name: "manual top up", type: "link", link: `/${params?.page}/manual` },
 			{ name: "add transaction", type: "link", link: `/transactions/add` },
@@ -44,18 +43,13 @@ const Controls = () => {
 					<div className="row mx-0 g-2 g-md-4">
 						{controlsTab?.map((it, i) => (
 							<div className="col-6 p-1 p-md-3" key={i}>
-								<button
+								<Link
+									to={it?.link}
 									style={{ borderRadius: "30px" }}
-									onClick={() => {
-										if (it?.type === "link") {
-											navigate(it?.link);
-										} else if (it?.type === "button") {
-										}
-									}}
 									className="btn btn-outline-primary1 py-2 py-md-3 text-capitalize w-100 textTrunc"
 								>
 									<span className="textTrunc">{it?.name}</span>
-								</button>
+								</Link>
 							</div>
 						))}
 					</div>

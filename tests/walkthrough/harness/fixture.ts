@@ -79,6 +79,9 @@ interface StepRecord {
 	startTime: number;
 	endTime: number;
 	screenshotPath: string;
+	/** API requests the page made during this step, and the most frequent ones */
+	apiCalls: number;
+	apiTop: string[];
 }
 
 const slug = (s: string) =>
@@ -100,6 +103,7 @@ export class Walkthrough {
 	private current = "";
 	private allowed: { re: RegExp; why: string }[] = [];
 	private axeSeen = new Set<string>();
+	private apiCounts = new Map<string, number>();
 	private seenFinding = new Set<string>();
 
 	constructor(readonly page: Page) {
@@ -146,7 +150,10 @@ export class Walkthrough {
 			startTime: this.now(),
 			endTime: 0,
 			screenshotPath: "",
+			apiCalls: 0,
+			apiTop: [],
 		};
+		this.apiCounts = new Map();
 		await this.caption(caption);
 		try {
 			await body();
@@ -162,6 +169,7 @@ export class Walkthrough {
 		}
 		rec.page = this.path();
 		this.tickPage();
+		this.recordApiLoad(rec);
 		await this.caption(caption); // a full page load during the step would have reset the bar
 		const file = `${String(this.n).padStart(3, "0")}-${slug(name)}.png`;
 		rec.screenshotPath = path.join("screenshots", file);
@@ -172,6 +180,19 @@ export class Walkthrough {
 	}
 
 	private lastCaption = "";
+	/** How chatty was the page? A person's browsing is rate limited per IP, so calls per step matter. */
+	private recordApiLoad(rec: StepRecord): void {
+		const entries = [...this.apiCounts.entries()].sort((a, b) => b[1] - a[1]);
+		rec.apiCalls = entries.reduce((n, [, c]) => n + c, 0);
+		rec.apiTop = entries.slice(0, 4).map(([k, c]) => `${c} x ${k}`);
+		if (rec.apiCalls > 40)
+			this.record(
+				"other",
+				"Medium",
+				`Chatty page: ${rec.apiCalls} API requests in one step (${rec.apiTop.join(", ")})`
+			);
+	}
+
 	private async caption(text: string) {
 		this.lastCaption = text;
 		await this.page
@@ -228,7 +249,7 @@ export class Walkthrough {
 
 	async choose(
 		select: Locator,
-		option: string | { label: string }
+		option: string | { label: string } | { index: number }
 	): Promise<void> {
 		await this.glide(select);
 		await select.selectOption(option as any);
@@ -305,7 +326,13 @@ export class Walkthrough {
 		this.tick(`nav:${this.role}:${name}`);
 	}
 	private tickPage(): void {
-		this.tick(`page:${this.role}:${this.path().replace(/\/$/, "") || "/"}`);
+		// a Mongo id in the address is the matrix's [id] (e.g. /users/profile/<24 hex> is /users/profile/[id])
+		const generic = this.path()
+			.split("/")
+			.map(part => (/^[0-9a-f]{24}$/i.test(part) ? "[id]" : part))
+			.join("/")
+			.replace(/\/$/, "");
+		this.tick(`page:${this.role}:${generic || "/"}`);
 	}
 
 	// ---- observation -------------------------------------------------------------------------------------------
@@ -331,6 +358,16 @@ export class Walkthrough {
 
 	private observe(): void {
 		const { page } = this;
+		page.on("request", req => {
+			const url = new URL(req.url());
+			if (
+				url.pathname.startsWith("/api/v1/") &&
+				!url.pathname.startsWith("/api/v1/dev/")
+			) {
+				const key = `${req.method()} ${url.pathname}`;
+				this.apiCounts.set(key, (this.apiCounts.get(key) ?? 0) + 1);
+			}
+		});
 		page.on("pageerror", e =>
 			this.record("page-error", "High", e.message.split("\n")[0])
 		);

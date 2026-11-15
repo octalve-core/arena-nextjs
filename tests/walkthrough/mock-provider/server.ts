@@ -15,27 +15,37 @@ const KEY = process.env.PROVIDER_API_KEY ?? "wt-provider-key";
 const LOG = process.env.MOCK_LOG;
 if (LOG) fs.mkdirSync(path.dirname(LOG), { recursive: true });
 
-const NETWORKS = ["mtn", "glo", "airtel", "9mobile"];
-const DATA = NETWORKS.flatMap((network, n) =>
-	[
-		["500MB", 130, "30 days"],
-		["1GB", 260, "30 days"],
-		["2GB", 520, "30 days"],
-		["5GB", 1300, "30 days"],
-	].map(([size, price, validity], i) => ({
-		network,
-		planId: n * 10 + i + 1,
-		plan: `${size} ${network.toUpperCase()} SME`,
-		name: `${size} ${network.toUpperCase()} SME`,
-		size,
-		data: size,
-		type: "SME",
-		validity,
-		duration: validity,
-		price,
-		status: true,
-	}))
+const NETWORKS = ["MTN", "GLO", "AIRTEL", "9MOBILE"];
+const NETWORK_ITEMS = NETWORKS.map(name => ({
+	name,
+	image: { url: "/Images/logo.png", name: `${name.toLowerCase()} logo` },
+}));
+// The provider's plan shape (what the agent's "Main Data List" groups on): `name` is `<NETWORK>_<TYPE>`.
+const TYPES: Record<string, string[]> = {
+	MTN: ["SME", "DG", "CG"],
+	GLO: ["SME", "CG"],
+	AIRTEL: ["SME", "CG"],
+	"9MOBILE": ["SME"],
+};
+let planId = 0;
+const DATA = NETWORKS.flatMap(network =>
+	TYPES[network].flatMap(type =>
+		[
+			["500MB", 130, "30 days"],
+			["1GB", 260, "30 days"],
+			["2GB", 520, "30 days"],
+		].map(([allowance, price, validity]) => ({
+			name: `${network}_${type}`,
+			network,
+			planId: ++planId,
+			price,
+			validity,
+			allowance,
+			status: true,
+		}))
+	)
 );
+
 const CABLES = [
 	["dstv", "DStv Padi", 2950],
 	["dstv", "DStv Yanga", 4200],

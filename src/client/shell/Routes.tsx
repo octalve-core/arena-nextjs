@@ -1,5 +1,6 @@
 import React, { useContext, useState, useEffect } from "react";
 import { hasDashboardLayout, pageHeading } from "./layout";
+import AppLogo from "../components/app-logo";
 import { useLocation } from "@/client/lib/router";
 import { ToastContainer } from "react-toastify";
 import {
@@ -90,7 +91,15 @@ const Routers = () => {
 				</>
 			) : ["DataArena"]?.includes(process.env.NEXT_PUBLIC_AGENT_NAME) ||
 			  ["DataArena"]?.includes(process.env.NEXT_PUBLIC_PROVIDER_NAME) ? (
-				<></>
+				// This deployment has no site header, so every public page except the landing page (which has its
+				// own) was a dead end: no way back. A logo that links home is the smallest fix.
+				isHomePath ? (
+					<></>
+				) : (
+					<div className="container py-3">
+						<AppLogo height="30px" />
+					</div>
+				)
 			) : (
 				<Header />
 				// ""

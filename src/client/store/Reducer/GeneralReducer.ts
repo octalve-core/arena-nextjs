@@ -1,3 +1,4 @@
+import { normalizeNetworks } from "../../lib/networks";
 import {
 	ADD_AIRTIME,
 	ADD_CABLE,
@@ -229,7 +230,7 @@ const GeneralReducer = (state = initialState, action?) => {
 			return {
 				...state,
 				isLoading: false,
-				networks: data,
+				networks: normalizeNetworks(data),
 			};
 		case GET_DATA_TRANSACTIONS:
 			return {

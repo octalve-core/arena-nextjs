@@ -153,6 +153,12 @@ for (const r of routes) {
 		r.reason = `${evidence[id].reason} (decision: ${evidence[id].decision})`;
 }
 
+// Evidence rows can exclude ANY item (a page or menu entry nothing links to in this deployment, for example).
+const evidenceReason = id =>
+	evidence[id]
+		? `${evidence[id].reason} (decision: ${evidence[id].decision})`
+		: undefined;
+
 // ---- 5. write -------------------------------------------------------------------------------------------------
 const items = [
 	...nav.map(n => ({
@@ -161,6 +167,7 @@ const items = [
 		role: n.role,
 		feature: `Nav: ${n.name}`,
 		route: n.url,
+		reason: evidenceReason(`nav:${n.role}:${n.name}`),
 	})),
 	...pages.map(p => ({
 		id: `page:${p.role}:${p.url}`,
@@ -168,6 +175,7 @@ const items = [
 		role: p.role,
 		feature: `Page: ${p.key}`,
 		route: p.url,
+		reason: evidenceReason(`page:${p.role}:${p.url}`),
 	})),
 	...routes.map(r => ({
 		id: `api:${r.method} ${r.path}`,

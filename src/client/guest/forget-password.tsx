@@ -34,7 +34,7 @@ const ForgetPassword = () => {
 			});
 			// console.log({ res: res?.data });
 			setMessage(res?.data.msg);
-			toast.success(res?.data.msg, { autoClose: false });
+			toast.success(res?.data.msg, { autoClose: 8000 });
 		} catch (err) {
 			let error = err.response?.data?.error;
 			if (error) {

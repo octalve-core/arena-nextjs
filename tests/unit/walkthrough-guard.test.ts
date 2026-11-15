@@ -18,6 +18,7 @@ const files = (dir: string): string[] =>
 
 const journey = [
 	path.join(root, "journey.spec.ts"),
+	path.join(root, "scratch.spec.ts"),
 	...files(path.join(root, "flows")),
 ].filter(f => fs.existsSync(f));
 

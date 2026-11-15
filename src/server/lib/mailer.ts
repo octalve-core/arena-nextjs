@@ -82,7 +82,9 @@ export let EmailGmail = async (details: any): Promise<any> => {
 		account: brandName(),
 	});
 
-	const recipients: string[] = ([] as string[]).concat(details.email ?? []);
+	const listed = ([] as string[]).concat(details.email ?? []).filter(Boolean);
+	// no recipient configured (e.g. MAIL_USER unset for the feedback mail): say so instead of a nameless mailbox
+	const recipients = listed.length > 0 ? listed : ["(no recipient configured)"];
 
 	if (transport === "inbox") {
 		// One line, recipient and subject only: a PIN or reset link must not land in a log.

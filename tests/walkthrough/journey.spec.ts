@@ -1,12 +1,17 @@
 import { test, expect } from "./harness/fixture";
 import { readMail } from "./flows/inbox";
-import { crawl } from "./flows/crawl";
+import { crawl, reportUnreached } from "./flows/crawl";
+import { menuTour, signIn, signOut } from "./flows/auth";
 import coverage from "./coverage.json";
 
 const pagesFor = (role: string) =>
 	coverage.items
-		.filter(i => i.kind === "page" && i.role === role)
+		.filter(i => i.kind === "page" && i.role === role && !(i as any).reason)
 		.map(i => i.route);
+const menuFor = (role: string) =>
+	coverage.items
+		.filter(i => i.kind === "nav" && i.role === role && !(i as any).reason)
+		.map(i => i.feature.replace(/^Nav: /, ""));
 
 const OWNER = {
 	firstName: "Ada",
@@ -15,12 +20,26 @@ const OWNER = {
 	telephone: "08031234567",
 };
 const SETUP_TOKEN = "walkthrough-setup-token-2026";
+const SITE_MAILBOX = "contact@dataarena.example.test";
+
+const USER = {
+	firstName: "Tunde",
+	lastName: "Bello",
+	email: "tunde.bello@example.test",
+	telephone: "08098765432",
+	dateOfBirth: "12-Jan-1995",
+	bvn: "22334455667",
+	password: "Passw0rd!2026",
+	newPassword: "Fresh#Pass2027",
+};
 
 test("Data Arena: full walkthrough", async ({ wt }) => {
 	const { page } = wt;
 	let agentPassword = "";
 
-	// ---------------------------------------------------------------------------------------------------------
+	// =========================================================================================================
+	// 1. A visitor, an empty site
+	// =========================================================================================================
 	wt.as("guest");
 	await wt.step(
 		"Welcome: the public landing page",
@@ -28,6 +47,42 @@ test("Data Arena: full walkthrough", async ({ wt }) => {
 		async () => {
 			await wt.open("/");
 			await expect(page.locator("body")).toContainText(/data|airtime|bills/i);
+		}
+	);
+
+	await wt.step(
+		"Contact: send a message to the site",
+		"The visitor writes to the site owner through the contact form",
+		async () => {
+			await wt.click(page.getByRole("link", { name: "Contact Us" }));
+			await expect(page).toHaveURL(/\/contact/);
+			await wt.type(page.getByPlaceholder("Name"), "Chika Visitor");
+			await wt.type(
+				page.getByPlaceholder("Email"),
+				"chika.visitor@example.test"
+			);
+			await wt.type(
+				page.getByPlaceholder("Message"),
+				"Hello, do you sell MTN data bundles?"
+			);
+			await wt.click(page.getByRole("button", { name: "Send" }));
+			await expect(
+				page.getByText(/thank you for contacting us/i)
+			).toBeVisible();
+		}
+	);
+
+	await wt.step(
+		"Contact: the message arrives in the site's mailbox",
+		"The site's mailbox (dev inbox) received it",
+		async () => {
+			const mail = await readMail(wt, {
+				to: SITE_MAILBOX,
+				subject: "Mail from Chika Visitor",
+			});
+			expect(mail.text).toContain("do you sell MTN data bundles");
+			await wt.click(page.getByRole("link", { name: "Data Arena home" }));
+			await expect(page).toHaveURL(/\/$/);
 		}
 	);
 
@@ -84,9 +139,7 @@ test("Data Arena: full walkthrough", async ({ wt }) => {
 			await wt.type(
 				page.getByLabel("Setup token", { exact: true }),
 				SETUP_TOKEN,
-				{
-					replace: true,
-				}
+				{ replace: true }
 			);
 			await wt.click(
 				page.getByRole("button", { name: /create agent account/i })
@@ -130,39 +183,200 @@ test("Data Arena: full walkthrough", async ({ wt }) => {
 		"Login: the agent signs in",
 		"The owner signs in with the e-mailed password",
 		async () => {
-			await wt.type(page.locator('input[name="email"]'), OWNER.email);
-			await wt.type(page.locator('input[name="password"]'), agentPassword);
-			await wt.click(page.getByRole("button", { name: /sign in/i }));
-			await expect(page).toHaveURL(/\/dashboard/);
+			await signIn(wt, OWNER.email, agentPassword);
 		}
 	);
 
-	// ---------------------------------------------------------------------------------------------------------
-	for (const nav of [
-		"Dashboard",
-		"Users",
-		"Transactions",
-		"Products",
-		"Converter",
-		"Notification",
-		"Wallet",
-		"Faqs",
-		"Api Documentation",
-	]) {
-		await wt.step(
-			`Agent menu: ${nav}`,
-			`Opening ${nav} from the menu`,
-			async () => {
-				await wt.click(
-					page.getByRole("link", { name: nav, exact: true }).first()
-				);
-				wt.tickNav(nav);
-			}
-		);
+	// =========================================================================================================
+	// 2. The agent's side
+	// =========================================================================================================
+	await menuTour(wt, menuFor("agent"));
+
+	await wt.step(
+		"Sign out: the agent leaves",
+		"The agent logs out from the menu",
+		async () => {
+			await signOut(wt);
+		}
+	);
+
+	// =========================================================================================================
+	// 3. A new customer
+	// =========================================================================================================
+	wt.as("guest");
+	await wt.step(
+		"Register: find the sign-up form",
+		"A new customer opens the login page and chooses Create Account",
+		async () => {
+			await wt.click(page.getByRole("link", { name: "Log in" }));
+			await expect(page).toHaveURL(/\/login/);
+			await expect(page.getByText("First time here?")).toBeHidden(); // an agent exists now: no setup link
+			await wt.click(page.getByRole("link", { name: "Create Account" }));
+			await expect(page).toHaveURL(/\/register/);
+		}
+	);
+
+	await wt.step(
+		"Register: create the customer account",
+		"Filling in the registration form",
+		async () => {
+			await wt.type(page.locator('input[name="firstName"]'), USER.firstName);
+			await wt.type(page.locator('input[name="lastName"]'), USER.lastName);
+			await wt.type(page.locator('input[name="email"]'), USER.email);
+			await wt.type(page.locator('input[name="telephone"]'), USER.telephone);
+			await wt.type(
+				page.locator('input[name="dateOfBirth"]'),
+				USER.dateOfBirth
+			);
+			await wt.type(page.locator('input[name="bvn"]'), USER.bvn);
+			await wt.type(page.locator('input[name="password"]'), USER.password);
+			await wt.type(
+				page.locator('input[name="confirmPassword"]'),
+				USER.password
+			);
+			await wt.click(page.locator('input[name="terms"]'));
+			await wt.click(page.getByRole("button", { name: /sign up/i }));
+			await expect(page).toHaveURL(/\/activate/);
+		}
+	);
+
+	await wt.step(
+		"Activate: the customer's own mailbox",
+		"The customer's PIN is in the customer's mailbox, not the owner's",
+		async () => {
+			const mail = await readMail(wt, {
+				to: USER.email,
+				subject: "Account Verification",
+			});
+			expect(mail.code).toMatch(/^\d{5}$/);
+			await wt.click(page.getByRole("textbox", { name: /Character 1/ }));
+			await wt.typeHere(mail.code!);
+			await wt.click(page.getByRole("button", { name: /confirm otp/i }));
+			await expect(page).toHaveURL(/\/login/);
+		}
+	);
+
+	await wt.step(
+		"Login: a wrong password is refused",
+		"A wrong password is rejected with a message",
+		async () => {
+			wt.expectFailure(
+				/\/api\/v1\/user\/login/,
+				"a wrong password is rejected on purpose"
+			);
+			await wt.type(page.locator('input[name="email"]'), USER.email);
+			await wt.type(page.locator('input[name="password"]'), "wrong-Pass-1!");
+			await wt.click(page.getByRole("button", { name: /sign in/i }));
+			await expect(page).toHaveURL(/\/login/);
+			const dialog = page.getByRole("dialog");
+			await expect(dialog).toContainText(/invalid password/i);
+			await wt.click(
+				dialog.getByRole("button", { name: "close", exact: true })
+			);
+			await expect(dialog).toBeHidden();
+		}
+	);
+
+	await wt.step(
+		"Forgot password: ask for a reset code",
+		"The customer forgot the password and asks for a reset",
+		async () => {
+			await wt.click(page.getByRole("link", { name: "Forgot Password?" }));
+			await expect(page).toHaveURL(/\/forget-password/);
+			await wt.type(page.locator('input[name="email"]'), USER.email);
+			await wt.click(page.getByRole("button", { name: "submit" }));
+			await expect(
+				page.getByRole("heading", { name: /verify your email/i })
+			).toBeVisible();
+		}
+	);
+
+	await wt.step(
+		"Forgot password: enter the code from the mailbox",
+		"The reset code is in the customer's mailbox",
+		async () => {
+			const mail = await readMail(wt, {
+				to: USER.email,
+				subject: "Password Reset",
+			});
+			const code = mail.text.match(/^(\d{4,6})$/m)![1];
+			await wt.click(page.getByRole("textbox", { name: /Character 1/ }));
+			await wt.typeHere(code);
+			await wt.click(page.getByRole("button", { name: /confirm otp/i }));
+			await expect(
+				page.getByRole("heading", { name: /create password/i })
+			).toBeVisible();
+		}
+	);
+
+	await wt.step(
+		"Forgot password: choose a new password",
+		"Setting a new password",
+		async () => {
+			await wt.type(page.locator('input[name="password"]'), USER.newPassword);
+			await wt.type(
+				page.locator('input[name="confirmpassword"]'),
+				USER.newPassword
+			);
+			await wt.click(page.getByRole("button", { name: "reset" }));
+			await expect(page).toHaveURL(/\/login/);
+		}
+	);
+
+	wt.as("user");
+	await wt.step(
+		"Login: the customer signs in with the new password",
+		"Signing in with the new password",
+		async () => {
+			await signIn(wt, USER.email, USER.newPassword);
+		}
+	);
+
+	// =========================================================================================================
+	// 4. The customer's side
+	// =========================================================================================================
+	await menuTour(wt, menuFor("user"));
+	{
+		const targets = pagesFor("user");
+		const visited = new Set<string>();
+		for (const entry of menuFor("user"))
+			await crawl(wt, { from: entry, targets, avoid: /logout/, visited });
+		reportUnreached(wt, targets, visited);
 	}
-	await crawl(wt, {
-		start: ["/dashboard"],
-		targets: pagesFor("agent"),
-		avoid: /logout/,
-	});
+
+	await wt.step(
+		"Sign out: the customer leaves",
+		"The customer logs out from the menu",
+		async () => {
+			await signOut(wt);
+		}
+	);
+
+	// =========================================================================================================
+	// 5. The agent again, now with a customer to look after
+	// =========================================================================================================
+	wt.as("agent");
+	await wt.step(
+		"Login: the agent comes back",
+		"The owner signs in again to look after the new customer",
+		async () => {
+			await wt.click(page.getByRole("link", { name: "Log in" }));
+			await expect(page).toHaveURL(/\/login/);
+			await signIn(wt, OWNER.email, agentPassword);
+		}
+	);
+	{
+		const targets = pagesFor("agent");
+		const visited = new Set<string>();
+		for (const entry of menuFor("agent"))
+			await crawl(wt, { from: entry, targets, avoid: /logout/, visited });
+		reportUnreached(wt, targets, visited);
+	}
+	await wt.step(
+		"Sign out: the agent leaves again",
+		"The agent logs out",
+		async () => {
+			await signOut(wt);
+		}
+	);
 });

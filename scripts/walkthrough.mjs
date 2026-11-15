@@ -42,7 +42,8 @@ export const env = {
 	PROVIDER_API_ENDPOINT: `http://127.0.0.1:${MOCK_PORT}`,
 	HONOURWORLD_API_KEY: "wt-provider-key",
 	HONOURWORLD_API_ENDPOINT: `http://127.0.0.1:${MOCK_PORT}`,
-	MAIL_USER: "",
+	// the site's own mailbox (contact-form mail goes here); with no MAIL_PASS the dev inbox takes the mail
+	MAIL_USER: "contact@dataarena.example.test",
 	MAIL_PASS: "",
 	MAIL_TRANSPORT: "",
 	WT_BASE_URL: `http://127.0.0.1:${APP_PORT}`,
