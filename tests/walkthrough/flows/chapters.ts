@@ -452,17 +452,34 @@ export async function agentManagesUsers(wt: Walkthrough): Promise<void> {
 		["Profile", /\/users\/profile\//],
 		["wallet history", /\/users\/wallet\//],
 		["purchase history", /\/users\/purchase\//],
-	] as [string, RegExp][])
+	] as [string, RegExp][]) {
+		// the page ends its own step, so it is screenshotted, scanned and ticked in the coverage matrix
 		await wt.step(
 			`Users: the customer's ${button.toLowerCase()}`,
-			`From Manage User the agent opens the customer's ${button.toLowerCase()} and comes back`,
+			`From Manage User the agent opens the customer's ${button.toLowerCase()}`,
 			async () => {
 				await wt.click(top().getByRole("button", { name: button }));
 				await expect(page).toHaveURL(where);
 				await expect(page.locator("main")).toContainText(/tunde|bello/i);
+			}
+		);
+		await wt.step(
+			`Users: back from the customer's ${button.toLowerCase()}`,
+			"The agent goes back to the list of users and opens Manage User again",
+			async () => {
 				await wt.back();
 				await expect(page).toHaveURL(/\/users$/);
 				await wt.click(manage);
 			}
 		);
+	}
+
+	await wt.step(
+		"Users: close Manage User",
+		"The agent is done with this customer and closes the Manage User window",
+		async () => {
+			await wt.click(top().getByRole("button", { name: "Go back" }));
+			await expect(page.getByRole("dialog")).toBeHidden();
+		}
+	);
 }
