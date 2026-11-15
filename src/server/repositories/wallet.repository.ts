@@ -1,43 +1,80 @@
 import WalletModel from "../models/wallet.model";
 
 export type Domain = "live" | "test";
+/** The four balances a wallet holds (each has a `test_` twin for the test domain). */
+export type Pocket = "available" | "commission" | "bonus" | "referral";
 
-const fieldsFor = (domain: Domain) =>
-	domain === "test"
-		? { available: "test_available", commission: "test_commission" }
-		: { available: "available", commission: "commission" };
+/** The stored field for a pocket in a domain: `available` or `test_available`, and so on. */
+export const fieldFor = (domain: Domain, pocket: Pocket) =>
+	domain === "test" ? `test_${pocket}` : pocket;
+
+/** Reads a pocket's balance from a wallet document as a number (0 when missing). */
+export const balanceOf = (wallet: any, domain: Domain, pocket: Pocket) =>
+	Number(wallet?.[fieldFor(domain, pocket)] ?? 0);
+
+export const domainOf = (value: unknown): Domain =>
+	value === "test" ? "test" : "live";
 
 /**
  * The only code that changes a wallet's balances. Every change is ONE atomic update (`$inc`, with a balance
  * guard for debits), never "read the balance, compute, write it back": two requests at the same moment used to
- * both read the same balance and both write `balance - amount`, spending the money twice.
+ * both read the same balance and both write `balance - amount`, spending the money twice (ISS-0025).
+ *
+ * Every method returns the wallet AFTER the change (or null when a guarded take could not be made), so callers
+ * record `balance` from what the database says, not from what they computed.
  */
 export const walletRepository = {
 	findByUser: (userId: unknown) => WalletModel.findOne({ user: userId }),
 
-	/** Takes `amount` from the spendable balance only if it is there. Returns the updated wallet, or null. */
-	debit: (userId: unknown, domain: Domain, amount: number) => {
-		const f = fieldsFor(domain);
+	/** Takes `amount` from a pocket only if it is there. Returns the updated wallet, or null. */
+	take: (userId: unknown, domain: Domain, pocket: Pocket, amount: number) => {
+		const field = fieldFor(domain, pocket);
 		return WalletModel.findOneAndUpdate(
-			{ user: userId, [f.available]: { $gte: amount } },
-			{ $inc: { [f.available]: -amount } },
+			{ user: userId, [field]: { $gte: amount } },
+			{ $inc: { [field]: -amount } },
 			{ new: true }
 		);
 	},
 
-	/** Gives `amount` back to the spendable balance (a refund). */
-	credit: (userId: unknown, domain: Domain, amount: number) =>
+	/** Adds `amount` to a pocket (negative removes, without a guard: for undoing an earlier `add`). */
+	add: (userId: unknown, domain: Domain, pocket: Pocket, amount: number) =>
 		WalletModel.findOneAndUpdate(
 			{ user: userId },
-			{ $inc: { [fieldsFor(domain).available]: amount } },
+			{ $inc: { [fieldFor(domain, pocket)]: amount } },
 			{ new: true }
 		),
 
+	/**
+	 * Moves everything in a pocket to the spendable balance in one update and returns how much moved (0 when
+	 * the pocket was empty). The filter pins the amount that was read, so a concurrent change makes this a
+	 * no-op (null) instead of moving a stale amount.
+	 */
+	sweepToAvailable: async (
+		userId: unknown,
+		domain: Domain,
+		pocket: Exclude<Pocket, "available">
+	) => {
+		const from = fieldFor(domain, pocket);
+		const wallet = await WalletModel.findOne({ user: userId });
+		const amount = Number(wallet?.[from] ?? 0);
+		if (!wallet || !(amount > 0)) return { wallet, moved: 0 };
+		const after = await WalletModel.findOneAndUpdate(
+			{ user: userId, [from]: amount },
+			{ $inc: { [from]: -amount, [fieldFor(domain, "available")]: amount } },
+			{ new: true }
+		);
+		return { wallet: after, moved: after ? amount : 0 };
+	},
+
+	/** Takes `amount` from the spendable balance only if it is there. Returns the updated wallet, or null. */
+	debit: (userId: unknown, domain: Domain, amount: number) =>
+		walletRepository.take(userId, domain, "available", amount),
+
+	/** Gives `amount` to the spendable balance (a funding, or a refund). */
+	credit: (userId: unknown, domain: Domain, amount: number) =>
+		walletRepository.add(userId, domain, "available", amount),
+
 	/** Adds (or, negative, removes) commission earned. */
 	addCommission: (userId: unknown, domain: Domain, amount: number) =>
-		WalletModel.findOneAndUpdate(
-			{ user: userId },
-			{ $inc: { [fieldsFor(domain).commission]: amount } },
-			{ new: true }
-		),
+		walletRepository.add(userId, domain, "commission", amount),
 };

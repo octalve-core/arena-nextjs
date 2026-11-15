@@ -7,6 +7,10 @@ export const walletHistoryRepository = {
 		await doc.save();
 		return doc;
 	},
+	find: (query: object) => WalletHistory.find(query),
+	findById: (id: unknown) => WalletHistory.findById(id),
+	update: (id: unknown, data: object) =>
+		WalletHistory.findByIdAndUpdate(id, data, { new: true }),
 	remove: (id: unknown) => WalletHistory.findByIdAndDelete(id),
 	nextSerial: (category: string, query?: object) =>
 		nextSerialNo(WalletHistory as any, category, query),
