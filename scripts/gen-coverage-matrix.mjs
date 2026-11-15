@@ -54,10 +54,16 @@ const ROLE_OF = { guest: "guest", portal: "user", agent: "agent" };
 const landing = [{ key: "landing (server-rendered)", role: "guest", url: "/" }];
 const pages = [
 	...landing,
-	...[...read("src/client/shell/pageRegistry.ts").matchAll(/^\t"([^"]+)":/gm)].map(m => {
+	...[
+		...read("src/client/shell/pageRegistry.ts").matchAll(/^\t"([^"]+)":/gm),
+	].map(m => {
 		const [folder, ...rest] = m[1].split("/");
 		const url = "/" + rest.join("/").replace(/\/?index$/, "");
-		return { key: m[1], role: ROLE_OF[folder], url: url === "/" ? "/" : url.replace(/\/$/, "") };
+		return {
+			key: m[1],
+			role: ROLE_OF[folder],
+			url: url === "/" ? "/" : url.replace(/\/$/, ""),
+		};
 	}),
 ];
 

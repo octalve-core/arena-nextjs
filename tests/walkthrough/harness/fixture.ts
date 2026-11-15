@@ -382,7 +382,9 @@ export class Walkthrough {
 		if (this.axeSeen.has(key)) return;
 		this.axeSeen.add(key);
 		try {
+			// legacy mode scans in THIS page: the default opens a blank second page per scan (and a second video)
 			const result = await new AxeBuilder({ page: this.page })
+				.setLegacyMode(true)
 				.exclude("#wt-root")
 				.exclude("[data-dev-tools]")
 				.analyze();

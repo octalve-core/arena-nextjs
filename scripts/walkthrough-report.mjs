@@ -8,12 +8,17 @@ import path from "node:path";
 import { chromium } from "@playwright/test";
 
 const root = path.resolve(import.meta.dirname, "..");
-const out = path.join(root, "out/walkthrough");
 const args = process.argv.slice(2);
 const progressDir = args[0] === "--progress" ? args[1] : null;
-const run = progressDir
-	? path.join(progressDir, "_run")
-	: path.join(out, "_run");
+// --partial <evidence dir>: a clearly labelled PREVIEW of a run that is not green, so the video can be reviewed
+// early. It never writes the real deliverables and never claims full coverage.
+const partialDir = args[0] === "--partial" ? args[1] : null;
+const out = partialDir
+	? path.join(root, "out/walkthrough/_preview")
+	: path.join(root, "out/walkthrough");
+fs.mkdirSync(out, { recursive: true });
+const src = partialDir ?? progressDir ?? path.join(root, "out/walkthrough");
+const run = path.join(src, "_run");
 const json = (f, d) =>
 	fs.existsSync(f) ? JSON.parse(fs.readFileSync(f, "utf8")) : d;
 
@@ -80,7 +85,7 @@ if (progressDir) {
 }
 
 // ---- green mode -------------------------------------------------------------------------------------------------
-if (missing.length) {
+if (missing.length && !partialDir) {
 	console.error(
 		`\nCOVERAGE INCOMPLETE: ${missing.length} required row(s) unticked:\n` +
 			missing.map(i => `  - ${i.id}`).join("\n")
@@ -89,14 +94,16 @@ if (missing.length) {
 }
 
 // video
+// the recording is the largest .webm (any other is a stray blank page)
 const findVideo = d =>
 	fs.existsSync(d)
 		? fs
 				.readdirSync(d, { recursive: true })
 				.map(f => path.join(d, f))
-				.find(f => f.endsWith(".webm"))
+				.filter(f => f.endsWith(".webm"))
+				.sort((a, b) => fs.statSync(b).size - fs.statSync(a).size)[0]
 		: null;
-const video = findVideo(path.join(out, "_pw"));
+const video = findVideo(path.join(src, "_pw"));
 if (!video) {
 	console.error("no video was recorded");
 	process.exit(3);
@@ -190,7 +197,7 @@ fs.writeFileSync(
 	[
 		"# Walkthrough coverage matrix (ticked by the recorded run)",
 		"",
-		`${required.length}/${required.length} required rows ticked.`,
+		`${required.length - missing.length}/${required.length} required rows ticked.${partialDir ? " PARTIAL PREVIEW: not the final deliverable." : ""}`,
 		"",
 		"| Feature | Route | Role | Status |",
 		"| --- | --- | --- | --- |",
@@ -256,17 +263,17 @@ table{border-collapse:collapse;width:100%;font-size:9pt}td,th{border:1px solid #
 .b{padding:1pt 6pt;border-radius:8pt;font-size:8pt;font-weight:700;color:#fff;background:#6b7280}.b.Fixed{background:#047857}.b.NotFixed{background:#b91c1c}.b.NeedsDecision{background:#b45309}
 a{color:#1d4ed8;text-decoration:none}
 </style>
-<div class="cover"><h1>Data Arena: full walkthrough</h1>
+<div class="cover"><h1>Data Arena: full walkthrough${partialDir ? " (PARTIAL PREVIEW)" : ""}</h1>
 <p>Project: arena-nextjs (Next.js 16, frontend + API in one app)</p><p>Date: ${new Date().toISOString().slice(0, 10)}</p><p>Commit: ${esc(commit)} (${esc(branch)})</p>
-<p>${steps.length} steps · ${fmt(steps.at(-1)?.endTime ?? 0)} of video · coverage ${required.length}/${required.length} rows ticked · ${rows.length} finding(s) recorded</p>
+<p>${steps.length} steps · ${fmt(steps.at(-1)?.endTime ?? 0)} of video · coverage ${required.length - missing.length}/${required.length} rows ticked · ${rows.length} finding(s) recorded</p>
 <p>Recorded from an empty database, on a production build, in one uninterrupted run (one browser context).</p></div>
 <h2>Contents</h2><ol><li><a href="#timeline">Timeline</a></li><li><a href="#steps">Steps (screenshot and caption)</a></li><li><a href="#coverage">Coverage matrix</a></li><li><a href="#nd">Not demonstrable here</a></li><li><a href="#findings">Findings</a></li></ol>
 <h2 id="timeline">Timeline</h2><table><tr><th>#</th><th>Step</th><th>Role</th><th>Page</th><th>Start</th><th>End</th></tr>
 ${steps.map(s => `<tr><td>${s.n}</td><td><a href="#s${s.n}">${esc(s.name)}</a></td><td>${s.role}</td><td>${esc(s.page)}</td><td>${fmt(s.startTime)}</td><td>${fmt(s.endTime)}</td></tr>`).join("")}</table>
 <h2 id="steps">Steps</h2>
 ${steps.map(s => `<div class="step" id="s${s.n}"><div class="cap">${s.n}. ${esc(s.name)}</div><div class="meta">${s.role} · ${esc(s.page)} · ${fmt(s.startTime)}–${fmt(s.endTime)}: ${esc(s.caption)}</div><img src="file://${path.join(out, s.screenshotPath)}"></div>`).join("")}
-<h2 id="coverage">Coverage matrix: ${required.length}/${required.length}</h2><table><tr><th>Feature</th><th>Route</th><th>Role</th><th>Status</th></tr>
-${required.map(i => `<tr><td>${esc(i.feature)}</td><td>${esc(i.route)}</td><td>${i.role}</td><td>[x]</td></tr>`).join("")}</table>
+<h2 id="coverage">Coverage matrix: ${required.length - missing.length}/${required.length}</h2><table><tr><th>Feature</th><th>Route</th><th>Role</th><th>Status</th></tr>
+${required.map(i => `<tr><td>${esc(i.feature)}</td><td>${esc(i.route)}</td><td>${i.role}</td><td>${ticked.has(i.id) ? "[x]" : "[ ]"}</td></tr>`).join("")}</table>
 <h2 id="nd">Not demonstrable here</h2><table><tr><th>Feature</th><th>Route</th><th>Reason</th></tr>
 ${notDemonstrable.map(i => `<tr><td>${esc(i.feature)}</td><td>${esc(i.route)}</td><td>${esc(i.reason)}</td></tr>`).join("")}</table>
 <h2 id="findings">Findings</h2><table><tr><th>ID</th><th>Finding</th><th>Where</th><th>Status</th><th>Resolution / reason</th></tr>
