@@ -1,6 +1,6 @@
 # ISS-0015 — Webhook signatures are computed over `JSON.stringify(parsedBody)`
 
-Severity: Medium · Status: Open (preserved from legacy; hardening)
+Severity: Medium · Status: Fixed
 Affects: wallet and transaction webhooks
 Where: `wallet/wallet.controller.ts:140`, `transactions/transactions.controller.ts:2522` and `:2696`
 
@@ -12,9 +12,9 @@ The HMAC input is the re-serialised parsed body, not the raw bytes the provider 
 
 Works only while key order and whitespace survive a parse/stringify round trip. A provider that changes formatting would be rejected (fail-closed), but the check is not the byte-exact comparison the providers document.
 
-## Suggested fix
+## Fix
 
-Read the raw request text in the adapter, keep it on `req.rawBody` for webhook routes, and sign that.
+The adapter keeps the raw JSON text on `req.rawBody`; the incoming Paystack, Monnify and provider webhooks verify the HMAC over those bytes (`src/server/lib/webhook.ts`), and compare in constant time. The outgoing webhook now signs and sends the identical string. Tests: `tests/unit/request.test.ts`, `tests/unit/webhook-auth.test.ts`.
 
 ## How it was found
 

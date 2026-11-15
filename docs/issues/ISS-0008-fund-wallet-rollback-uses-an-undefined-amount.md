@@ -1,6 +1,6 @@
 # ISS-0008 — `fundWallet` rollback reads an undefined `amount`
 
-Severity: Low · Status: Open (preserved from legacy)
+Severity: Low · Status: Fixed
 Affects: `POST /api/v1/wallet/manage-paystack` (failure path)
 Where: `src/server/modules/wallet/wallet.controller.ts:1347`
 
@@ -12,9 +12,9 @@ In the `catch` block that reverses the wallet-history record, the compensating d
 
 When the credit flow fails midway, the compensating update throws, so the rollback does not complete.
 
-## Suggested fix
+## Fix
 
-Use the amount of the transaction being reversed.
+The compensating step is corrected, not only the variable. The wallet is credited only when `autoFund` is enabled, but the legacy rollback ran in the opposite case (and used an out-of-scope variable), so fixing the variable alone would have debited a wallet that was never credited. Now a `walletCredited` flag records the credit and the rollback undoes exactly that amount with an atomic `$inc`. Tests: `tests/unit/wallet-fixes.test.ts` (auto-funded, pending flow, happy path).
 
 ## How it was found
 

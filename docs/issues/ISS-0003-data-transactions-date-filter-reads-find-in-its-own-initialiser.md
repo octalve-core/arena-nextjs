@@ -1,6 +1,6 @@
 # ISS-0003 — Data-transactions date filter reads `find` inside its own declaration
 
-Severity: Medium · Status: Open (preserved from legacy)
+Severity: Medium · Status: Fixed
 Affects: `GET /api/v1/transactions/data` with a specific date in `streamline`
 Where: `src/server/modules/transactions/transactions.controller.ts:278`
 
@@ -12,9 +12,9 @@ Where: `src/server/modules/transactions/transactions.controller.ts:278`
 
 Filtering by a concrete date (the `else` branch for valid dates) throws `ReferenceError` and returns 500. Day/week/month presets use another branch and are unaffected.
 
-## Suggested fix
+## Fix
 
-Rename the inner variable, or assign to the outer `find`.
+`dayRangeFor(date)` (`src/server/lib/date-range.ts`) replaces the block. The inner `find` is gone (assigning to the outer one), and the bounds were also reversed (`$gte` tomorrow, `$lt` yesterday: an empty range), so a date filter could never have matched anything. The day is now the same Nigerian-midnight window the day/week/month presets use. Tests: `tests/unit/date-range.test.ts`; the compiler guards the shadowing.
 
 ## How it was found
 

@@ -625,11 +625,10 @@ export let referralSystem = async (
 						amount: Number(returnValue2),
 						domain: "live",
 						channel: "auth",
-						data: req?.body,
 						status: true,
 						statusText: "funded",
 						title: "referral",
-						// @ts-expect-error LEGACY BUG: duplicate key, only the last one takes effect (see docs/issues)
+						// the referral details (an earlier `data: req?.body` was silently overridden by this)
 						data: {
 							user: referral?.user?.toString(),
 							referee: referral?.referee?.toString(),

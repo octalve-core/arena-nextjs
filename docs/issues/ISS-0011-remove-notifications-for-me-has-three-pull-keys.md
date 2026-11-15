@@ -1,6 +1,6 @@
 # ISS-0011 — `deleteNotificationsForMe` repeats `$pull`; only the last applies
 
-Severity: Medium · Status: Open (preserved from legacy)
+Severity: Medium · Status: Fixed
 Affects: `PUT /api/v1/notification/remove-for-me`
 Where: `src/server/modules/notification/notification.controller.ts:310` and `:312`
 
@@ -12,9 +12,9 @@ One object literal contains `$pull` three times (`recipients`, `isRead`, `isDeli
 
 Only `isDeliveredTo` is pulled; `recipients` and `isRead` are never updated.
 
-## Suggested fix
+## Fix
 
-Combine into one `$pull: { recipients, isRead, isDeliveredTo }`.
+One `$pull` holding `recipients`, `isRead` and `isDeliveredTo`. Tests: `tests/unit/notification-fixes.test.ts`.
 
 ## How it was found
 

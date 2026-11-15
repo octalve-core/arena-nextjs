@@ -1,6 +1,6 @@
 # ISS-0013 — `REAC_APP_PROVIDER_NAME` typo disables two UI blocks
 
-Severity: Low · Status: Open (preserved from legacy)
+Severity: Low · Status: Fixed
 Affects: wallet pages (client)
 Where: `src/client/components/Wallets/index.tsx:1206` and `:1425`
 
@@ -12,9 +12,9 @@ The condition reads `process.env.REAC_APP_PROVIDER_NAME` (missing `T`), which is
 
 The `=== 'Spike Mobile'` blocks never render, whatever the configuration.
 
-## Suggested fix
+## Fix
 
-Use `NEXT_PUBLIC_PROVIDER_NAME` if the blocks are meant to show (a behaviour change; review first).
+`NEXT_PUBLIC_PROVIDER_NAME`. Deliberate behaviour change for deployments whose provider is "Spike Mobile": the two blocks that never rendered now render. Tests: `tests/unit/env-names.test.ts` (no `REAC_APP_`/`REACT_APP_` in code; every public variable read is documented in `.env.example`).
 
 ## How it was found
 

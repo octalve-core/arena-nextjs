@@ -1,6 +1,6 @@
 # ISS-0004 — Airtime-to-cash min/max checks use `errArr` before it is declared
 
-Severity: Medium · Status: Open (preserved from legacy)
+Severity: Medium · Status: Fixed
 Affects: `POST /api/v1/airtime/converter`
 Where: `src/server/modules/airtime/airtime-converter.controller.ts:279` and `:287` (declared at `:293`)
 
@@ -12,9 +12,9 @@ Where: `src/server/modules/airtime/airtime-converter.controller.ts:279` and `:28
 
 When the use-case settings define `airtimeToCashMini/Max` and the amount is outside them, the intended 400 message is replaced by a `ReferenceError` (500).
 
-## Suggested fix
+## Fix
 
-Move `let errArr = []` above the first `push`.
+`errArr` is declared before the minimum/maximum checks that push to it, so amount-limit violations are answered with a 400 together with any missing bank fields. Tests: `tests/unit/converter-fixes.test.ts`.
 
 ## How it was found
 

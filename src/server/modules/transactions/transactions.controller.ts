@@ -19,6 +19,8 @@ import axios from "axios";
 import EducationPlanModel from "../../models/education-plan.model";
 import EducationPinModel from "../../models/education-pin.model";
 import moment from "moment";
+import { hmacSha512, rawBodyOf, signatureValid } from "../../lib/webhook";
+import { dayRangeFor } from "../../lib/date-range";
 import { client } from "../../lib/cache";
 import crypto from "crypto";
 import ApikeyModel from "../../models/apikey.model";
@@ -263,25 +265,12 @@ export const getDataTransactions = async (
 					},
 				};
 			} else {
-				var checkdate = moment(streamline);
-				if (checkdate.isValid()) {
-					let date1 = new Date(
-							`${moment(streamline).add(1, "d").format("YYYY-MM-DD")} 00:00:00`
-						).toISOString(),
-						date2 = new Date(
-							`${moment(streamline)
-								.subtract(1, "d")
-								.format("YYYY-MM-DD")} 00:00:00`
-						).toISOString(),
-						find: any = {
-							// @ts-expect-error LEGACY BUG: variable is undefined/uninitialised here; throws ReferenceError at runtime (see docs/issues)
-							...find,
-							createdAt: {
-								$gte: date1,
-								$lt: date2,
-							},
-						};
-				}
+				const range = dayRangeFor(String(streamline));
+				if (range)
+					find = {
+						...find,
+						createdAt: { $gte: range.from, $lt: range.to },
+					};
 			}
 		}
 
@@ -2517,14 +2506,12 @@ export const manageTransactionWebhook = async (
 	res: ApiResponse
 ) => {
 	try {
-		let hash = crypto
-			.createHmac("sha512", process.env?.PROVIDER_API_KEY)
-			.update(JSON.stringify(req.body))
-			.digest("hex");
+		const providerKey = process.env?.PROVIDER_API_KEY;
+		let hash = providerKey ? hmacSha512(providerKey, rawBodyOf(req)) : "";
 		let data = req?.body;
 		console.log({ data }, "webhook-transaction");
 
-		if (hash !== req.headers["x-webhook-signature"]) {
+		if (!signatureValid(hash, req.headers["x-webhook-signature"])) {
 			return ErrorResponse(res, 400, "Invalid signature");
 		}
 		let findTrans = await TransactionModel.findOne({
@@ -2691,14 +2678,14 @@ export const manageWebhookCalls = async (user, transaction) => {
 		if (findTrans?.properties?.unit)
 			body = { ...body, unit: findTrans?.properties?.unit };
 
-		let hash = crypto
-			.createHmac("sha512", userApi?.live_key)
-			.update(JSON.stringify(body))
-			.digest("hex");
+		// serialise once: the signature is over exactly the bytes that are sent
+		const payload = JSON.stringify(body);
+		let hash = hmacSha512(userApi?.live_key, payload);
 
 		try {
-			let resp = await axios.post(userApi?.webhook, body, {
+			let resp = await axios.post(userApi?.webhook, payload, {
 				headers: {
+					"content-type": "application/json",
 					[`x-webhook-signature`]: hash,
 				},
 			});

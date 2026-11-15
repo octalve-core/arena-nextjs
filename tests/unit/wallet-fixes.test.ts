@@ -3,6 +3,7 @@ import crypto from "node:crypto";
 import bcrypt from "bcryptjs";
 import { ApiResponse } from "@/server/http/response";
 import type { ApiRequest } from "@/server/http/types";
+import { referralSystem } from "@/server/modules/electricity/electricity.controller";
 
 // Controller-level tests for ISS-0001 (transferFund pin), ISS-0002 (Paystack webhook payload) and ISS-0022
 // (Paystack webhook lookups / idempotency). The models are in-memory fakes: no database.
@@ -17,10 +18,13 @@ const db = vi.hoisted(() => ({
 	userFindById: vi.fn(),
 	notifications: [] as any[],
 	usecase: [] as any[],
+	historyDelete: vi.fn(),
+	axiosGet: vi.fn(),
 }));
 
 const doc = (sink: any[]) =>
 	class {
+		_id = "id-1";
 		constructor(d: any) {
 			Object.assign(this, d);
 		}
@@ -37,8 +41,11 @@ vi.mock("@/server/models/pending-history.model", () => ({
 	}),
 }));
 vi.mock("@/server/models/wallet-history.model", () => ({
-	default: doc(db.histories),
+	default: Object.assign(doc(db.histories), {
+		findByIdAndDelete: db.historyDelete,
+	}),
 }));
+vi.mock("axios", () => ({ default: { get: db.axiosGet } }));
 vi.mock("@/server/models/notification.model", () => ({
 	default: doc(db.notifications),
 }));
@@ -270,5 +277,64 @@ describe("Paystack webhook (ISS-0002, ISS-0022)", () => {
 			expect.objectContaining({ statusText: "success" }),
 			{ new: true }
 		);
+	});
+});
+
+describe("ISS-0008: a failed card funding is rolled back correctly", () => {
+	const verified = {
+		data: {
+			status: true,
+			data: {
+				status: "success",
+				amount: 500_000,
+				fees: 0,
+				gateway_response: "Approved",
+				reference: "ref-9",
+			},
+		},
+	};
+	const fund = async (autoFund: "enable" | "disable") => {
+		db.usecase = [
+			{ fundWallet: "enable", fundWalletPaystack: "enable", autoFund },
+		];
+		db.axiosGet.mockResolvedValue(verified);
+		db.walletFindOne.mockResolvedValue({ available: 1000 });
+		const { fundWallet } =
+			await import("@/server/modules/wallet/wallet.controller");
+		return run(fundWallet, {
+			body: { reference: "ref-9" },
+			user: { _id: "u1" },
+			userDomain: "live",
+		});
+	};
+
+	it("auto-funded: the credit is undone atomically with the amount that was credited", async () => {
+		vi.mocked(referralSystem).mockRejectedValueOnce(new Error("boom"));
+		const r = await fund("enable");
+		expect(r.status).toBe(500);
+		expect(r.body.error[0].msg).toBe("Server Error: boom"); // not "amount is not defined"
+		expect(db.histories).toHaveLength(1);
+		expect(db.historyDelete).toHaveBeenCalledWith("id-1");
+		expect(db.walletUpdate.mock.calls).toEqual([
+			[{ user: "u1" }, { available: 6000 }, { new: true }], // the credit
+			[{ user: "u1" }, { $inc: { available: -5000 } }, { new: true }], // exactly that credit, undone
+		]);
+	});
+
+	it("pending flow (autoFund off): nothing was credited, so the balance is never touched", async () => {
+		vi.mocked(referralSystem).mockRejectedValueOnce(new Error("boom"));
+		const r = await fund("disable");
+		expect(r.status).toBe(500);
+		expect(db.historyDelete).toHaveBeenCalledWith("id-1");
+		expect(db.walletUpdate).not.toHaveBeenCalled();
+	});
+
+	it("happy path: credited once, nothing rolled back", async () => {
+		const r = await fund("enable");
+		expect(r.status).toBe(200);
+		expect(db.walletUpdate.mock.calls).toEqual([
+			[{ user: "u1" }, { available: 6000 }, { new: true }],
+		]);
+		expect(db.historyDelete).not.toHaveBeenCalled();
 	});
 });

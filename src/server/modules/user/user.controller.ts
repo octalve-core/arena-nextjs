@@ -14,6 +14,7 @@ import jwt from "jsonwebtoken";
 import ContentModel from "../../models/content.model";
 import { removeGeneral } from "../file/file.routes";
 import { EmailGmail } from "../../lib/mailer";
+import { excludedAdminEmails } from "../../lib/admin-notify";
 import { randomBytes } from "node:crypto";
 import WalletModel from "../../models/wallet.model";
 import axios from "axios";
@@ -158,7 +159,8 @@ export const RegisterUser = async (req: ApiRequest, res: ApiResponse) => {
 
 		if (errArr?.length > 0) return ErrorResponse(res, 400, null, null, errArr);
 
-		const monnifyAccessToken = await getMonnifyAccessToken();
+		// `var`: the catch below needs the token to delete the reserved account it may have created (ISS-0009)
+		var monnifyAccessToken = await getMonnifyAccessToken();
 
 		if (monnifyAccessToken && process.env.NODE_ENV === "production") {
 			try {
@@ -250,7 +252,7 @@ export const RegisterUser = async (req: ApiRequest, res: ApiResponse) => {
 		};
 
 		newUser = new UserModel(
-			usecase?.[0]?.otpRegistration !== "enable"
+			usecase?.otpRegistration !== "enable"
 				? {
 						...datumm,
 						isEmailVerified: true,
@@ -262,7 +264,7 @@ export const RegisterUser = async (req: ApiRequest, res: ApiResponse) => {
 		);
 
 		await newUser.save();
-		if (usecase?.[0]?.otpRegistration === "enable") {
+		if (usecase?.otpRegistration === "enable") {
 			try {
 				let mailSend = await mailProcessUser({
 					...newUser?._doc,
@@ -279,7 +281,7 @@ export const RegisterUser = async (req: ApiRequest, res: ApiResponse) => {
 				if (error) return ErrorResponse(res, 400, error.message, "mail");
 			}
 		}
-		if (usecase?.[0]?.otpRegistration !== "enable") {
+		if (usecase?.otpRegistration !== "enable") {
 			try {
 				var levelCheck = 1;
 				do {
@@ -394,7 +396,7 @@ export const RegisterUser = async (req: ApiRequest, res: ApiResponse) => {
 
 		let findAdmin = await UserModel.find({
 			isAdmin: true,
-			email: { $nin: ["ifeoluwabk4ever@gmail.com"] },
+			email: { $nin: excludedAdminEmails() },
 		});
 
 		let sendEmails = findAdmin?.map(item => item?.email);
@@ -416,14 +418,14 @@ export const RegisterUser = async (req: ApiRequest, res: ApiResponse) => {
 		res.status(201).json({
 			status: "Okay",
 			msg: `Welcome ${lastName} ${firstName} ${
-				usecase?.[0]?.otpRegistration !== "enable"
+				usecase?.otpRegistration !== "enable"
 					? "please login to continue"
 					: ", please visit your mail to verify your account"
 			}`,
-			data: usecase?.[0]?.otpRegistration,
+			data: usecase?.otpRegistration,
 		});
 	} catch (error) {
-		if (usecase?.[0]?.otpRegistration !== "enable") {
+		if (usecase?.otpRegistration !== "enable") {
 			if (process.env?.MONNIFY_SECRET_KEY) {
 				if (resMon?.data?.responseBody) {
 					await axios.delete(
@@ -431,7 +433,6 @@ export const RegisterUser = async (req: ApiRequest, res: ApiResponse) => {
 						{
 							baseURL: process?.env?.MONNIFY_API_ENDPOINT,
 							headers: {
-								// @ts-expect-error LEGACY BUG: variable is undefined/uninitialised here; throws ReferenceError at runtime (see docs/issues)
 								Authorization: `Bearer ${monnifyAccessToken}`,
 							},
 						}
@@ -709,88 +710,6 @@ export const createUserToken = (user, length?) => {
 	return jwt.sign(user, process.env.ACCESS_TOKEN_SECRET, {
 		expiresIn: length ? length : "1d",
 	});
-};
-
-// @route GET /api/v1.1/user/activate/:email/:id
-// @desc Confirm User Mail Account
-// @access Public User
-export const confirmEmail = async (req: ApiRequest, res: ApiResponse) => {
-	try {
-		let errors = validationResult(req);
-		if (!errors.isEmpty())
-			return res.status(400).json({
-				error: errors.array(),
-			});
-
-		let { otp } = req.body;
-
-		var otpCheck = await UserModel.findOne({
-			token: otp,
-		});
-
-		if (!otpCheck) return ErrorResponse(res, 404, "Invalid otp", "otp");
-
-		let getP = getUniquePasscode(),
-			password = `@Pass${getP}`;
-
-		// Create salt && hash
-		// Encrypt password
-		let salt = await bcrypt.genSalt(12);
-		// Save password
-		let savePassword = await bcrypt.hash(password, salt);
-		// Save data in database
-		console.log({ password, email: otpCheck?.email });
-		await UserModel.findByIdAndUpdate(
-			otpCheck?._id,
-			{
-				password: savePassword,
-				isEmailVerified: true,
-				token: "",
-			},
-			{ new: true }
-		);
-
-		try {
-			let mailSend = await mailProcessUser({
-				// @ts-expect-error LEGACY BUG: variable is undefined/uninitialised here; throws ReferenceError at runtime (see docs/issues)
-				...newUser?._doc,
-				password,
-				type: "login",
-				subject: "Your login details",
-			});
-
-			if (!mailSend && typeof mailSend !== "undefined")
-				return ErrorResponse(res, 400, "Technical issue with mailing system");
-		} catch (error) {
-			await UserModel.findByIdAndUpdate(
-				otpCheck?._id,
-				{
-					isEmailVerified: false,
-					token: otpCheck?.token,
-				},
-				{ new: true }
-			);
-			console.log({ error: error.message });
-			if (error) return ErrorResponse(res, 400, error.message);
-		}
-
-		res.json({
-			msg: "Account has been activated!, visit your mail for your login details",
-		});
-	} catch (error) {
-		await UserModel.findByIdAndUpdate(
-			otpCheck?._id,
-			{
-				isEmailVerified: false,
-				token: otpCheck?.token,
-			},
-			{ new: true }
-		);
-		console.log(error.message);
-		return res.status(500).json({
-			error: [{ msg: `Server Error: ${error.message}`, param: "server" }],
-		});
-	}
 };
 
 export const confirmEmail2 = async (req: ApiRequest, res: ApiResponse) => {

@@ -1203,7 +1203,7 @@ const MakeCardsMonnify = ({ isOpen, back, back2 }: any) => {
 				back={back}
 				title="Monnify checkout process"
 			>
-				{process.env.REAC_APP_PROVIDER_NAME === "Spike Mobile" && (
+				{process.env.NEXT_PUBLIC_PROVIDER_NAME === "Spike Mobile" && (
 					<>
 						<p>
 							<span className="tw-font-bold tw-capitalize tw-text-xl">
@@ -1422,7 +1422,7 @@ const MakeVirtual = ({ isOpen, back }: any) => {
 	return (
 		<>
 			<ModalComponents isOpen={isOpen} back={back} title="virtual accounts">
-				{process.env.REAC_APP_PROVIDER_NAME === "Spike Mobile" && (
+				{process.env.NEXT_PUBLIC_PROVIDER_NAME === "Spike Mobile" && (
 					<>
 						<p>
 							<span className="tw-font-bold tw-text-xl tw-capitalize">

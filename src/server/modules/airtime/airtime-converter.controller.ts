@@ -274,8 +274,9 @@ export const addConversion = async (req: ApiRequest, res: ApiResponse) => {
 				"amount"
 			);
 
+		let errArr = [];
+
 		if (usecase?.[0]?.airtimeToCashMini > Number(amount))
-			// @ts-expect-error LEGACY BUG: variable is undefined/uninitialised here; throws ReferenceError at runtime (see docs/issues)
 			errArr?.push({
 				msg: `Minimum amount that can be initiated is NGN ${numberWithCommas(
 					Number(usecase?.[0]?.airtimeToCashMini).toFixed(2)
@@ -283,14 +284,12 @@ export const addConversion = async (req: ApiRequest, res: ApiResponse) => {
 				param: "airtimeToCashMini",
 			});
 		if (usecase?.[0]?.airtimeToCashMax < Number(amount))
-			// @ts-expect-error LEGACY BUG: variable is undefined/uninitialised here; throws ReferenceError at runtime (see docs/issues)
 			errArr?.push({
 				msg: `Maximum amount that can be initiated is NGN ${numberWithCommas(
 					Number(usecase?.[0]?.airtimeToCashMax).toFixed(2)
 				)}`,
 				param: "airtimeToCashMax",
 			});
-		let errArr = [];
 
 		if (credit_mode === "bank") {
 			if (!bank_name)
@@ -397,6 +396,8 @@ export const addConversion = async (req: ApiRequest, res: ApiResponse) => {
 };
 
 export const addNumber = async (req: ApiRequest, res: ApiResponse) => {
+	// declared outside the try so the catch can clean up (it was block-scoped, so the catch threw a ReferenceError)
+	let newConversion: any;
 	try {
 		if (req?.userDomain === "test")
 			return ErrorResponse(
@@ -424,7 +425,7 @@ export const addNumber = async (req: ApiRequest, res: ApiResponse) => {
 				"network"
 			);
 
-		let newConversion = new ConversionNumber({
+		newConversion = new ConversionNumber({
 			telephone,
 			percentage,
 			network: network?.toUpperCase(),
@@ -435,10 +436,9 @@ export const addNumber = async (req: ApiRequest, res: ApiResponse) => {
 
 		res.json({ msg: "Mobile Number add successfully", data: newConversion });
 	} catch (error) {
-		// @ts-expect-error LEGACY BUG: variable is undefined/uninitialised here; throws ReferenceError at runtime (see docs/issues)
 		if (newConversion) {
-			// @ts-expect-error LEGACY BUG: variable is undefined/uninitialised here; throws ReferenceError at runtime (see docs/issues)
-			await AirtimeConverter.findByIdAndDelete(newConversion?._id);
+			// the number belongs to ConversionNumber (it was deleted from the AirtimeConverter model)
+			await ConversionNumber.findByIdAndDelete(newConversion?._id);
 		}
 		console.log(error.message);
 		return res.status(500).json({

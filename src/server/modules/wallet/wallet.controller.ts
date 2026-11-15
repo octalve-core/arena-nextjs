@@ -27,9 +27,28 @@ import BonusModel from "../../models/bonus.model";
 import { referralSystem } from "../electricity/electricity.controller";
 import bcrypt from "bcryptjs";
 import { client } from "../../lib/cache";
+import { hmacSha512, rawBodyOf, signatureValid } from "../../lib/webhook";
 
 export const WebhookLinkCebiz = async (req: ApiRequest, res: ApiResponse) => {
 	try {
+		// This endpoint used to accept ANY request: anyone who guessed a wallet id could credit it (ISS-0024).
+		// Fail closed until a secret is configured; the signature is HMAC-SHA512 of the raw body.
+		const cebizSecret = process.env?.CEBIZ_WEBHOOK_SECRET;
+		if (!cebizSecret)
+			return ErrorResponse(
+				res,
+				503,
+				"The Cebiz webhook is not configured (CEBIZ_WEBHOOK_SECRET)",
+				"webhook"
+			);
+		if (
+			!signatureValid(
+				hmacSha512(cebizSecret, rawBodyOf(req)),
+				req.headers["x-cebiz-signature"]
+			)
+		)
+			return ErrorResponse(res, 400, "Invalid signature");
+
 		let { eventType, data, customer } = req?.body;
 
 		console.log({ body: req?.body }, "cebiz");
@@ -135,14 +154,12 @@ export const WebhookLinkPaystack = async (
 	res: ApiResponse
 ) => {
 	try {
-		let hash = crypto
-			.createHmac("sha512", process.env?.PAYSTACK_KEY)
-			.update(JSON.stringify(req.body))
-			.digest("hex");
+		const paystackKey = process.env?.PAYSTACK_KEY;
+		let hash = paystackKey ? hmacSha512(paystackKey, rawBodyOf(req)) : "";
 		let { event, data } = req?.body;
 		console.log({ data, event }, "webhook");
 
-		if (hash !== req.headers["x-paystack-signature"]) {
+		if (!signatureValid(hash, req.headers["x-paystack-signature"])) {
 			return ErrorResponse(res, 400, "Invalid signature");
 		}
 		let eventSplit = event?.split(".");
@@ -396,9 +413,11 @@ const computeHash = requestBody => {
 
 export const WebhookMonnify = async (req: ApiRequest, res: ApiResponse) => {
 	try {
-		let hash = await computeHash(JSON.stringify(req?.body));
+		let hash = process.env?.MONNIFY_SECRET_KEY
+			? computeHash(rawBodyOf(req))
+			: "";
 
-		if (hash !== req.headers["monnify-signature"]) {
+		if (!signatureValid(hash, req.headers["monnify-signature"])) {
 			return ErrorResponse(res, 400, "Invalid signature");
 		}
 		let { eventData, eventType } = req?.body;
@@ -536,12 +555,9 @@ export const WebhookFlutterwave = async (req: ApiRequest, res: ApiResponse) => {
 	try {
 		let hash = process.env.FLUTTERWAVE_HASH_KEY;
 		let { data, event } = req?.body;
-		console.log(
-			{ body: data, event, headers: req.headers["verif-hash"], hash },
-			"flutterwave-webhook"
-		);
+		console.log({ body: data, event }, "flutterwave-webhook"); // never log the hash: it is the shared secret
 
-		if (hash !== req.headers["verif-hash"]) {
+		if (!signatureValid(hash, req.headers["verif-hash"])) {
 			return ErrorResponse(res, 400, "Invalid signature");
 		}
 
@@ -1244,6 +1260,8 @@ export const fundWallet = async (req: ApiRequest, res: ApiResponse) => {
 
 		if (dataRes?.status === "success") {
 			var walletId = await WalletModel.findOne({ user: req?.user?._id });
+			// set once the wallet balance has really been credited, so the catch below can undo exactly that
+			var walletCredited = false;
 
 			try {
 				let today = moment(moment().subtract(24, "hours"));
@@ -1304,6 +1322,7 @@ export const fundWallet = async (req: ApiRequest, res: ApiResponse) => {
 					},
 					{ new: true }
 				);
+				walletCredited = true;
 			}
 			await referralSystem(
 				req,
@@ -1351,13 +1370,13 @@ export const fundWallet = async (req: ApiRequest, res: ApiResponse) => {
 	} catch (error) {
 		if (newWallet) {
 			await WalletHistory.findByIdAndDelete(newWallet?._id);
-			if (usecase?.[0]?.autoFund !== "enable") {
+			// The balance is only credited when autoFund is enabled (the history is then "funded"); undo exactly that
+			// credit, atomically. The legacy code did this for the OPPOSITE case (autoFund off, nothing credited) and
+			// used a variable that was out of scope (ISS-0008).
+			if (walletCredited) {
 				await WalletModel.findOneAndUpdate(
 					{ user: req?.user?._id },
-					{
-						// @ts-expect-error LEGACY BUG: variable is undefined/uninitialised here; throws ReferenceError at runtime (see docs/issues)
-						available: Number(walletId?.available) - Number(amount),
-					},
+					{ $inc: { available: -Number(newWallet?.amount) } },
 					{ new: true }
 				);
 			}

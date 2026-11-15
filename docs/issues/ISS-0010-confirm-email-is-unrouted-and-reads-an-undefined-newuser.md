@@ -1,6 +1,6 @@
 # ISS-0010 — `confirmEmail` is unrouted and reads an undefined `newUser`
 
-Severity: Low · Status: Open (dead code)
+Severity: Low · Status: Fixed
 Affects: none: not mounted (the router uses `confirmEmail2` for `POST /api/v1/user/otp`)
 Where: `src/server/modules/user/user.controller.ts:755`
 
@@ -12,9 +12,9 @@ Where: `src/server/modules/user/user.controller.ts:755`
 
 Unreachable today. If it were mounted, the mail step would throw and the `catch` would revert `isEmailVerified`.
 
-## Suggested fix
+## Fix
 
-Delete the function, or fix and route it.
+The function was dead (never routed, `confirmEmail2` is the live one) and broken; it is deleted.
 
 ## How it was found
 

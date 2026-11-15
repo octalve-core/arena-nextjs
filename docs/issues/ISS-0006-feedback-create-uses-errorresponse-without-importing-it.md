@@ -1,6 +1,6 @@
 # ISS-0006 — Feedback create uses `ErrorResponse` without importing it
 
-Severity: Low · Status: Open (preserved from legacy)
+Severity: Low · Status: Fixed
 Affects: `POST /api/v1/feedback`
 Where: `src/server/modules/feedback/feedback.controller.ts:53`
 
@@ -12,9 +12,9 @@ The `catch` block calls `ErrorResponse`, which this module never imports.
 
 If sending the notification e-mail fails, the error handler itself throws `ReferenceError` instead of returning the 400.
 
-## Suggested fix
+## Fix
 
-Import `ErrorResponse` from `lib/api-helpers`.
+`ErrorResponse` is imported, so a failing mail send is answered with a 400 and nothing is saved. Tests: `tests/unit/feedback-fixes.test.ts`.
 
 ## How it was found
 
