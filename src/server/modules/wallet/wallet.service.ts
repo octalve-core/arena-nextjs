@@ -3,6 +3,7 @@ import moment from "moment";
 import { numberWithCommas } from "../../lib/api-helpers";
 import { serialPrefix } from "../../lib/brand";
 import { ServiceError } from "../../lib/service-error";
+import type { ActorContext } from "../../services/context";
 import { bonusRepository } from "../../repositories/bonus.repository";
 import { pendingHistoryRepository } from "../../repositories/pending-history.repository";
 import { userRepository } from "../../repositories/user.repository";
@@ -10,7 +11,6 @@ import { walletHistoryRepository } from "../../repositories/wallet-history.repos
 import {
 	balanceOf,
 	walletRepository,
-	type Domain,
 	type Pocket,
 } from "../../repositories/wallet.repository";
 
@@ -20,13 +20,7 @@ import {
 // repository call, the history records the balance the database reports, and a failure after the money moved
 // moves it back (ISS-0025).
 
-export interface ActorContext {
-	user: { _id: unknown; firstName?: string; lastName?: string };
-	/** how the caller authenticated: "api" callers are exempt from the wallet PIN */
-	channel?: string;
-	domain: Domain;
-	deviceInfo?: unknown;
-}
+export type { ActorContext };
 
 const ID_TYPES = ["wallet", "email", "telephone"];
 const USER_CATEGORIES = ["agent", "user", "reseller", "topuser"];

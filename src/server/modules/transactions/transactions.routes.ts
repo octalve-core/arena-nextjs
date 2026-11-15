@@ -1,4 +1,3 @@
-import type { ApiRequest, ApiResponse } from "../../http/types";
 import { Router } from "../../http/router";
 import { body, query, check } from "express-validator";
 import {
