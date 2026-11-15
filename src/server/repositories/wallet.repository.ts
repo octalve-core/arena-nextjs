@@ -25,6 +25,16 @@ export const domainOf = (value: unknown): Domain =>
  */
 export const walletRepository = {
 	findByUser: (userId: unknown) => WalletModel.findOne({ user: userId }),
+	findByWalletId: (walletId: string) =>
+		WalletModel.findOne({ wallet_id: walletId }),
+
+	// Things a wallet knows that are not money.
+	setPin: (id: unknown, hashedPin: string) =>
+		WalletModel.findByIdAndUpdate(id, { wallet_pin: hashedPin }, { new: true }),
+	setMonnifyAccount: (id: unknown, monnifyAccount: unknown) =>
+		WalletModel.findByIdAndUpdate(id, { monnifyAccount }),
+	setCebizWallet: (id: unknown, external_cebiz: unknown) =>
+		WalletModel.findByIdAndUpdate(id, { external_cebiz }),
 
 	/** Takes `amount` from a pocket only if it is there. Returns the updated wallet, or null. */
 	take: (userId: unknown, domain: Domain, pocket: Pocket, amount: number) => {

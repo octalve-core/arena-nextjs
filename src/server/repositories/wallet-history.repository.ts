@@ -8,6 +8,7 @@ export const walletHistoryRepository = {
 		return doc;
 	},
 	find: (query: object) => WalletHistory.find(query),
+	findOne: (query: object) => WalletHistory.findOne(query),
 	findById: (id: unknown) => WalletHistory.findById(id),
 	update: (id: unknown, data: object) =>
 		WalletHistory.findByIdAndUpdate(id, data, { new: true }),

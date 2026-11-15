@@ -207,7 +207,7 @@ describe("Paystack webhook (ISS-0002, ISS-0022)", () => {
 		});
 		expect(db.walletUpdate).toHaveBeenCalledWith(
 			{ user: "u1" },
-			{ available: 6000 },
+			{ $inc: { available: 5000 } },
 			{ new: true }
 		);
 	});
@@ -243,7 +243,7 @@ describe("Paystack webhook (ISS-0002, ISS-0022)", () => {
 		expect(db.histories[0].data).toEqual(charge);
 		expect(db.walletUpdate).toHaveBeenCalledWith(
 			{ user: "u1" },
-			{ available: 6000 },
+			{ $inc: { available: 5000 } },
 			{ new: true }
 		);
 	});
@@ -316,7 +316,7 @@ describe("ISS-0008: a failed card funding is rolled back correctly", () => {
 		expect(db.histories).toHaveLength(1);
 		expect(db.historyDelete).toHaveBeenCalledWith("id-1");
 		expect(db.walletUpdate.mock.calls).toEqual([
-			[{ user: "u1" }, { available: 6000 }, { new: true }], // the credit
+			[{ user: "u1" }, { $inc: { available: 5000 } }, { new: true }], // the credit
 			[{ user: "u1" }, { $inc: { available: -5000 } }, { new: true }], // exactly that credit, undone
 		]);
 	});
@@ -333,7 +333,7 @@ describe("ISS-0008: a failed card funding is rolled back correctly", () => {
 		const r = await fund("enable");
 		expect(r.status).toBe(200);
 		expect(db.walletUpdate.mock.calls).toEqual([
-			[{ user: "u1" }, { available: 6000 }, { new: true }],
+			[{ user: "u1" }, { $inc: { available: 5000 } }, { new: true }],
 		]);
 		expect(db.historyDelete).not.toHaveBeenCalled();
 	});
