@@ -24,7 +24,7 @@ Separate business logic from controllers and put all database access behind repo
 - [x] The 14 characterization tests pass before and after the move (10 unchanged behaviours; 4 bug fixes)
 - [x] Concurrent debits are exact against a real database
 - [x] The controller contains no business rules and no model calls
-- [ ] Rollout to the other modules (see [open-items](../open-items.md))
+- [x] Rollout to the money flows ([task 0009](0009-services-and-repositories-money-flows.md)); the non-money modules are listed in [open-items](../open-items.md)
 
 ## 4. Notes for the rollout
 

@@ -1,6 +1,6 @@
 # ISS-0025 — Wallet balances are changed read-then-write: concurrent purchases spend the same money twice, and several rollbacks use the wrong arithmetic
 
-Severity: High · Status: Partly fixed (airtime purchase done; the rest moves onto the repository as each module is migrated)
+Severity: High · Status: Fixed (every balance change goes through `walletRepository`; a guard test keeps it that way)
 Affects: every flow that debits or credits a wallet
 Where: `src/server/modules/*/*.controller.ts` (about 57 single-line sites, and more written across several lines, in wallet, transactions, electricity, education, airtime PIN, cables, data, upgrade, converter)
 
@@ -14,10 +14,12 @@ Where: `src/server/modules/*/*.controller.ts` (about 57 single-line sites, and m
 
 `src/server/repositories/wallet.repository.ts` is now the only code that changes balances, and every change is one atomic update: `debit` is `findOneAndUpdate({ user, balance: { $gte: amount } }, { $inc: -amount })` and returns null when the money is not there; `credit` and `addCommission` are `$inc`. The airtime purchase (`airtime.service.ts`) uses it and puts back exactly what it took, on every failure after the debit. Serials use the brand fallback. Tests: `tests/unit/airtime-buy.test.ts` (14 characterization tests of final balances and records, mutation-checked), `tests/integration/wallet-repository.test.ts` (ten concurrent debits against a real MongoDB: exactly three succeed).
 
-## Still open
+## Rollout
 
-The same pattern remains in the other flows listed above. Each is fixed when its module is moved onto `walletRepository` (see [open-items](../open-items.md)); until then they keep the legacy behaviour.
+Every module that changes a balance now does it through `walletRepository` from a service, with the claim pattern (a state change that only the winning request can make, then the money, then the records, and an exact undo on failure): airtime, data, cables, electricity, education and airtime PINs (the shared purchase service), the wallet module's bonuses, transfers, top-ups, deductions and approvals, the agent's transaction tools ([ISS-0029](ISS-0029-agent-transaction-tools-charge-twice-or-lose-data.md)), the upgrade fee and the airtime-to-cash payout ([ISS-0030](ISS-0030-upgrade-approval-and-airtime-to-cash-completion-pay-twice.md)). The remaining wallet reads, openings and PIN or provider-identity writes also moved onto the repository.
 
-%b## How it was found
+`tests/unit/wallet-boundary.test.ts` fails if any file outside `src/server/repositories/` imports the wallet model, or computes a balance and writes it back, so a new read-then-write cannot be added without that test going red.
+
+## How it was found
 
 While reading `buyAirtimePlan` for the services/repositories pilot ([ADR 0006](../adr/0006-source-layout-feature-modules-on-the-server-role-folders-on-the-client.md)); static analysis could not see it.

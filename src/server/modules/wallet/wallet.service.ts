@@ -1,6 +1,6 @@
 import bcrypt from "bcryptjs";
 import moment from "moment";
-import { numberWithCommas } from "../../lib/api-helpers";
+import { getUniquePasscode, numberWithCommas } from "../../lib/api-helpers";
 import { serialPrefix } from "../../lib/brand";
 import { ServiceError } from "../../lib/service-error";
 import type { ActorContext } from "../../services/context";
@@ -35,7 +35,7 @@ const invalidAmount = () =>
 	new ServiceError(400, "Invalid amount, kindly double check", "amount");
 
 /** The next wallet-history serial for a user's pocket ("wallet" is the title of the spendable balance). */
-const historySerial = (userId: unknown, pocket: Pocket) =>
+export const historySerial = (userId: unknown, pocket: Pocket) =>
 	walletHistoryRepository.nextSerial(
 		serialPrefix(`WH|${SERIAL_CODE[pocket]}`),
 		{
@@ -65,6 +65,22 @@ async function findAccount(type: string, id: string) {
 			: await userRepository.findByTelephone(id);
 	if (!user) throw new ServiceError(404, "User not found", "user");
 	return { user, wallet: await walletRepository.findByUser(user._id) };
+}
+
+// ---- opening a wallet ---------------------------------------------------------------------------------------------
+
+const randomWalletId = () => getUniquePasscode(10);
+
+/**
+ * Opens a person's wallet. The wallet ID is the last ten digits of their telephone number, or a random ten
+ * digits when that is taken (or there is no telephone). Returns the new wallet; rejects when the person
+ * already has one.
+ */
+export async function openWallet(userId: unknown, telephone?: string) {
+	let walletId = telephone ? String(telephone).slice(-10) : randomWalletId();
+	while (await walletRepository.findByWalletId(walletId))
+		walletId = randomWalletId();
+	return walletRepository.create(userId, walletId);
 }
 
 // ---- bonus, referral and commission into the spendable balance -----------------------------------------------

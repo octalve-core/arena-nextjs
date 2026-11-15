@@ -6,6 +6,7 @@ import {
 	resolvePending,
 	topUpWallet,
 	transferFunds,
+	openWallet,
 } from "./wallet.service";
 import { walletRepository } from "../../repositories/wallet.repository";
 import { requireService } from "../../services/purchase.service";
@@ -19,7 +20,6 @@ import { isValidObjectId } from "../../middleware/auth";
 import {
 	APIfeatures,
 	ErrorResponse,
-	getUniquePasscode,
 	numberWithCommas,
 	pagination,
 } from "../../lib/api-helpers";
@@ -29,7 +29,6 @@ import PendingHistoryModel from "../../models/pending-history.model";
 import TransactionModel from "../../models/transaction.model";
 import UserModel from "../../models/user.model";
 import WalletHistory from "../../models/wallet-history.model";
-import WalletModel from "../../models/wallet.model";
 import { getSerialNo } from "../data/data.controller";
 import sha512 from "js-sha512";
 import UseCaseModel from "../../models/use-case.model";
@@ -69,9 +68,7 @@ export const WebhookLinkCebiz = async (req: ApiRequest, res: ApiResponse) => {
 		) {
 			var usecase = await UseCaseModel.find();
 
-			var walletId = await WalletModel.findOne({
-				wallet_id: customer?.wallet_id,
-			});
+			var walletId = await walletRepository.findByWalletId(customer?.wallet_id);
 
 			let findPender = await PendingHistoryModel?.findOne({
 				"data.data.reference": data?.reference,
@@ -175,17 +172,13 @@ export const WebhookLinkPaystack = async (
 
 		if (eventSplit?.[0] === "customeridentification") {
 			let user = await UserModel?.findOne({ email: data?.email }),
-				wallet = await WalletModel?.findOne({ user: user?._id });
+				wallet = await walletRepository.findByUser(user?._id);
 
-			await WalletModel?.findByIdAndUpdate(
+			await walletRepository.setCustomerIdentification(
 				wallet?._id,
-				{
-					customeridentification:
-						eventSplit?.[1] === "failed"
-							? { ...data, reason: req?.body?.reason }
-							: data,
-				},
-				{ new: true }
+				eventSplit?.[1] === "failed"
+					? { ...data, reason: req?.body?.reason }
+					: data
 			);
 			if (eventSplit?.[1] === "failed") {
 				let findAgent = await UserModel?.findOne({ privilege: "agent" });
@@ -229,9 +222,7 @@ export const WebhookLinkPaystack = async (
 						{ new: true }
 					);
 					if (eventSplit?.[1] === "success") {
-						var walletId = await WalletModel.findOne({
-							user: findPender?.user,
-						});
+						var walletId = await walletRepository.findByUser(findPender?.user);
 						let today = moment(moment().subtract(24, "hours"));
 						let date = today.toISOString();
 
@@ -290,7 +281,7 @@ export const WebhookLinkPaystack = async (
 					email: data?.customer?.email,
 				});
 				if (eventSplit?.[1] === "success") {
-					var walletId = await WalletModel.findOne({ user: userFind?._id });
+					var walletId = await walletRepository.findByUser(userFind?._id);
 					let today = moment(moment().subtract(24, "hours"));
 					let date = today.toISOString();
 					try {
@@ -433,15 +424,15 @@ export const WebhookMonnify = async (req: ApiRequest, res: ApiResponse) => {
 			walletId;
 
 		if (eventData?.product?.type?.toUpperCase() === "RESERVED_ACCOUNT") {
-			walletId = await WalletModel.findOne({
-				wallet_id: eventData?.product?.reference,
-			});
+			walletId = await walletRepository.findByWalletId(
+				eventData?.product?.reference
+			);
 		} else {
 			let userId = await UserModel.findOne({
 				email: eventData?.customer?.email,
 			});
 			if (userId) {
-				walletId = await WalletModel.findOne({ user: userId?._id });
+				walletId = await walletRepository.findByUser(userId?._id);
 			}
 		}
 
@@ -565,9 +556,7 @@ export const WebhookFlutterwave = async (req: ApiRequest, res: ApiResponse) => {
 
 		let userFind = await UserModel.findOne({ email: data?.customer?.email });
 
-		var walletId = await WalletModel.findOne({
-			user: userFind?._id,
-		});
+		var walletId = await walletRepository.findByUser(userFind?._id);
 
 		let findPender = await PendingHistoryModel?.findOne({
 			"data.flw_ref": data?.flw_ref,
@@ -1072,7 +1061,7 @@ export const fundWallet = async (req: ApiRequest, res: ApiResponse) => {
 		// console.log({ dataRes });
 
 		if (dataRes?.status === "success") {
-			var walletId = await WalletModel.findOne({ user: req?.user?._id });
+			var walletId = await walletRepository.findByUser(req?.user?._id);
 			// set once the wallet balance has really been credited, so the catch below can undo exactly that
 			var walletCredited = false;
 
@@ -1295,7 +1284,7 @@ export const updateWalletFunding = async (
 		}
 
 		if (dataRes?.status === "success") {
-			var walletId = await WalletModel.findOne({ user: req?.user?._id });
+			var walletId = await walletRepository.findByUser(req?.user?._id);
 			console.log({ walletId });
 			try {
 				let today = moment(moment().subtract(24, "hours"));
@@ -1511,7 +1500,7 @@ export const transferFund = async (req: ApiRequest, res: ApiResponse) => {
 
 export const getWalletBalance = async (req: ApiRequest, res: ApiResponse) => {
 	try {
-		let wallet = await WalletModel.findOne({ user: req?.user?._id });
+		let wallet = await walletRepository.findByUser(req?.user?._id);
 
 		res.json({
 			msg: "Wallet details successfully retrieved",
@@ -1545,7 +1534,7 @@ export const getWalletBalance = async (req: ApiRequest, res: ApiResponse) => {
 
 export const getWalletUser = async (req: ApiRequest, res: ApiResponse) => {
 	try {
-		let wallet = await WalletModel.findOne({ user: req?.user?._id });
+		let wallet = await walletRepository.findByUser(req?.user?._id);
 		if (req?.userDomain === "live")
 			if (process.env?.MONNIFY_SECRET_KEY && !wallet?.monnifyAccount) {
 				try {
@@ -2120,7 +2109,7 @@ export const getWalletStat = async (req: ApiRequest, res: ApiResponse) => {
 // 					await newCard?.save();
 // 				}
 
-// 				var walletId = await WalletModel.findOne({ user: req?.user?._id });
+// 				var walletId = await walletRepository.findByUser(req?.user?._id);
 
 // 				var newWallet = new WalletHistory({
 // 					user: req?.user?._id,
@@ -2657,7 +2646,7 @@ export const generateVirtualAccount = async (
 				"domain"
 			);
 
-		var wallet = await WalletModel.findOne({ user: req?.user?._id });
+		var wallet = await walletRepository.findByUser(req?.user?._id);
 
 		if (!wallet) return ErrorResponse(res, 404, "Wallet not found", "wallet");
 
@@ -2793,29 +2782,14 @@ export const generateWalletAccount = async (
 
 		if (!user) return ErrorResponse(res, 404, "User does not exist", "email");
 
-		var wallet = await WalletModel.findOne({ user: user?._id });
+		var wallet = await walletRepository.findByUser(user?._id);
 
 		if (wallet) return ErrorResponse(res, 404, "User wallet exist", "wallet");
 
 		try {
-			var levelCheck = 1;
-			do {
-				var wallet_id =
-					levelCheck === 1 && telephone
-						? telephone?.slice(telephone?.length - 10)
-						: getUniquePasscode(10);
-
-				var checkWalletId = await WalletModel.findOne({ wallet_id });
-				levelCheck = levelCheck + 1;
-			} while (checkWalletId);
-
-			var newWallet = new WalletModel({
-				user: user?._id,
-				wallet_id,
-			});
-			await newWallet.save();
+			var newWallet = await openWallet(user?._id, telephone);
 		} catch (error) {
-			await WalletModel.findByIdAndDelete(newWallet?._id);
+			await walletRepository.remove(newWallet?._id);
 			console.log({ error: error.message });
 			if (error) return ErrorResponse(res, 400, error.message, "wallet");
 		}
@@ -3114,7 +3088,7 @@ export const getProviderBalance = async (req: ApiRequest, res: ApiResponse) => {
 // 		}
 
 // 		if (res1 && res1?.data?.status === "successful") {
-// 			var walletId = await WalletModel.findOne({ user: req?.user?._id });
+// 			var walletId = await walletRepository.findByUser(req?.user?._id);
 
 // 			try {
 // 				var wallet_item_id = await getSerialNo(res, WalletHistory, `${process.env?.AGENT_ACCOUNT_NAME?.toUpperCase()
@@ -3305,7 +3279,7 @@ export const getProviderBalance = async (req: ApiRequest, res: ApiResponse) => {
 // 		}
 
 // 		if (dataRes?.status === "successful") {
-// 			var walletId = await WalletModel.findOne({ user: req?.user?._id });
+// 			var walletId = await walletRepository.findByUser(req?.user?._id);
 
 // 			try {
 // 				var wallet_item_id = await getSerialNo(res, WalletHistory, `${process.env?.AGENT_ACCOUNT_NAME?.toUpperCase()
@@ -3504,7 +3478,7 @@ export const fundWalletFlutterwave = async (
 			);
 
 		if (res1 && res1?.data?.status === "successful") {
-			var walletId = await WalletModel.findOne({ user: req?.user?._id });
+			var walletId = await walletRepository.findByUser(req?.user?._id);
 
 			try {
 				let today = moment(moment().subtract(24, "hours"));
@@ -3623,7 +3597,7 @@ export const generateVirtualAccountCebiz = async (
 				"domain"
 			);
 
-		var wallet = await WalletModel.findOne({ user: req?.user?._id });
+		var wallet = await walletRepository.findByUser(req?.user?._id);
 
 		if (!wallet) return ErrorResponse(res, 404, "Wallet not found", "wallet");
 
@@ -4023,7 +3997,7 @@ export const setWalletPin = async (req: ApiRequest, res: ApiResponse) => {
 
 		if (errArr.length > 0) return ErrorResponse(res, 400, null, null, errArr);
 
-		let wallet = await WalletModel.findOne({ user: req?.user?._id });
+		let wallet = await walletRepository.findByUser(req?.user?._id);
 		if (!wallet) return ErrorResponse(res, 404, "Wallet not found", "wallet");
 		if (req?.method?.toUpperCase() === "PUT") {
 			if (!wallet?.wallet_pin)
@@ -4072,7 +4046,7 @@ export const setWalletPin = async (req: ApiRequest, res: ApiResponse) => {
 
 		await walletRepository.setPin(wallet?._id, savedPin);
 
-		let newWallet = await WalletModel.findOne({ user: req?.user?._id });
+		let newWallet = await walletRepository.findByUser(req?.user?._id);
 
 		res.json({
 			msg: "Wallet pin successfully set",
@@ -4256,7 +4230,7 @@ export const fundWalletMonnify = async (req: ApiRequest, res: ApiResponse) => {
 		// 	}
 		// }
 
-		// var walletId = await WalletModel.findOne({ user: req?.user?._id });
+		// var walletId = await walletRepository.findByUser(req?.user?._id);
 
 		// if (resMon?.data?.responseBody?.paymentStatus === "PAID") {
 		// 	var eventData = resMon?.data?.responseBody;

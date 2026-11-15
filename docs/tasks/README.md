@@ -12,3 +12,4 @@ One record per slice of work: objective, what was checked, done-when checklist.
 | [0006](0006-restructure-the-source-layout.md)           | Restructure the source layout               | Done         |
 | [0007](0007-landing-page-and-react-19.md)               | Landing page and React 19                   | Done         |
 | [0008](0008-services-and-repositories-pilot-airtime.md) | Services and repositories: pilot on airtime | Done (pilot) |
+| [0009](0009-services-and-repositories-money-flows.md)   | Services and repositories: money flows      | Done         |

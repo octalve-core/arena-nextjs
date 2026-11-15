@@ -27,6 +27,16 @@ export const walletRepository = {
 	findByUser: (userId: unknown) => WalletModel.findOne({ user: userId }),
 	findByWalletId: (walletId: string) =>
 		WalletModel.findOne({ wallet_id: walletId }),
+	findById: (id: unknown) => WalletModel.findById(id),
+
+	/** Opens a wallet (every balance zero). Rejects when the person already has one or the ID is taken. */
+	create: async (userId: unknown, walletId: string) => {
+		const wallet = new WalletModel({ user: userId, wallet_id: walletId });
+		await wallet.save();
+		return wallet;
+	},
+	/** Removes a wallet (undoing an `open` when the rest of a registration failed). */
+	remove: (id: unknown) => WalletModel.findByIdAndDelete(id),
 
 	// Things a wallet knows that are not money.
 	setPin: (id: unknown, hashedPin: string) =>
@@ -35,6 +45,16 @@ export const walletRepository = {
 		WalletModel.findByIdAndUpdate(id, { monnifyAccount }),
 	setCebizWallet: (id: unknown, external_cebiz: unknown) =>
 		WalletModel.findByIdAndUpdate(id, { external_cebiz }),
+	/** The payment provider's identity check on the customer (what it found, or why it failed). */
+	setCustomerIdentification: (id: unknown, customeridentification: unknown) =>
+		WalletModel.findByIdAndUpdate(
+			id,
+			{ customeridentification },
+			{ new: true }
+		),
+	/** Clears the transaction PIN of a person's wallet (the agent's "deactivate wallet PIN"). */
+	clearPin: (userId: unknown) =>
+		WalletModel.findOneAndUpdate({ user: userId }, { wallet_pin: "" }),
 
 	/** Takes `amount` from a pocket only if it is there. Returns the updated wallet, or null. */
 	take: (userId: unknown, domain: Domain, pocket: Pocket, amount: number) => {
