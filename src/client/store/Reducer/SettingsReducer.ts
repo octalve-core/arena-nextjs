@@ -66,9 +66,10 @@ export const docReducer = (state = initialDoc, { type, payload }: any) => {
 	let data = payload?.data || payload;
 	switch (type) {
 		case GET_DOC:
+			// `data: null` means "no key yet"; `payload?.data || payload` would turn it into the whole response
 			return {
 				...state,
-				doc: data,
+				doc: payload && "data" in payload ? payload.data : data,
 			};
 		case GENERATE_DOC:
 			return { ...state, doc: data, isGen: true };

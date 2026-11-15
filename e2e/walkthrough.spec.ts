@@ -14,7 +14,8 @@ test.describe("landing page (server-rendered)", () => {
 		expect(html).toContain("<title>Cheap VTU Website in Nigeria");
 		expect(html).toContain('name="description"');
 		// Real landing content, not an empty shell
-		expect(html).toMatch(/Get Started|Sign ?up|Login/i);
+		expect(html).toMatch(/Log in/);
+		expect(html).toMatch(/Get started/);
 	});
 
 	test("renders, drops the preloader and links into the app", async ({
@@ -54,11 +55,11 @@ test.describe("public pages (client-rendered)", () => {
 
 	test("landing → login navigation works client-side", async ({ page }) => {
 		await page.goto("/");
-		await page
-			.getByRole("button", { name: /login|get started|sign/i })
-			.first()
-			.click();
-		await expect(page).toHaveURL(/\/(login|register)/);
+		await page.getByRole("link", { name: "Log in" }).click();
+		await expect(page).toHaveURL(/\/login/);
+		await page.goBack();
+		await page.getByRole("link", { name: "Get started" }).first().click();
+		await expect(page).toHaveURL(/\/register/);
 	});
 });
 

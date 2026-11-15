@@ -1,9 +1,8 @@
-import { useNavigate } from "@/client/lib/router";
+import { Link } from "@/client/lib/router";
 import AppLogo from "../app-logo";
 import { FiMenu } from "react-icons/fi";
 
 const HomeThreeNav = () => {
-	const navigate = useNavigate();
 	return (
 		<nav className="navbar navbar-expand-lg navbar-dark">
 			<div className="container">
@@ -45,13 +44,19 @@ const HomeThreeNav = () => {
 							</a>
 						</li>
 					</ul>
-					<div className="-ml-auto">
-						<button
-							className="bg-white px-12 h-12 rounded rounded-full text-[#0C111F] font-medium"
-							onClick={() => navigate("/register")}
+					<div className="-ml-auto d-flex align-items-center gap-3">
+						<Link
+							to="/login"
+							className="inline-flex items-center justify-center px-8 h-12 rounded-full border border-[#0C111F] text-[#0C111F] font-medium no-underline"
 						>
-							Get Started
-						</button>
+							Log in
+						</Link>
+						<Link
+							to="/register"
+							className="inline-flex items-center justify-center bg-white px-12 h-12 rounded-full text-[#0C111F] font-medium no-underline"
+						>
+							Get started
+						</Link>
 					</div>
 				</div>
 			</div>

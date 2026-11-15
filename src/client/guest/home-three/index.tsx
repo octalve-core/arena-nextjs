@@ -3,11 +3,9 @@ import { FaFacebookF, FaInstagramSquare } from "react-icons/fa";
 import { SiX } from "react-icons/si";
 // import HomeThreeServiceCard from "../../components/home-three/service-card";
 import AppLogo from "../../components/app-logo";
-import { useNavigate } from "@/client/lib/router";
+import { Link } from "@/client/lib/router";
 
 const HomeThree = () => {
-	let navigate = useNavigate();
-
 	return (
 		<div
 			className="home-three"
@@ -28,12 +26,12 @@ const HomeThree = () => {
 								the best rates.
 							</p>
 							<div className="py-2">
-								<button
-									className="bg-white px-12 h-12 rounded rounded-full text-[#0C111F] font-medium"
-									onClick={() => navigate("/login")}
+								<Link
+									to="/register"
+									className="inline-flex items-center justify-center bg-white px-12 h-12 rounded-full text-[#0C111F] font-medium no-underline"
 								>
-									Get Started
-								</button>
+									Get started
+								</Link>
 							</div>
 						</div>
 						<div data-aos="zoom-in-up">

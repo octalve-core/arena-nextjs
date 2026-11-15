@@ -35,9 +35,7 @@ test("Data Arena: full walkthrough", async ({ wt }) => {
 		"Setup: find the first-run wizard",
 		"Nobody has set this site up yet: the login page says so",
 		async () => {
-			// The landing page has no "Log in" link. Its two "Get Started" buttons differ: the header one goes to
-			// /register, the hero one to /login (recorded as a finding).
-			await wt.click(page.getByRole("button", { name: "Get Started" }).nth(1));
+			await wt.click(page.getByRole("link", { name: "Log in" }));
 			await expect(page).toHaveURL(/\/login/);
 			await expect(page.getByText("First time here?")).toBeVisible();
 			await wt.click(page.getByRole("link", { name: /set up this site/i }));

@@ -51,8 +51,16 @@
 		"id": "WT-007",
 		"title": "Landing page has no \"Log in\" link; its two \"Get Started\" buttons go to different pages (header: /register, hero: /login)",
 		"where": "guest /",
-		"status": "Needs Decision",
-		"resolution": "Product wording decision: suggest header \"Log in\" (/login) + \"Get started\" (/register). Not changed without owner approval.",
+		"status": "Fixed",
+		"resolution": "Owner approved: header \"Log in\" (/login) + \"Get started\" (/register); hero \"Get started\" (/register); real links; e2e updated",
+		"match": "^$"
+	},
+	{
+		"id": "WT-008",
+		"title": "GET /api/v1/keys answered 404 when a user has no key yet, shown as a failed request on every visit to the documentation page",
+		"where": "agent /documentation",
+		"status": "Fixed",
+		"resolution": "Owner approved: 200 with data: null; reducer treats null as no key; tests/unit/keys-no-key.test.ts, doc-reducer.test.ts",
 		"match": "^$"
 	}
 ]
