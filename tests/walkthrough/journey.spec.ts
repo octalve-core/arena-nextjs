@@ -1,10 +1,11 @@
 import { test, expect } from "./harness/fixture";
 import { readMail } from "./flows/inbox";
 import { crawl, reportUnreached } from "./flows/crawl";
-import { menuTour, signIn, signOut } from "./flows/auth";
+import { menuTour, resetPassword, signIn, signOut } from "./flows/auth";
 import {
 	agentProducts,
 	agentFundsCustomer,
+	agentManagesUsers,
 	userBuysAirtime,
 	userBuysData,
 	userBuysCable,
@@ -286,51 +287,7 @@ test("Data Arena: full walkthrough", async ({ wt }) => {
 		}
 	);
 
-	await wt.step(
-		"Forgot password: ask for a reset code",
-		"The customer forgot the password and asks for a reset",
-		async () => {
-			await wt.click(page.getByRole("link", { name: "Forgot Password?" }));
-			await expect(page).toHaveURL(/\/forget-password/);
-			await wt.type(page.locator('input[name="email"]'), USER.email);
-			await wt.click(page.getByRole("button", { name: "submit" }));
-			await expect(
-				page.getByRole("heading", { name: /verify your email/i })
-			).toBeVisible();
-		}
-	);
-
-	await wt.step(
-		"Forgot password: enter the code from the mailbox",
-		"The reset code is in the customer's mailbox",
-		async () => {
-			const mail = await readMail(wt, {
-				to: USER.email,
-				subject: "Password Reset",
-			});
-			const code = mail.text.match(/^(\d{4,6})$/m)![1];
-			await wt.click(page.getByRole("textbox", { name: /Character 1/ }));
-			await wt.typeHere(code);
-			await wt.click(page.getByRole("button", { name: /confirm otp/i }));
-			await expect(
-				page.getByRole("heading", { name: /create password/i })
-			).toBeVisible();
-		}
-	);
-
-	await wt.step(
-		"Forgot password: choose a new password",
-		"Setting a new password",
-		async () => {
-			await wt.type(page.locator('input[name="password"]'), USER.newPassword);
-			await wt.type(
-				page.locator('input[name="confirmpassword"]'),
-				USER.newPassword
-			);
-			await wt.click(page.getByRole("button", { name: "reset" }));
-			await expect(page).toHaveURL(/\/login/);
-		}
-	);
+	await resetPassword(wt, USER.email, USER.newPassword);
 
 	wt.as("user");
 	await wt.step(
@@ -410,6 +367,28 @@ test("Data Arena: full walkthrough", async ({ wt }) => {
 	await wt.step(
 		"Sign out: the customer leaves again",
 		"The customer logs out",
+		async () => {
+			await signOut(wt);
+		}
+	);
+
+	// =========================================================================================================
+	// 7. The agent looks after the customer who has been buying
+	// =========================================================================================================
+	wt.as("agent");
+	await wt.step(
+		"Login: the agent comes back to the customer",
+		"The owner signs in again to see what the customer did and to look after the account",
+		async () => {
+			await wt.click(page.getByRole("link", { name: "Log in" }));
+			await expect(page).toHaveURL(/\/login/);
+			await signIn(wt, OWNER.email, agentPassword);
+		}
+	);
+	await agentManagesUsers(wt);
+	await wt.step(
+		"Sign out: the agent leaves for the last time",
+		"The agent logs out",
 		async () => {
 			await signOut(wt);
 		}

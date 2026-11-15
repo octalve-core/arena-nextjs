@@ -1,4 +1,5 @@
 import React, { useContext, useEffect, useState } from "react";
+import { IconButton } from "../icon-button";
 const user = "/Assets/avatar3.png";
 import moment from "moment";
 import { BiCog } from "react-icons/bi";
@@ -347,14 +348,16 @@ export const UserListOne = () => {
 							<div className="col fontReduce2 textTrunc my-auto d-none d-md-flex">
 								{item?.wallet?.wallet_id}
 							</div>
-							<div
-								className="col fontReduce2 textTrunc my-auto myCursor text-center"
-								onClick={() => {
-									setMainUser(item);
-									toggle();
-								}}
-							>
-								<BiCog className="iconDash" />
+							<div className="col fontReduce2 textTrunc my-auto text-center">
+								<IconButton
+									label={`Manage ${item?.lastName} ${item?.firstName}`}
+									onClick={() => {
+										setMainUser(item);
+										toggle();
+									}}
+								>
+									<BiCog className="iconDash" aria-hidden="true" />
+								</IconButton>
 							</div>
 						</div>
 					))

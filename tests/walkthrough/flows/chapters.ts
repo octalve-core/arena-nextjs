@@ -357,3 +357,112 @@ export async function userBuysElectricity(wt: Walkthrough): Promise<void> {
 		}
 	);
 }
+
+const CUSTOMER_NAME = "Bello Tunde"; // the Users list shows "<last name> <first name>"
+
+/** The agent looks after the customer from the Users page: bonus, message, privilege, suspend and activate. */
+export async function agentManagesUsers(wt: Walkthrough): Promise<void> {
+	const { page } = wt;
+	const manage = page.getByRole("button", {
+		name: `Manage ${CUSTOMER_NAME}`,
+	});
+	const top = () => page.getByRole("dialog").last();
+
+	await wt.step(
+		"Users: find the customer",
+		"The agent opens Users and sees the new customer with the balance the purchases left",
+		async () => {
+			await wt.click(
+				page.getByRole("link", { name: "Users", exact: true }).first()
+			);
+			await expect(page.getByText(CUSTOMER_NAME).first()).toBeVisible();
+			await expect(page.getByText("14,550.00").first()).toBeVisible();
+		}
+	);
+
+	await wt.step(
+		"Users: give the customer a bonus",
+		"The agent opens Manage User and sends a N500 welcome bonus",
+		async () => {
+			await wt.click(manage);
+			await wt.click(top().getByRole("button", { name: "give bonus" }));
+			const bonus = top();
+			await wt.type(bonus.getByPlaceholder("Enter title"), "Welcome bonus");
+			await wt.type(
+				bonus.getByPlaceholder("Enter description"),
+				"Thanks for joining Data Arena"
+			);
+			await wt.type(bonus.getByPlaceholder("5000"), "500");
+			await wt.click(bonus.getByRole("button", { name: "send", exact: true }));
+			await closeSuccess(wt);
+		}
+	);
+
+	await wt.step(
+		"Users: send the customer a message",
+		"From the same Manage User window the agent writes the customer a notification",
+		async () => {
+			await wt.click(top().getByRole("button", { name: "notification" }));
+			const note = top();
+			await wt.type(
+				note.locator("textarea"),
+				"Your account is ready. Fund your wallet to start buying."
+			);
+			await wt.click(note.getByRole("button", { name: "send", exact: true }));
+			await closeSuccess(wt);
+		}
+	);
+
+	for (const [from, to, label] of [
+		["user", "Reseller", "reseller"],
+		["reseller", "User", "customer"],
+	])
+		await wt.step(
+			`Users: switch the customer to ${label}`,
+			`The agent changes the customer's privilege from ${from} to ${label}`,
+			async () => {
+				await wt.click(
+					top().getByRole("button", { name: `switch privilege ${from}` })
+				);
+				const dialog = top();
+				await wt.click(dialog.getByText(to, { exact: true }));
+				await wt.click(dialog.getByRole("button", { name: "yes" }));
+				await closeSuccess(wt);
+				await wt.click(manage);
+			}
+		);
+
+	for (const [button, word] of [
+		["Disable user", "Suspend"],
+		["Activate user", "Activate"],
+	])
+		await wt.step(
+			`Users: ${button.toLowerCase()}`,
+			`The agent chooses "${button}" and confirms`,
+			async () => {
+				await wt.click(top().getByRole("button", { name: button }));
+				const dialog = top();
+				await expect(dialog).toContainText(`Do you want to ${word}`);
+				await wt.click(dialog.getByRole("button", { name: "yes" }));
+				await closeSuccess(wt);
+				await wt.click(manage);
+			}
+		);
+	for (const [button, where] of [
+		["Profile", /\/users\/profile\//],
+		["wallet history", /\/users\/wallet\//],
+		["purchase history", /\/users\/purchase\//],
+	] as [string, RegExp][])
+		await wt.step(
+			`Users: the customer's ${button.toLowerCase()}`,
+			`From Manage User the agent opens the customer's ${button.toLowerCase()} and comes back`,
+			async () => {
+				await wt.click(top().getByRole("button", { name: button }));
+				await expect(page).toHaveURL(where);
+				await expect(page.locator("main")).toContainText(/tunde|bello/i);
+				await wt.back();
+				await expect(page).toHaveURL(/\/users$/);
+				await wt.click(manage);
+			}
+		);
+}

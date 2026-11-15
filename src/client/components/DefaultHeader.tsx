@@ -1,4 +1,5 @@
 import { useContext, useEffect, useState } from "react";
+import { IconButton } from "./icon-button";
 import { BiArrowBack } from "react-icons/bi";
 import { Link, useLocation, useNavigate, useParams } from "@/client/lib/router";
 import { GlobalState } from "../store/Context";
@@ -131,7 +132,11 @@ export const ModalComponents = ({
 						success ? success : ""
 					} text-capitalize Lexend textColor2`}
 				>
-					{back && <BiArrowBack className="me-3 myCursor" onClick={back} />}
+					{back && (
+						<IconButton label="Go back" onClick={back} className="me-3">
+							<BiArrowBack aria-hidden="true" />
+						</IconButton>
+					)}
 					{title}
 				</ModalHeader>
 			)}

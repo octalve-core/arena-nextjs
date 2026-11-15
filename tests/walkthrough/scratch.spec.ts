@@ -1,6 +1,5 @@
 import { test, expect, type Walkthrough } from "./harness/fixture";
-import { readMail } from "./flows/inbox";
-import { signIn } from "./flows/auth";
+import { resetPassword, signIn } from "./flows/auth";
 
 /**
  * DEVELOPMENT LOOP ONLY (WT_SPEC=scratch). Runs ONE chapter against the servers and the data a full run left
@@ -29,16 +28,9 @@ test(`scratch: ${CHAPTER}`, async ({ wt }) => {
 			await signIn(wt, USER_EMAIL, USER_PASSWORD);
 		});
 	} else {
-		let password = "";
-		await wt.step(
-			"Scratch: read the agent's password",
-			"Development run",
-			async () => {
-				password = (
-					await readMail(wt, { to: OWNER_EMAIL, subject: "Your login details" })
-				).text.match(/(@Pass\d+)/)![1];
-			}
-		);
+		// The dev inbox is in the server's memory, so after a restart the e-mailed password is gone: ask for a new one.
+		const password = `Agent#Pass${Date.now()}`; // a new one each time: the server refuses to reuse the old one
+		await resetPassword(wt, OWNER_EMAIL, password);
 		wt.as("agent");
 		await wt.step("Scratch: agent signs in", "Development run", async () => {
 			await signIn(wt, OWNER_EMAIL, password);

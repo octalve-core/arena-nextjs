@@ -1,4 +1,5 @@
 import React, { useEffect, useState } from "react";
+import { IconButton } from "./icon-button";
 import { useContext } from "react";
 import { Container } from "reactstrap";
 import { GlobalState } from "../store/Context";
@@ -184,13 +185,15 @@ const NotificationList = ({ state, active }: any) => {
 								<div className="d-flex align-items-center">
 									{item?.user?._id === auth?.user?._id ||
 									["agent", "superadmin"]?.includes(auth?.user?.privilege) ? (
-										<BiTrashAlt
-											size={20}
+										<IconButton
+											label="Delete notification"
 											onClick={() => {
 												setDelete(item);
 											}}
 											className="text-danger text-danger2 text-capitalize"
-										/>
+										>
+											<BiTrashAlt size={20} aria-hidden="true" />
+										</IconButton>
 									) : null}
 									{active === 0 && item?.title === "notification" && (
 										<button
