@@ -1355,6 +1355,7 @@ export const MainRanger = ({ range, setRange }: any) => {
 		<div className="py-3">
 			<div className="col-3 col-md-1">
 				<select
+					aria-label="Rows per page"
 					className="form-control py-2 form-select"
 					name="range"
 					value={range}

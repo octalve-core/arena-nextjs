@@ -384,6 +384,7 @@ export const BecomeAgent = ({ isOpen, back }: any) => {
 					<div className="mb-3">
 						<label htmlFor="businessName">Business name</label>
 						<input
+							id="businessName"
 							type="text"
 							name="businessName"
 							value={state?.businessName}
@@ -394,7 +395,7 @@ export const BecomeAgent = ({ isOpen, back }: any) => {
 					</div>
 					{/* <div className="mb-3">
 						<label htmlFor="websiteURL">Website URL</label>
-						<input
+						<input id="websiteURL"
 							type="url"
 							name="websiteURL"
 							value={state?.websiteURL}
@@ -406,6 +407,7 @@ export const BecomeAgent = ({ isOpen, back }: any) => {
 					<div className="mb-3">
 						<label htmlFor="stateOfResidence">State of Residence</label>
 						<input
+							id="stateOfResidence"
 							type="text"
 							name="stateOfResidence"
 							value={state?.stateOfResidence}
@@ -2033,6 +2035,7 @@ let GenCheck = ({
 				</label>
 				{input ? (
 					<input
+						id="Price"
 						type="number"
 						name="Price"
 						className="form-control w-100 py-3 borderColor"
@@ -2086,6 +2089,7 @@ export const ProfileForm = ({ state, textChange }: any) => {
 					First Name
 				</label>
 				<input
+					id="firstName"
 					type="text"
 					className="form-control py-3 dmMonoFont"
 					name="firstName"
@@ -2099,6 +2103,7 @@ export const ProfileForm = ({ state, textChange }: any) => {
 					Last Name
 				</label>
 				<input
+					id="lastName"
 					type="text"
 					className="form-control py-3 dmMonoFont"
 					name="lastName"
@@ -2112,6 +2117,7 @@ export const ProfileForm = ({ state, textChange }: any) => {
 					Gender
 				</label>
 				<input
+					id="gender"
 					type="text"
 					className="form-control py-3 dmMonoFont"
 					name="gender"
@@ -2126,6 +2132,7 @@ export const ProfileForm = ({ state, textChange }: any) => {
 					Bio
 				</label>
 				<textarea
+					id="bio"
 					style={{
 						height: "10rem",
 						resize: "none",
@@ -2189,7 +2196,7 @@ export const BVNAddForm = () => {
 			<label className="dmMonoFont text-uppercase" htmlFor="name">
 			  Name
 			</label>
-			<input
+			<input id="name"
 			  type="name"
 			  className="form-control py-3 dmMonoFont"
 			  name="name"
@@ -2234,6 +2241,7 @@ export const BVNAddForm = () => {
 						Bvn
 					</label>
 					<input
+						id="bvn"
 						type="bvn"
 						className="form-control py-3 dmMonoFont"
 						name="bvn"
@@ -2304,6 +2312,7 @@ export const PasswordBox = () => {
 						old Password
 					</label>
 					<input
+						id="password"
 						type="password"
 						className="form-control py-3 dmMonoFont"
 						name="password"
@@ -2317,6 +2326,7 @@ export const PasswordBox = () => {
 						new Password
 					</label>
 					<input
+						id="password"
 						type="password"
 						className="form-control py-3 dmMonoFont"
 						name="password"
@@ -2402,6 +2412,7 @@ export const WalletPinBox = () => {
 							old pin <small className="text-muted">4 digits</small>
 						</label>
 						<input
+							id="password"
 							type="number"
 							className="form-control py-3 dmMonoFont"
 							name="password"
@@ -2417,6 +2428,7 @@ export const WalletPinBox = () => {
 						Pin<small className="text-muted">4 digits</small>
 					</label>
 					<input
+						id="password"
 						type="number"
 						className="form-control py-3 dmMonoFont"
 						name="password"

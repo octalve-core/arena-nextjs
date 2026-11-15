@@ -1,0 +1,278 @@
+import http from "node:http";
+import fs from "node:fs";
+import path from "node:path";
+
+/**
+ * A stand-in for the upstream VTU provider (PROVIDER_API_ENDPOINT / HONOURWORLD_API_ENDPOINT) so the product
+ * pages and purchases can be shown without a real provider account. It is part of the ENVIRONMENT, like the
+ * database: the app talks to it exactly as it would talk to the real one. Deterministic, no state beyond
+ * counters, and every call is logged as evidence. Anything it does not know answers 404 and says so.
+ *
+ *   pnpm exec tsx tests/walkthrough/mock-provider/server.ts   (PORT, PROVIDER_API_KEY, MOCK_LOG)
+ */
+const PORT = Number(process.env.PORT ?? 4010);
+const KEY = process.env.PROVIDER_API_KEY ?? "wt-provider-key";
+const LOG = process.env.MOCK_LOG;
+if (LOG) fs.mkdirSync(path.dirname(LOG), { recursive: true });
+
+const NETWORKS = ["mtn", "glo", "airtel", "9mobile"];
+const DATA = NETWORKS.flatMap((network, n) =>
+	[
+		["500MB", 130, "30 days"],
+		["1GB", 260, "30 days"],
+		["2GB", 520, "30 days"],
+		["5GB", 1300, "30 days"],
+	].map(([size, price, validity], i) => ({
+		network,
+		planId: n * 10 + i + 1,
+		plan: `${size} ${network.toUpperCase()} SME`,
+		name: `${size} ${network.toUpperCase()} SME`,
+		size,
+		data: size,
+		type: "SME",
+		validity,
+		duration: validity,
+		price,
+		status: true,
+	}))
+);
+const CABLES = [
+	["dstv", "DStv Padi", 2950],
+	["dstv", "DStv Yanga", 4200],
+	["dstv", "DStv Confam", 7400],
+	["gotv", "GOtv Smallie", 1575],
+	["gotv", "GOtv Jolli", 3300],
+	["startimes", "Startimes Nova", 1900],
+	["startimes", "Startimes Basic", 3700],
+].map(([cable, name, price], i) => ({
+	cable,
+	cableName: cable,
+	planId: i + 1,
+	plan: name,
+	name,
+	price,
+	validity: "30 days",
+	status: true,
+}));
+const DISCOS = [
+	"ikeja-electric",
+	"eko-electric",
+	"abuja-electric",
+	"ibadan-electric",
+	"kano-electric",
+].map((disco, i) => ({
+	disco,
+	name: disco,
+	planId: i + 1,
+	status: true,
+	id: i + 1,
+}));
+const EDUCATION = [
+	["waec", "WAEC Result Checker", 3500],
+	["neco", "NECO Result Token", 1200],
+	["nabteb", "NABTEB Result Checker", 900],
+].map(([type, name, price], i) => ({
+	type,
+	name,
+	price,
+	planId: i + 1,
+	status: true,
+}));
+
+let counter = 1000;
+const ref = () => `MOCK-${Date.now().toString(36).toUpperCase()}-${++counter}`;
+const ok = (data: unknown, msg = "Successful") => ({
+	status: "Okay",
+	msg,
+	message: msg,
+	data,
+});
+
+type Handler = (body: any, query: URLSearchParams) => unknown;
+const routes: Record<string, Handler> = {
+	"GET /network": () =>
+		ok(
+			NETWORKS.map((name, i) => ({
+				id: i + 1,
+				name,
+				network: name,
+				status: true,
+			}))
+		),
+	"GET /direct/network": () =>
+		ok(
+			NETWORKS.map((name, i) => ({
+				id: i + 1,
+				name,
+				network: name,
+				status: true,
+			}))
+		),
+	"GET /data": () => ok(DATA),
+	"GET /direct/data": () => ok(DATA),
+	"GET /cables/types": () =>
+		ok(
+			["dstv", "gotv", "startimes"].map((name, i) => ({
+				id: i + 1,
+				name,
+				cable: name,
+			}))
+		),
+	"GET /direct/cables-types": () =>
+		ok(
+			["dstv", "gotv", "startimes"].map((name, i) => ({
+				id: i + 1,
+				name,
+				cable: name,
+			}))
+		),
+	"GET /cables": () => ok(CABLES),
+	"GET /direct/cables-packages": () => ok(CABLES),
+	"GET /electricity": () => ok(DISCOS),
+	"GET /direct/electricity": () => ok(DISCOS),
+	"GET /education": () => ok(EDUCATION),
+	"GET /direct/education": () => ok(EDUCATION),
+	"GET /wallet/manage-wallet-balance": () =>
+		ok({ balance: 5_000_000, wallet_balance: 5_000_000 }),
+
+	// the agent-side catalogue endpoints (HONOURWORLD_API_ENDPOINT)
+	"GET /get/networks": () =>
+		ok(NETWORKS.map((name, i) => ({ id: i + 1, name, network: name }))),
+	"GET /get/data/plans": () => ok(DATA),
+	"GET /fetch/packages": () => ok(CABLES),
+	"GET /disco/types": () => ok(DISCOS),
+
+	"POST /data/buy": b =>
+		ok(
+			{
+				reference: ref(),
+				status: "success",
+				network: b?.network,
+				phone: b?.phone ?? b?.telephone,
+			},
+			"Data purchase successful"
+		),
+	"POST /airtime/buy": b =>
+		ok(
+			{
+				reference: ref(),
+				status: "success",
+				amount: b?.amount,
+				phone: b?.phone ?? b?.telephone,
+			},
+			"Airtime purchase successful"
+		),
+	"POST /airtime_pin/buy": b =>
+		ok(
+			{
+				reference: ref(),
+				status: "success",
+				pins: [{ pin: "1234-5678-9012", serial: "SN0001" }],
+				amount: b?.amount,
+			},
+			"Airtime pin purchase successful"
+		),
+	"POST /cables/validate": b =>
+		ok(
+			{
+				name: "ADA OBI",
+				customerName: "ADA OBI",
+				smartcard: b?.smartCardNumber ?? b?.iuc ?? b?.number,
+				status: "active",
+			},
+			"Smartcard validated"
+		),
+	"POST /cables/buy": () =>
+		ok(
+			{ reference: ref(), status: "success" },
+			"Cable subscription successful"
+		),
+	"POST /electricity/validate": b =>
+		ok(
+			{
+				name: "ADA OBI",
+				customerName: "ADA OBI",
+				address: "12 Marina, Lagos",
+				meter: b?.meterNumber ?? b?.meter,
+				meterNumber: b?.meterNumber ?? b?.meter,
+			},
+			"Meter validated"
+		),
+	"POST /electricity/buy": b =>
+		ok(
+			{
+				reference: ref(),
+				status: "success",
+				token: "4821-9937-2058-7716-3340",
+				units: "24.5kWh",
+				amount: b?.amount,
+			},
+			"Electricity purchase successful"
+		),
+	"POST /education/validate": () => ok({ valid: true }, "Validated"),
+	"POST /education/buy": () =>
+		ok(
+			{
+				reference: ref(),
+				status: "success",
+				pin: "WRN-48215-99372",
+				serial: "SN-77162",
+			},
+			"Education pin purchase successful"
+		),
+};
+
+const server = http.createServer((req, res) => {
+	const chunks: Buffer[] = [];
+	req.on("data", c => chunks.push(c));
+	req.on("end", () => {
+		const url = new URL(req.url ?? "/", "http://mock");
+		const route =
+			url.pathname.replace(/^\/api\/v\d+/, "").replace(/\/$/, "") || "/";
+		const key = `${req.method} ${route}`;
+		let body: any = undefined;
+		try {
+			body = chunks.length
+				? JSON.parse(Buffer.concat(chunks).toString("utf8"))
+				: undefined;
+		} catch {
+			/* not JSON */
+		}
+		const authorised = req.headers.authorization === `Bearer ${KEY}`;
+		let status = 200;
+		let payload: unknown;
+		if (url.pathname === "/health") payload = { ok: true };
+		else if (!authorised) {
+			status = 401;
+			payload = {
+				status: "Fail",
+				message: "Unauthorised: bad provider key",
+				error: [{ msg: "Unauthorised", param: "provider" }],
+			};
+		} else if (routes[key]) payload = routes[key](body, url.searchParams);
+		else {
+			status = 404;
+			payload = {
+				status: "Fail",
+				message: `mock provider: ${key} is not implemented`,
+				error: [
+					{
+						msg: `mock provider: ${key} is not implemented`,
+						param: "provider",
+					},
+				],
+			};
+		}
+		if (LOG)
+			fs.appendFileSync(
+				LOG,
+				`${new Date().toISOString()} ${key} -> ${status}${body ? " " + JSON.stringify(body).slice(0, 200) : ""}\n`
+			);
+		res.writeHead(status, { "content-type": "application/json" });
+		res.end(JSON.stringify(payload));
+	});
+});
+
+server.listen(PORT, "127.0.0.1", () =>
+	console.log(`mock provider on http://127.0.0.1:${PORT}`)
+);

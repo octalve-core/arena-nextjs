@@ -152,8 +152,9 @@ body {
 	color: var(--dark-blue) !important;
 }
 
+/* #3199b7 on white is about 3.4:1; links and text need 4.5:1 (WCAG AA). #1f7690 is 5.2:1 and the same hue. */
 .textColor {
-	color: var(--light-blue) !important;
+	color: #1f7690 !important;
 }
 
 .btn-primary1 {

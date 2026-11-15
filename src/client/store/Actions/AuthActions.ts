@@ -48,6 +48,8 @@ export const loadUser = () => async (dispatch?) => {
 
 	dispatch({ type: GET_USER_LOADING });
 	dispatch(clearErrors());
+	// A signed-out visitor has no token: asking the server who they are can only answer 401, on every page load.
+	if (!token) return dispatch({ type: GET_USER_FAIL });
 	try {
 		let res = await axios.get(`/api/v1/user/register`);
 		if (res?.data?.data) {

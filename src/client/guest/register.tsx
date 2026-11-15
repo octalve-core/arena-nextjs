@@ -107,6 +107,7 @@ const Register = () => {
 					<div className="mb-3">
 						<label htmlFor="firstName">First Name</label>
 						<input
+							id="firstName"
 							type="text"
 							required
 							name="firstName"
@@ -118,6 +119,7 @@ const Register = () => {
 					<div className="mb-3">
 						<label htmlFor="lastName">Last Name</label>
 						<input
+							id="lastName"
 							type="text"
 							required
 							name="lastName"
@@ -129,6 +131,7 @@ const Register = () => {
 					<div className="mb-3">
 						<label htmlFor="email">Email</label>
 						<input
+							id="email"
 							type="email"
 							required
 							name="email"
@@ -140,6 +143,7 @@ const Register = () => {
 					<div className="mb-3">
 						<label htmlFor="telephone">Phone number</label>
 						<input
+							id="telephone"
 							type="tel"
 							required
 							name="telephone"
@@ -151,6 +155,7 @@ const Register = () => {
 					<div className="mb-3">
 						<label htmlFor="dateOfBirth">Date Of Birth</label>
 						<input
+							id="dateOfBirth"
 							type="dob"
 							required
 							placeholder="e.g 11-Jan-1900"
@@ -163,6 +168,7 @@ const Register = () => {
 					<div className="mb-3">
 						<label htmlFor="bvn">Bvn</label>
 						<input
+							id="bvn"
 							type="tel"
 							maxLength={11}
 							required
@@ -175,6 +181,7 @@ const Register = () => {
 					<div className="mb-3 show-hide2 show-hide position-relative">
 						<label htmlFor="Password">Password</label>
 						<input
+							id="Password"
 							type={typePass ? "text" : "password"}
 							required
 							name="password"
@@ -191,6 +198,7 @@ const Register = () => {
 					<div className="mb-5 show-hide2 show-hide position-relative">
 						<label htmlFor="ConfirmPassword">Confirm Password</label>
 						<input
+							id="ConfirmPassword"
 							type={typePass2 ? "text" : "password"}
 							required
 							name="confirmPassword"
@@ -205,6 +213,7 @@ const Register = () => {
 							Referral Code <small className="text-muted">(optional)</small>
 						</label>
 						<input
+							id="referral"
 							type="tel"
 							name="referral"
 							className="form-control py-3"

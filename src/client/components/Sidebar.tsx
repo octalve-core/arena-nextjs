@@ -198,7 +198,7 @@ const Sidebar = () => {
 							)}
 						</ul>
 					</div>
-					<div className="bottom-content !text-[#FFC107]">
+					<ul className="bottom-content list-unstyled mb-0 !text-[#FFC107]">
 						<li
 							title="Settings"
 							className={`nav-link tw-rounded-lg ${
@@ -234,7 +234,7 @@ const Sidebar = () => {
 								<span className="text nav-text">Logout</span>
 							</Link>
 						</li>
-					</div>
+					</ul>
 				</div>
 			</nav>
 			<ModalComponents title={"Logout"} isOpen={isOpen} toggle={toggle}>

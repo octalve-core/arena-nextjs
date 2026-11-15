@@ -191,6 +191,7 @@ export const UserListOne = () => {
 				<div className="mb-3">
 					<label htmlFor="Decline">If decline, Give reason</label>
 					<textarea
+						id="Decline"
 						name="Decline"
 						className="form-control py-3"
 						placeholder="Give reason for the decline"

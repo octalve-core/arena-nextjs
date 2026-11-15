@@ -1,0 +1,58 @@
+[
+	{
+		"id": "WT-001",
+		"title": "Agent has no menu on any page except /dashboard (the sidebar only rendered when pathname === \"/dashboard\")",
+		"where": "agent, every page but /dashboard",
+		"status": "Fixed",
+		"resolution": "ISS-0021: dashboard layout for every signed-in page; unit test tests/unit/dashboard-layout.test.ts",
+		"match": "^$"
+	},
+	{
+		"id": "WT-002",
+		"title": "Dev inbox reopened inside the last message instead of the list, hiding the mailbox filter",
+		"where": "dev inbox widget",
+		"status": "Fixed",
+		"resolution": "Closing resets to the list (DevEmailInbox.tsx)",
+		"match": "^$"
+	},
+	{
+		"id": "WT-003",
+		"title": "First agent cannot be created on an empty database (bvn required, never supplied)",
+		"where": "POST /api/v1/user/register-agent",
+		"status": "Fixed",
+		"resolution": "ISS-0018; setup wizard (ADR 0012); tests/integration/first-run.test.ts",
+		"match": "^$"
+	},
+	{
+		"id": "WT-004",
+		"title": "Activating the first agent always failed (duplicate wallet) after mailing a dead password",
+		"where": "POST /api/v1/user/otp",
+		"status": "Fixed",
+		"resolution": "ISS-0020; tests/integration/first-run.test.ts",
+		"match": "^$"
+	},
+	{
+		"id": "WT-005",
+		"title": "Guessable placeholder password, generated password written to the server log, PINs from Math.random",
+		"where": "user.controller.ts, api-helpers.ts",
+		"status": "Fixed",
+		"resolution": "ISS-0019; tests/unit/setup.test.ts",
+		"match": "^$"
+	},
+	{
+		"id": "WT-006",
+		"title": "Mail wording: blank greeting (\"Hey!,\"), legacy \"HonourWorld\" brand, \"Here is your login details\", missing space",
+		"where": "mail templates, mailer",
+		"status": "Fixed",
+		"resolution": "Templates and brandName() fixed; tests/unit/dev-inbox.test.ts (mail wording)",
+		"match": "^$"
+	},
+	{
+		"id": "WT-007",
+		"title": "Landing page has no \"Log in\" link; its two \"Get Started\" buttons go to different pages (header: /register, hero: /login)",
+		"where": "guest /",
+		"status": "Needs Decision",
+		"resolution": "Product wording decision: suggest header \"Log in\" (/login) + \"Get started\" (/register). Not changed without owner approval.",
+		"match": "^$"
+	}
+]

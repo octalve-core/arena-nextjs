@@ -1,4 +1,5 @@
 import React, { useContext, useState, useEffect } from "react";
+import { hasDashboardLayout, pageHeading } from "./layout";
 import { useLocation } from "@/client/lib/router";
 import { ToastContainer } from "react-toastify";
 import {
@@ -42,7 +43,10 @@ const Routers = () => {
 
 	const pathSegments = location.pathname.split("/").filter(Boolean);
 	const isHomePath = pathSegments.length === 0;
-	const showDashboardLayout = auth?.user && location.pathname === "/dashboard";
+	const showDashboardLayout = hasDashboardLayout(
+		location.pathname,
+		!!auth?.user
+	);
 
 	let [notifyList, setNotifyList] = useState<any>([]),
 		[isOpen, setIsOpen] = useState<any>(false),
@@ -78,7 +82,7 @@ const Routers = () => {
 
 	return (
 		<>
-			<ToastContainer autoClose={false} />
+			<ToastContainer autoClose={7000} pauseOnHover closeOnClick />
 			{showDashboardLayout ? (
 				<>
 					<Sidebar />
@@ -91,7 +95,8 @@ const Routers = () => {
 				<Header />
 				// ""
 			)}
-			<div className={showDashboardLayout ? "home" : ""}>
+			<main id="main-content" className={showDashboardLayout ? "home" : ""}>
+				<h1 className="visually-hidden">{pageHeading(location.pathname)}</h1>
 				{showDashboardLayout ? <DefaultHeader /> : <></>}
 				{isHomePath ? (
 					auth?.user?.privilege === "agent" ? (
@@ -106,7 +111,7 @@ const Routers = () => {
 				) : pathSegments.length <= 3 ? (
 					<PageRender />
 				) : null}
-			</div>
+			</main>
 			{auth?.user ||
 			["DataArena"]?.includes(process.env.NEXT_PUBLIC_AGENT_NAME) ||
 			["Spike Mobile"]?.includes(process.env.NEXT_PUBLIC_PROVIDER_NAME) ? (

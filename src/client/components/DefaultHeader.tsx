@@ -46,14 +46,15 @@ const DefaultHeader = () => {
 							</h3>
 						)}
 
-						<h3 className="ms-2 fs-5 fw-bold text-capitalize my-0">
-							{param.pathname === "/dashboard" &&
-								salutation +
+						{param.pathname === "/dashboard" && (
+							<h3 className="ms-2 fs-5 fw-bold text-capitalize my-0">
+								{salutation +
 									", " +
 									auth?.user?.firstName +
 									" " +
 									auth?.user?.lastName}
-						</h3>
+							</h3>
+						)}
 					</div>
 				</div>
 				<header className="d-flex align-items-center my-auto justify-content-end container">

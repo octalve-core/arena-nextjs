@@ -56,6 +56,7 @@ const Login = () => {
 					<div className="mb-3">
 						<label htmlFor="email">Email</label>
 						<input
+							id="email"
 							type="email"
 							required
 							name="email"
@@ -67,6 +68,7 @@ const Login = () => {
 					<div className="mb-3 show-hide2 show-hide position-relative">
 						<label htmlFor="Password">Password</label>
 						<input
+							id="Password"
 							type={typePass ? "text" : "password"}
 							required
 							name="password"

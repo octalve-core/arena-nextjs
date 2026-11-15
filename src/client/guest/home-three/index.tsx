@@ -20,9 +20,9 @@ const HomeThree = () => {
 				<div className="container mx-auto py-10">
 					<div className="grid md:grid-cols-2 gap-8">
 						<div className="text-[#0C111F]  self-center text-[#475467]">
-							<p className="text-4xl md:text-6xl font-bold leading-snug">
+							<h1 className="text-4xl md:text-6xl font-bold leading-snug mb-4">
 								Fast & Reliable VTU Services in Nigeria
-							</p>
+							</h1>
 							<p className="mt-8">
 								Buy airtime, data, pay bills, and subscribe to TV instantly at
 								the best rates.
@@ -45,202 +45,203 @@ const HomeThree = () => {
 					</div>
 				</div>
 			</header>
-			<section id="services" className="py-10 bg-[#ECEBF9]">
-				<div className="container mx-auto">
-					<p
-						data-aos="fade-up"
-						data-aos-duration="3000"
-						className="text-2xl font-light text-[#0C111F] mb-1"
-					>
-						Services
-					</p>
-					<p
-						data-aos="fade-up"
-						data-aos-duration="3000"
-						className="text-4xl font-bold text-[#0C111F]"
-					>
-						Our featured Services
-					</p>
-					{/* <div className="grid md:grid-cols-3 mt-12 gap-8">
+			<main>
+				<section id="services" className="py-10 bg-[#ECEBF9]">
+					<div className="container mx-auto">
+						<p
+							data-aos="fade-up"
+							data-aos-duration="3000"
+							className="text-2xl font-light text-[#0C111F] mb-1"
+						>
+							Services
+						</p>
+						<p
+							data-aos="fade-up"
+							data-aos-duration="3000"
+							className="text-4xl font-bold text-[#0C111F]"
+						>
+							Our featured Services
+						</p>
+						{/* <div className="grid md:grid-cols-3 mt-12 gap-8">
 						<HomeThreeServiceCard icon="home-three-serv1.png" />
 						<HomeThreeServiceCard icon="home-three-serv2.png" />
 						<HomeThreeServiceCard icon="home-three-serv1.png" />
 					</div> */}
-					<div className="grid md:grid-cols-3 gap-x-8 gap-y-10 mt-10">
-						<Card
-							img="ico-2.png"
-							title="Airtime Top-Up"
-							text={`Instant recharge for all networks in Nigeria.`}
-						/>
-						<Card
-							img="ico-1.png"
-							title="Data Subscription"
-							text="Cheap data bundles for MTN, Airtel, Glo, and 9mobile."
-						/>
+						<div className="grid md:grid-cols-3 gap-x-8 gap-y-10 mt-10">
+							<Card
+								img="ico-2.png"
+								title="Airtime Top-Up"
+								text={`Instant recharge for all networks in Nigeria.`}
+							/>
+							<Card
+								img="ico-1.png"
+								title="Data Subscription"
+								text="Cheap data bundles for MTN, Airtel, Glo, and 9mobile."
+							/>
 
-						<Card
-							img="ico-3.png"
-							title="Electricity Bills"
-							text="Pay your electricity bills and receive tokens instantly."
-						/>
-						{/* <Card
+							<Card
+								img="ico-3.png"
+								title="Electricity Bills"
+								text="Pay your electricity bills and receive tokens instantly."
+							/>
+							{/* <Card
 							img="ico-4.png"
 							title="Education"
 							text="Generate WAEC and NECO Result Checker PINs and Tokens at unbeatable prices"
 						/> */}
-						<Card
-							img="ico-5.png"
-							title="Tv Subscription"
-							text="Renew your DStv, GOtv, and Startimes without stress."
-						/>
-						<Card
-							img="ico-6.png"
-							title="Bulk SMS (Optional)"
-							text="Reach your customers with affordable SMS campaigns."
-						/>
-						{/* <Card
+							<Card
+								img="ico-5.png"
+								title="Tv Subscription"
+								text="Renew your DStv, GOtv, and Startimes without stress."
+							/>
+							<Card
+								img="ico-6.png"
+								title="Bulk SMS (Optional)"
+								text="Reach your customers with affordable SMS campaigns."
+							/>
+							{/* <Card
 							img="ico-6.png"
 							title="Airtime 2 Cash"
 							text="Convert excess MTN, GLO, AIRTEL and 9MOBILE Airtime to Cash at Superb rates."
 						/> */}
-					</div>
-				</div>
-			</section>
-			<section id="about-us">
-				<div className="container mx-auto py-10">
-					<div className="grid md:grid-cols-2 gap-8">
-						<div className="self-center">
-							<p
-								data-aos="fade-up"
-								data-aos-duration="3000"
-								className="text-2xl font-light text-[#0C111F] mb-1"
-							>
-								Benefits
-							</p>
-							<p
-								data-aos="fade-up"
-								data-aos-duration="3000"
-								className="text-4xl font-bold text-[#0C111F]"
-							>
-								Our Featured <br /> Services
-							</p>
-							<p data-aos="fade-up" data-aos-duration="3000" className="mt-8">
-								DataArena is a trusted VTU platform in Nigeria providing fast,
-								secure, and affordable digital services.
-							</p>
-							<p data-aos="fade-up" data-aos-duration="3000" className="mt-8">
-								We help individuals and businesses easily purchase airtime, data
-								bundles, electricity tokens, and TV subscriptions — all in one
-								place.
-							</p>
-						</div>
-						<div data-aos="zoom-in-up">
-							<img
-								src={"/Assets/hime-three-benefit.png"}
-								alt=""
-								className="h-[300px] md:h-[500px] mx-auto"
-							/>
 						</div>
 					</div>
-				</div>
-			</section>
-			<section className="bg-[#ECEBF9] text-[#006400]  py-10">
-				<div className="container">
-					<div className="grid md:grid-cols-2 gap-8">
-						<div
-							data-aos="fade-right"
-							data-aos-duration="2000"
-							className="text-light self-center"
-						>
-							<p
-								data-aos="fade-up"
-								data-aos-duration="3000"
-								className="text-2xl font-bold mb-8 text-[#006400]"
-							>
-								How It Works
-							</p>
-							<div
-								data-aos="fade-up"
-								data-aos-duration="3000"
-								className="flex gap-4 items-center"
-							>
-								<div className="font-black text-2xl text-[#FFC107] bg-white h-16 w-16 rounded-full flex items-center justify-center">
-									1
-								</div>
-								<div>
-									<p className="font-bold text-lg mb-1 text-[#006400]">
-										Create an account
-									</p>
-								</div>
+				</section>
+				<section id="about-us">
+					<div className="container mx-auto py-10">
+						<div className="grid md:grid-cols-2 gap-8">
+							<div className="self-center">
+								<p
+									data-aos="fade-up"
+									data-aos-duration="3000"
+									className="text-2xl font-light text-[#0C111F] mb-1"
+								>
+									Benefits
+								</p>
+								<p
+									data-aos="fade-up"
+									data-aos-duration="3000"
+									className="text-4xl font-bold text-[#0C111F]"
+								>
+									Our Featured <br /> Services
+								</p>
+								<p data-aos="fade-up" data-aos-duration="3000" className="mt-8">
+									DataArena is a trusted VTU platform in Nigeria providing fast,
+									secure, and affordable digital services.
+								</p>
+								<p data-aos="fade-up" data-aos-duration="3000" className="mt-8">
+									We help individuals and businesses easily purchase airtime,
+									data bundles, electricity tokens, and TV subscriptions — all
+									in one place.
+								</p>
 							</div>
-							<div
-								data-aos="fade-up"
-								data-aos-duration="3000"
-								className="flex gap-4 items-center mt-8"
-							>
-								<div className="font-black text-2xl text-[#FFC107] bg-white h-16 w-16 rounded-full flex items-center justify-center">
-									2
-								</div>
-								<div>
-									<p className="font-bold text-lg mb-1 text-[#006400]">
-										Fund your wallet
-									</p>
-								</div>
+							<div data-aos="zoom-in-up">
+								<img
+									src={"/Assets/hime-three-benefit.png"}
+									alt=""
+									className="h-[300px] md:h-[500px] mx-auto"
+								/>
 							</div>
-							<div
-								data-aos="fade-up"
-								data-aos-duration="3000"
-								className="flex gap-4 items-center mt-8"
-							>
-								<div className="font-black text-2xl text-[#FFC107] bg-white h-16 w-16 rounded-full flex items-center justify-center">
-									3
-								</div>
-								<div>
-									<p className="font-bold text-lg mb-1 text-[#006400]">
-										Select a service
-									</p>
-								</div>
-							</div>
-							<div
-								data-aos="fade-up"
-								data-aos-duration="3000"
-								className="flex gap-4 items-center mt-8"
-							>
-								<div className="font-black text-2xl text-[#FFC107] bg-white h-16 w-16 rounded-full flex items-center justify-center">
-									4
-								</div>
-								<div>
-									<p className="font-bold text-lg mb-1 text-[#006400]">
-										Complete payment
-									</p>
-								</div>
-							</div>
-							<div
-								data-aos="fade-up"
-								data-aos-duration="3000"
-								className="flex gap-4 items-center mt-8"
-							>
-								<div className="font-black text-2xl text-[#FFC107] bg-white h-16 w-16 rounded-full flex items-center justify-center">
-									5
-								</div>
-								<div>
-									<p className="font-bold text-lg mb-1 text-[#006400]">
-										Get instant delivery
-									</p>
-								</div>
-							</div>
-						</div>
-						<div data-aos="zoom-in-up">
-							<img
-								src={"/Assets/get-started.png"}
-								alt=""
-								className="md:h-[300px]"
-							/>
 						</div>
 					</div>
-				</div>
-			</section>
-			{/* <section className="py-10 bg-[#ECEBF9] text-center">
+				</section>
+				<section className="bg-[#ECEBF9] text-[#006400]  py-10">
+					<div className="container">
+						<div className="grid md:grid-cols-2 gap-8">
+							<div
+								data-aos="fade-right"
+								data-aos-duration="2000"
+								className="text-light self-center"
+							>
+								<p
+									data-aos="fade-up"
+									data-aos-duration="3000"
+									className="text-2xl font-bold mb-8 text-[#006400]"
+								>
+									How It Works
+								</p>
+								<div
+									data-aos="fade-up"
+									data-aos-duration="3000"
+									className="flex gap-4 items-center"
+								>
+									<div className="font-black text-2xl text-[#FFC107] bg-white h-16 w-16 rounded-full flex items-center justify-center">
+										1
+									</div>
+									<div>
+										<p className="font-bold text-lg mb-1 text-[#006400]">
+											Create an account
+										</p>
+									</div>
+								</div>
+								<div
+									data-aos="fade-up"
+									data-aos-duration="3000"
+									className="flex gap-4 items-center mt-8"
+								>
+									<div className="font-black text-2xl text-[#FFC107] bg-white h-16 w-16 rounded-full flex items-center justify-center">
+										2
+									</div>
+									<div>
+										<p className="font-bold text-lg mb-1 text-[#006400]">
+											Fund your wallet
+										</p>
+									</div>
+								</div>
+								<div
+									data-aos="fade-up"
+									data-aos-duration="3000"
+									className="flex gap-4 items-center mt-8"
+								>
+									<div className="font-black text-2xl text-[#FFC107] bg-white h-16 w-16 rounded-full flex items-center justify-center">
+										3
+									</div>
+									<div>
+										<p className="font-bold text-lg mb-1 text-[#006400]">
+											Select a service
+										</p>
+									</div>
+								</div>
+								<div
+									data-aos="fade-up"
+									data-aos-duration="3000"
+									className="flex gap-4 items-center mt-8"
+								>
+									<div className="font-black text-2xl text-[#FFC107] bg-white h-16 w-16 rounded-full flex items-center justify-center">
+										4
+									</div>
+									<div>
+										<p className="font-bold text-lg mb-1 text-[#006400]">
+											Complete payment
+										</p>
+									</div>
+								</div>
+								<div
+									data-aos="fade-up"
+									data-aos-duration="3000"
+									className="flex gap-4 items-center mt-8"
+								>
+									<div className="font-black text-2xl text-[#FFC107] bg-white h-16 w-16 rounded-full flex items-center justify-center">
+										5
+									</div>
+									<div>
+										<p className="font-bold text-lg mb-1 text-[#006400]">
+											Get instant delivery
+										</p>
+									</div>
+								</div>
+							</div>
+							<div data-aos="zoom-in-up">
+								<img
+									src={"/Assets/get-started.png"}
+									alt=""
+									className="md:h-[300px]"
+								/>
+							</div>
+						</div>
+					</div>
+				</section>
+				{/* <section className="py-10 bg-[#ECEBF9] text-center">
 				<div className="container">
 					<p
 						data-aos="fade-up"
@@ -265,85 +266,87 @@ const HomeThree = () => {
 					</div>
 				</div>
 			</section> */}
-			<section id="faq" className="py-10 bg-white">
-				<div className="container mx-auto px-4">
-					<p
-						data-aos="fade-up"
-						data-aos-duration="3000"
-						className="text-2xl font-light text-[#0C111F] mb-1"
-					>
-						FAQ
-					</p>
-					<p
-						data-aos="fade-up"
-						data-aos-duration="3000"
-						className="text-4xl font-bold text-[#0C111F] mb-8"
-					>
-						Frequently Asked Questions
-					</p>
-					<div className="max-w-3xl mx-auto space-y-4">
-						<details
-							className="rounded-lg border border-[#E5E7EB] bg-[#F8FAFC] p-4 shadow-sm"
-							open
+				<section id="faq" className="py-10 bg-white">
+					<div className="container mx-auto px-4">
+						<p
+							data-aos="fade-up"
+							data-aos-duration="3000"
+							className="text-2xl font-light text-[#0C111F] mb-1"
 						>
-							<summary className="cursor-pointer list-none font-semibold text-[#0C111F] flex items-center justify-between">
-								<span>Is DataArena reliable?</span>
-								<span className="text-xl text-[#006400]">+</span>
-							</summary>
-							<p className="mt-3 text-[#475467]">
-								Yes, we provide fast and secure transactions 24/7.
-							</p>
-						</details>
-						<details className="rounded-lg border border-[#E5E7EB] bg-[#F8FAFC] p-4 shadow-sm">
-							<summary className="cursor-pointer list-none font-semibold text-[#0C111F] flex items-center justify-between">
-								<span>How fast is delivery?</span>
-								<span className="text-xl text-[#006400]">+</span>
-							</summary>
-							<p className="mt-3 text-[#475467]">
-								All services are delivered instantly after payment.
-							</p>
-						</details>
-						<details className="rounded-lg border border-[#E5E7EB] bg-[#F8FAFC] p-4 shadow-sm">
-							<summary className="cursor-pointer list-none font-semibold text-[#0C111F] flex items-center justify-between">
-								<span>What payment methods are available?</span>
-								<span className="text-xl text-[#006400]">+</span>
-							</summary>
-							<p className="mt-3 text-[#475467]">
-								Bank transfer and online payment options are supported.
-							</p>
-						</details>
+							FAQ
+						</p>
+						<p
+							data-aos="fade-up"
+							data-aos-duration="3000"
+							className="text-4xl font-bold text-[#0C111F] mb-8"
+						>
+							Frequently Asked Questions
+						</p>
+						<div className="max-w-3xl mx-auto space-y-4">
+							<details
+								className="rounded-lg border border-[#E5E7EB] bg-[#F8FAFC] p-4 shadow-sm"
+								open
+							>
+								<summary className="cursor-pointer list-none font-semibold text-[#0C111F] flex items-center justify-between">
+									<span>Is DataArena reliable?</span>
+									<span className="text-xl text-[#006400]">+</span>
+								</summary>
+								<p className="mt-3 text-[#475467]">
+									Yes, we provide fast and secure transactions 24/7.
+								</p>
+							</details>
+							<details className="rounded-lg border border-[#E5E7EB] bg-[#F8FAFC] p-4 shadow-sm">
+								<summary className="cursor-pointer list-none font-semibold text-[#0C111F] flex items-center justify-between">
+									<span>How fast is delivery?</span>
+									<span className="text-xl text-[#006400]">+</span>
+								</summary>
+								<p className="mt-3 text-[#475467]">
+									All services are delivered instantly after payment.
+								</p>
+							</details>
+							<details className="rounded-lg border border-[#E5E7EB] bg-[#F8FAFC] p-4 shadow-sm">
+								<summary className="cursor-pointer list-none font-semibold text-[#0C111F] flex items-center justify-between">
+									<span>What payment methods are available?</span>
+									<span className="text-xl text-[#006400]">+</span>
+								</summary>
+								<p className="mt-3 text-[#475467]">
+									Bank transfer and online payment options are supported.
+								</p>
+							</details>
+						</div>
 					</div>
-				</div>
-			</section>
-			<section className="py-10">
-				<div
-					data-aos="fade-up"
-					data-aos-duration="3000"
-					className="container flex items-center gap-8"
-				>
-					<div className="w-1/5">
-						<img src={"/Assets/home-three-customer.png"} alt="" />
-					</div>
-					<div>
+				</section>
+				<section className="py-10">
+					<div
+						data-aos="fade-up"
+						data-aos-duration="3000"
+						className="container flex items-center gap-8"
+					>
+						<div className="w-1/5">
+							<img src={"/Assets/home-three-customer.png"} alt="" />
+						</div>
 						<div>
-							<p className="text-4xl font-bold text-[#0C111F] m-0">
-								Testimonials
-							</p>
-						</div>
-						<div className="max-w-lg border-l-4 p-4 relative border-[#040D24] bg-light shadow mt-8">
-							<p className="font-bold text-md capitalize m-0">Joy Doe</p>
-							<p className="text-xs text-[#102F81]"></p>
-							<p className="text-md text-[#102F81]">
-								I enjoy excellent customer service and affordable telecom
-								services with swift delivery daily while using this platform. If
-								you ever think of making more profits in your data reselling
-								business, think of {process.env.NEXT_PUBLIC_AGENT_NAME}
-							</p>
-							<div className="absolute h-32 w-32 -bottom-6 -right-6 bg-[#102F81] -z-[1]"></div>
+							<div>
+								<p className="text-4xl font-bold text-[#0C111F] m-0">
+									Testimonials
+								</p>
+							</div>
+							<div className="max-w-lg border-l-4 p-4 relative border-[#040D24] bg-light shadow mt-8">
+								<p className="font-bold text-md capitalize m-0">Joy Doe</p>
+								<p className="text-xs text-[#102F81]"></p>
+								<p className="text-md text-[#102F81]">
+									I enjoy excellent customer service and affordable telecom
+									services with swift delivery daily while using this platform.
+									If you ever think of making more profits in your data
+									reselling business, think of{" "}
+									{process.env.NEXT_PUBLIC_AGENT_NAME}
+								</p>
+								<div className="absolute h-32 w-32 -bottom-6 -right-6 bg-[#102F81] -z-[1]"></div>
+							</div>
 						</div>
 					</div>
-				</div>
-			</section>
+				</section>
+			</main>
 			<footer className="bg-[#F8FAFC] px-6 py-14 text-slate-900">
 				<div className="container mx-auto">
 					<div className="flex flex-col gap-8 md:flex-row md:items-start md:justify-between">

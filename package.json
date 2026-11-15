@@ -29,7 +29,10 @@
 		"seed": "tsx scripts/seed-dev.ts",
 		"e2e:full": "pnpm db:up && MONGO_URL=mongodb://127.0.0.1:27018/data-arena-e2e pnpm seed && PW_PROD=1 E2E_MONGO_URL=mongodb://127.0.0.1:27018/data-arena-e2e playwright test",
 		"e2e:prod": "PW_PROD=1 playwright test",
-		"test:integration": "vitest run --config vitest.integration.config.ts"
+		"test:integration": "vitest run --config vitest.integration.config.ts",
+		"walkthrough": "node scripts/walkthrough.mjs",
+		"walkthrough:fast": "node scripts/walkthrough.mjs --fast --keep-up",
+		"walkthrough:matrix": "node scripts/gen-coverage-matrix.mjs"
 	},
 	"dependencies": {
 		"@redux-devtools/extension": "^3.3.0",
@@ -77,6 +80,7 @@
 		"typewriter-effect": "^2.21.0"
 	},
 	"devDependencies": {
+		"@axe-core/playwright": "^4.14.0",
 		"@playwright/test": "^1.65.1",
 		"@types/aos": "^3.0.7",
 		"@types/bcryptjs": "^2.4.6",
