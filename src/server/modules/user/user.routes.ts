@@ -1,4 +1,5 @@
 import { Router } from "../../http/router";
+import { PASSWORD_RULE, passwordProblem } from "../../../shared/password";
 import { check, param, query } from "express-validator";
 import {
 	addBankManual,
@@ -45,11 +46,9 @@ router
 			// check("telephone", "Telephone is required").isMobilePhone("any"),
 			check("lastName", "Lastname required").notEmpty(),
 			check("firstName", "Firstname required").notEmpty(),
-			check(
-				"password",
-				"Password length required of minimum length of 6"
-			).isLength({
-				min: 6,
+			check("password").custom(value => {
+				if (passwordProblem(value)) throw new Error(PASSWORD_RULE);
+				return true;
 			}),
 		],
 		RegisterUser
@@ -87,11 +86,9 @@ router
 	.post(
 		[
 			check("otp", "Otp token required").notEmpty(),
-			check(
-				"password",
-				"Password length required of minimum length of 6"
-			).isLength({
-				min: 6,
+			check("password").custom(value => {
+				if (passwordProblem(value)) throw new Error(PASSWORD_RULE);
+				return true;
 			}),
 		],
 		validateResetOtp

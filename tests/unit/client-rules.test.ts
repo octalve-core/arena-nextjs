@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { priorityNotices } from "@/client/lib/notices";
 import { transferProblem } from "@/client/lib/transfer";
-import { PASSWORD_RULE, passwordProblem } from "@/client/lib/password";
+import { PASSWORD_RULE, passwordProblem } from "@/shared/password";
 
 describe("priorityNotices: what the 'Be informed' pop-up shows", () => {
 	const incoming = [

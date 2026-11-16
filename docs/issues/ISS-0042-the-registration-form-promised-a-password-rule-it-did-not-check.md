@@ -1,8 +1,8 @@
-# ISS-0042 — The registration form promised a password rule it did not check
+# ISS-0042 — The registration form promised a password rule it did not check, and the API held a weaker one
 
-Severity: Low · Status: Fixed
-Affects: the Register page (`/register`)
-Where: `src/client/guest/register.tsx`, `src/client/lib/password.ts`
+Severity: Medium · Status: Fixed
+Affects: the Register page (`/register`) and the API's register, reset-password and update-password
+Where: `src/shared/password.ts`, `src/client/guest/register.tsx`, `src/server/modules/user/user.controller.ts`, `src/server/modules/user/user.routes.ts`
 
 ## What was wrong
 
@@ -12,12 +12,17 @@ A password that failed the check was told it must contain "1 uppercase, 1 lowerc
 
 Change the text to match the check ("it changes who can register" was the reason to ask: no one who could register before is refused now).
 
+## The API held a weaker rule, and repeated the password back
+
+The API checked a number and a special character but accepted a password of **6** characters, so anyone calling it directly (or an old client) got in with a weaker password than the form allowed. Its error messages also began with the password the person had typed (`"<password>, Password length required..."`), putting a secret into the response and into any log of it.
+
 ## Fix
 
-- `passwordProblem()` and `PASSWORD_RULE` in `src/client/lib/password.ts` are the one place that holds the rule and the sentence; the form uses them.
+- One rule and one sentence in `src/shared/password.ts` (`passwordProblem`, `PASSWORD_RULE`): at least 8 characters, a number and a special character. The form, `register`, `reset-password` (the new password) and `update-password` all use it; each refusal is one error carrying the rule and never the password.
+- Login is not changed: existing accounts keep their old passwords and must still be able to sign in.
 - The date input is `type="text"` (the format is already checked by the form: `DD-MMM-YYYY`).
-- Test: `tests/unit/client-rules.test.ts` (accepts any letter case with a number and a special character; refuses short, no number, no special character, empty; the sentence promises no letter case). Mutation check: dropping the special-character check fails it.
+- Tests: `tests/unit/client-rules.test.ts` (the rule), `tests/unit/register-user.test.ts` (the API refuses too short, six characters, no number, no special character, never echoes the password; accepts any letter case). Mutation check: lowering the minimum to 6 fails both.
 
 ## Left
 
-The server does not check password strength at all: registering through the API directly accepts any password. If a rule is wanted, it belongs on the server (`express-validator` on the register route) with this same sentence.
+Nothing known. People whose password is shorter than 8 are not forced to change it; the rule applies the next time they set one.

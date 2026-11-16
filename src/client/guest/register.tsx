@@ -4,7 +4,7 @@ import { useNavigate, Link, useSearchParams } from "@/client/lib/router";
 import { Container } from "reactstrap";
 import { Buttons, EyeToggle } from "../utils";
 import { toast } from "react-toastify";
-import { passwordProblem } from "../lib/password";
+import { passwordProblem } from "../../shared/password";
 
 const Register = () => {
 	const { registerUser, auth } = useContext(GlobalState);

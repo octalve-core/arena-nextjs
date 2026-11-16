@@ -116,7 +116,7 @@
 		"title": "Registration says the password needs an uppercase and a lowercase letter but only checks for a digit, a special character and 8 characters; the date of birth input has the invalid type \"dob\"",
 		"where": "guest /register",
 		"status": "Fixed",
-		"resolution": "ISS-0042: the text now says what the check enforces (8 characters, a number, a special character) from one place, src/client/lib/password.ts; the date input is type=text. Test: tests/unit/client-rules.test.ts",
+		"resolution": "ISS-0042: the text now says what the check enforces (8 characters, a number, a special character) and the API enforces the same rule (it accepted 6 characters and echoed the password in its errors), from one place, src/shared/password.ts; the date input is type=text. Tests: tests/unit/client-rules.test.ts, tests/unit/register-user.test.ts",
 		"match": "^$"
 	},
 	{
