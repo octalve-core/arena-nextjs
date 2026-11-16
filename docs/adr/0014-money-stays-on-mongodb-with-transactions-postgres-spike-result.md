@@ -33,7 +33,9 @@ Keep MongoDB. Close the one gap the spike found, all-or-nothing across documents
 - manual top-up and deduction, transfers, the agent's decision on a held funding or transfer, and the bonus sweep;
 - the upgrade fee, the airtime-to-cash payout and the referral bonus.
 
-Not yet moved: the funding handlers in `wallet.controller.ts` (Paystack, Monnify, Flutterwave callbacks and card funding) still write through models directly with hand-written undo; they need extracting into a service first (ADR 0006). The agent's bonus to many people stays hand-undone: it can touch every wallet on the site.
+- the four provider webhooks (`funding.service.ts`, [ISS-0041](../issues/ISS-0041-a-payment-the-provider-reported-twice-could-be-credited-twice.md)), with a unique key per provider reference.
+
+- the app's own card-payment verification (`fundWallet`, `updateWalletFunding`, `fundWalletFlutterwave`), with the same key as the webhooks.\n\nNot moved: the agent's bonus to many people (below), and nothing else writes a balance outside a unit of work. (`fundWalletMonnify` credits nothing; `withdrawToExternalAccount` pays out of the agent's own Paystack balance.) The agent's bonus to many people stays hand-undone: it can touch every wallet on the site.
 
 ## Enforced by
 

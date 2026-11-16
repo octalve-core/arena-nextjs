@@ -14,6 +14,8 @@ export const pendingHistoryRepository = {
 		PendingHistoryModel.findById(id, null, inSession()),
 	remove: (id: unknown) =>
 		PendingHistoryModel.findByIdAndDelete(id, inSession()),
+	findByFundingKey: (fundingKey: string) =>
+		PendingHistoryModel.findOne({ fundingKey }, null, inSession()),
 
 	/**
 	 * Records the agent's decision ONLY if nobody has decided yet, in one update. Returns the record as it was
@@ -24,6 +26,17 @@ export const pendingHistoryRepository = {
 		PendingHistoryModel.findOneAndUpdate(
 			{ _id: id, action: { $nin: DECIDED } },
 			{ action },
+			inSession({ new: false })
+		),
+	/**
+	 * Settles a funding that was recorded as pending ONLY while it is not yet recorded as a success, in one update,
+	 * and returns it as it was (null when somebody settled it first). Only the caller that gets a document back moves
+	 * the money: the provider delivers the same event twice, sometimes at the same moment.
+	 */
+	settleUnlessSuccess: (id: unknown, data: object) =>
+		PendingHistoryModel.findOneAndUpdate(
+			{ _id: id, statusText: { $not: /^success$/i } },
+			data,
 			inSession({ new: false })
 		),
 	setAction: (id: unknown, action: string) =>
