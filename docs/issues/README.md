@@ -47,5 +47,6 @@ Severity is a first estimate from reading the code. Items found by static analys
 | [ISS-0039](ISS-0039-unreachable-pages-stubs-and-an-education-product-with-no-way-in.md)         | Medium   | Education had no way in, four pages were stubs, saving your own BVN again was refused                             | Fixed                                    |
 | [ISS-0040](ISS-0040-money-changes-were-undone-by-hand-and-could-be-left-half-done.md)           | High     | A change to money was several writes with hand-written undo and could be left half done                           |
 | [ISS-0041](ISS-0041-a-payment-the-provider-reported-twice-could-be-credited-twice.md)           | High     | A payment the provider (or the app) reported twice could be credited twice                                        |
+| [ISS-0042](ISS-0042-the-registration-form-promised-a-password-rule-it-did-not-check.md)         | Low      | The registration form promised a password rule it did not check                                                   |
 
 New issue: copy [`template.md`](template.md).
