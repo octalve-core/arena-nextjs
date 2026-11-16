@@ -21,7 +21,7 @@ The final walkthrough is green with every required row ticked (181 of 181). Thes
 2. ~~**Rate limit (WT-017)**~~ **Done** ([ISS-0038](issues/ISS-0038-the-rate-limit-counted-by-address-so-people-sharing-one-were-locked-out.md)).
 3. ~~**Agent is an administrator everywhere (WT-032)**~~ **Done** ([ISS-0037](issues/ISS-0037-the-first-agent-is-not-an-administrator-so-agent-checks-disagree.md)).
 4. **Entry points for every unreachable page (WT-028):** restore them, demonstrate them in the walkthrough, empty `not-demonstrable.json`.
-5. **Postgres spike (decided: start now):** prototype the wallet and transaction repositories on Postgres (transactions and row locks in place of the conditional-update claim) and measure the effort. It touches the same code as items 1 and 2, so do them in small, separate branches.
+5. ~~**Postgres spike**~~ **Done** on branch `spike/postgres-wallet` ([report](spikes/postgres-wallet.md), [ADR 0014](adr/0014-money-stays-on-mongodb-with-transactions-postgres-spike-result.md), Proposed): the money flows already hold their invariants on Mongo; recommendation is Mongo as a replica set with transactions around the purchase paths, not a move. Awaiting the owner's decision.
 
 ## Test coverage (biggest gap)
 

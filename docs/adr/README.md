@@ -11,18 +11,19 @@ One short file per decision that someone might later **reverse by mistake**, or 
 
 ## Index
 
-| #                                                                                         | Decision                                                                  | Status   |
-| ----------------------------------------------------------------------------------------- | ------------------------------------------------------------------------- | -------- |
-| [0001](0001-one-nextjs-app-serves-the-frontend-and-the-api.md)                            | One Next.js app serves the frontend and the API                           | Accepted |
-| [0002](0002-express-compatible-adapter-keeps-the-controllers-unchanged.md)                | An Express-compatible adapter keeps the controllers unchanged             | Accepted |
-| [0003](0003-mongoose-6-and-express-validator-6-are-kept-for-now.md)                       | Mongoose 6 and express-validator 6 are kept for now                       | Accepted |
-| [0004](0004-the-app-shell-is-client-rendered-and-lives-in-the-root-layout.md)             | The app shell is client-rendered and lives in the root layout             | Accepted |
-| [0005](0005-shared-code-lives-in-src-shared-and-imports-nothing-from-client-or-server.md) | Shared code lives in src/shared and imports nothing from client or server | Accepted |
-| [0006](0006-source-layout-feature-modules-on-the-server-role-folders-on-the-client.md)    | Source layout: feature modules on the server, role folders on the client  | Accepted |
-| [0007](0007-legacy-bugs-are-preserved-and-marked-not-silently-fixed.md)                   | Legacy bugs are preserved and marked, not silently fixed                  | Accepted |
-| [0008](0008-environment-variables-next-public-with-react-app-fallback.md)                 | Environment variables: NEXT_PUBLIC_* with a REACT_APP_* fallback          | Accepted |
-| [0009](0009-pnpm-prettier-and-the-fast-feedback-loop.md)                                  | pnpm, Prettier and a fast feedback loop                                   | Accepted |
-| [0010](0010-react-19-is-the-runtime.md)                                                   | React 19 is the runtime                                                   | Accepted |
-| [0011](0011-dev-tools-are-gated-fail-closed-and-mail-goes-to-an-in-app-inbox.md)          | Dev tools are gated fail-closed, and dev mail goes to an in-app inbox     | Proposed |
-| [0012](0012-first-run-setup-wizard-creates-the-first-agent.md)                            | A first-run setup wizard creates the site's first agent                   | Proposed |
-| [0013](0013-branches-dev-main-prod-promote-one-way.md)                                    | Branches: dev, main and prod, promoted one way                            | Accepted |
+| #                                                                                         | Decision                                                                           | Status   |
+| ----------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------- | -------- |
+| [0001](0001-one-nextjs-app-serves-the-frontend-and-the-api.md)                            | One Next.js app serves the frontend and the API                                    | Accepted |
+| [0002](0002-express-compatible-adapter-keeps-the-controllers-unchanged.md)                | An Express-compatible adapter keeps the controllers unchanged                      | Accepted |
+| [0003](0003-mongoose-6-and-express-validator-6-are-kept-for-now.md)                       | Mongoose 6 and express-validator 6 are kept for now                                | Accepted |
+| [0004](0004-the-app-shell-is-client-rendered-and-lives-in-the-root-layout.md)             | The app shell is client-rendered and lives in the root layout                      | Accepted |
+| [0005](0005-shared-code-lives-in-src-shared-and-imports-nothing-from-client-or-server.md) | Shared code lives in src/shared and imports nothing from client or server          | Accepted |
+| [0006](0006-source-layout-feature-modules-on-the-server-role-folders-on-the-client.md)    | Source layout: feature modules on the server, role folders on the client           | Accepted |
+| [0007](0007-legacy-bugs-are-preserved-and-marked-not-silently-fixed.md)                   | Legacy bugs are preserved and marked, not silently fixed                           | Accepted |
+| [0008](0008-environment-variables-next-public-with-react-app-fallback.md)                 | Environment variables: NEXT_PUBLIC_* with a REACT_APP_* fallback                   | Accepted |
+| [0009](0009-pnpm-prettier-and-the-fast-feedback-loop.md)                                  | pnpm, Prettier and a fast feedback loop                                            | Accepted |
+| [0010](0010-react-19-is-the-runtime.md)                                                   | React 19 is the runtime                                                            | Accepted |
+| [0011](0011-dev-tools-are-gated-fail-closed-and-mail-goes-to-an-in-app-inbox.md)          | Dev tools are gated fail-closed, and dev mail goes to an in-app inbox              | Proposed |
+| [0012](0012-first-run-setup-wizard-creates-the-first-agent.md)                            | A first-run setup wizard creates the site's first agent                            | Proposed |
+| [0013](0013-branches-dev-main-prod-promote-one-way.md)                                    | Branches: dev, main and prod, promoted one way                                     | Accepted |
+| [0014](0014-money-stays-on-mongodb-with-transactions-postgres-spike-result.md)            | The money flows stay on MongoDB and gain transactions; Postgres is not adopted now | Proposed |
