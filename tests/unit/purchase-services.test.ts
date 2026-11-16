@@ -1,6 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { ApiResponse } from "@/server/http/response";
 import type { ApiRequest } from "@/server/http/types";
+import { emulateUnitOfWork } from "./helpers/unit-of-work";
 
 /**
  * The product purchases that share src/server/services/purchase.service.ts: data, electricity, cables, education
@@ -24,6 +25,8 @@ const s = vi.hoisted(() => ({
 	axiosGet: vi.fn(),
 	axiosPost: vi.fn(),
 }));
+// what a failed unit of work puts back (there is no database here)
+emulateUnitOfWork(s, ["wallets", "transactions", "histories"]);
 
 vi.mock("@/server/models/wallet.model", () => ({
 	default: {

@@ -1,6 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { ApiResponse } from "@/server/http/response";
 import type { ApiRequest } from "@/server/http/types";
+import { emulateUnitOfWork } from "./helpers/unit-of-work";
 
 /**
  * The wallet module's money-moving handlers (src/server/modules/wallet/wallet.service.ts), driven through the
@@ -19,6 +20,8 @@ const s = vi.hoisted(() => ({
 	historySaves: 0,
 	seq: 0,
 }));
+// what a failed unit of work puts back (there is no database here)
+emulateUnitOfWork(s, ["wallets", "histories", "pendings", "bonuses"]);
 
 const matches = (doc: any, filter: any) =>
 	Object.entries(filter).every(([k, cond]: [string, any]) => {

@@ -45,5 +45,7 @@ Severity is a first estimate from reading the code. Items found by static analys
 | [ISS-0037](ISS-0037-the-first-agent-is-not-an-administrator-so-agent-checks-disagree.md)        | High     | The first agent is not flagged an administrator: another agent could delete the owner; dashboard counts disagreed | Fixed                                    |
 | [ISS-0038](ISS-0038-the-rate-limit-counted-by-address-so-people-sharing-one-were-locked-out.md) | Medium   | The rate limit counted by address: people sharing one used up each other's calls                                  | Fixed                                    |
 | [ISS-0039](ISS-0039-unreachable-pages-stubs-and-an-education-product-with-no-way-in.md)         | Medium   | Education had no way in, four pages were stubs, saving your own BVN again was refused                             | Fixed                                    |
+| [ISS-0040](ISS-0040-money-changes-were-undone-by-hand-and-could-be-left-half-done.md)           | High     | A change to money was several writes with hand-written undo and could be left half done                           |
+| [ISS-0041](ISS-0041-a-payment-the-provider-reported-twice-could-be-credited-twice.md)           | High     | A payment the provider (or the app) reported twice could be credited twice                                        |
 
 New issue: copy [`template.md`](template.md).

@@ -10,6 +10,7 @@ import { referralSystem } from "@/server/modules/electricity/electricity.control
 const db = vi.hoisted(() => ({
 	pendingFindOne: vi.fn(),
 	pendingUpdate: vi.fn(),
+	pendingSettle: vi.fn(),
 	pendingSaves: [] as any[],
 	walletFindOne: vi.fn(),
 	walletUpdate: vi.fn(),
@@ -38,11 +39,13 @@ vi.mock("@/server/models/pending-history.model", () => ({
 	default: Object.assign(doc(db.pendingSaves), {
 		findOne: db.pendingFindOne,
 		findByIdAndUpdate: db.pendingUpdate,
+		findOneAndUpdate: db.pendingSettle,
 	}),
 }));
 vi.mock("@/server/models/wallet-history.model", () => ({
 	default: Object.assign(doc(db.histories), {
 		findByIdAndDelete: db.historyDelete,
+		find: async () => [],
 	}),
 }));
 vi.mock("axios", () => ({ default: { get: db.axiosGet } }));
@@ -83,6 +86,9 @@ beforeEach(() => {
 	db.pendingSaves.length = 0;
 	db.histories.length = 0;
 	db.notifications.length = 0;
+	// the wallet after a credit, as the database would answer
+	db.walletUpdate.mockResolvedValue({ available: 6000 });
+	db.pendingSettle.mockImplementation(async () => ({ statusText: "pending" }));
 	db.usecase = [
 		{ transferFund: "enable", cardFundingMini: 0, cardFundingMax: 1e9 },
 	];
@@ -234,10 +240,11 @@ describe("Paystack webhook (ISS-0002, ISS-0022)", () => {
 		});
 		const r = await hook(event("charge.success", charge));
 		expect(r.status).toBe(200);
-		expect(db.pendingUpdate).toHaveBeenCalledWith(
-			"p1",
+		// settled with a conditional update (only while not yet a success), so a second delivery credits nothing
+		expect(db.pendingSettle).toHaveBeenCalledWith(
+			{ _id: "p1", statusText: { $not: /^success$/i } },
 			expect.objectContaining({ status: true, statusText: "success" }),
-			{ new: true }
+			{ new: false }
 		);
 		expect(db.histories).toHaveLength(1);
 		expect(db.histories[0].data).toEqual(charge);
@@ -280,7 +287,7 @@ describe("Paystack webhook (ISS-0002, ISS-0022)", () => {
 	});
 });
 
-describe("ISS-0008: a failed card funding is rolled back correctly", () => {
+describe("ISS-0008, ISS-0041: a card funding is credited once and never half-recorded", () => {
 	const verified = {
 		data: {
 			status: true,
@@ -308,24 +315,25 @@ describe("ISS-0008: a failed card funding is rolled back correctly", () => {
 		});
 	};
 
-	it("auto-funded: the credit is undone atomically with the amount that was credited", async () => {
+	// ISS-0041: the credit, the history and the record are one unit of work (MongoDB undoes a half-written funding:
+	// tests/integration/in-app-funding.test.ts), and a referral bonus is paid afterwards, so its failure no longer
+	// takes the funding back (it used to, and answered 500 for a payment that had been verified).
+	it("auto-funded: a referral bonus that fails does not undo the funding", async () => {
 		vi.mocked(referralSystem).mockRejectedValueOnce(new Error("boom"));
 		const r = await fund("enable");
-		expect(r.status).toBe(500);
-		expect(r.body.error[0].msg).toBe("Server Error: boom"); // not "amount is not defined"
+		expect(r.status).toBe(200);
 		expect(db.histories).toHaveLength(1);
-		expect(db.historyDelete).toHaveBeenCalledWith("id-1");
+		expect(db.historyDelete).not.toHaveBeenCalled();
 		expect(db.walletUpdate.mock.calls).toEqual([
-			[{ user: "u1" }, { $inc: { available: 5000 } }, { new: true }], // the credit
-			[{ user: "u1" }, { $inc: { available: -5000 } }, { new: true }], // exactly that credit, undone
+			[{ user: "u1" }, { $inc: { available: 5000 } }, { new: true }], // credited once, never taken back
 		]);
 	});
 
-	it("pending flow (autoFund off): nothing was credited, so the balance is never touched", async () => {
+	it("pending flow (autoFund off): nothing is credited and the balance is never touched", async () => {
 		vi.mocked(referralSystem).mockRejectedValueOnce(new Error("boom"));
 		const r = await fund("disable");
-		expect(r.status).toBe(500);
-		expect(db.historyDelete).toHaveBeenCalledWith("id-1");
+		expect(r.status).toBe(200);
+		expect(db.histories).toHaveLength(1);
 		expect(db.walletUpdate).not.toHaveBeenCalled();
 	});
 

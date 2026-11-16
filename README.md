@@ -11,7 +11,7 @@ nvm use                      # Node 22 (>= 20.9 works)
 corepack enable              # pnpm 10 (pinned in package.json)
 pnpm install
 cp .env.example .env.local   # fill in at least ACCESS_TOKEN_SECRET and MONGO_URL
-pnpm db:up                   # local MongoDB on 127.0.0.1:27018 (Docker)
+pnpm db:up                   # local MongoDB (single-node replica set) on 127.0.0.1:27018 (Docker)
 pnpm seed                    # two local test accounts (user + agent)
 pnpm dev                     # http://localhost:3000
 ```

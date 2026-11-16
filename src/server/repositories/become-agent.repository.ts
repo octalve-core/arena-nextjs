@@ -1,4 +1,5 @@
 import BecomeAgentModel from "../models/become-agent.model";
+import { inSession } from "../lib/transaction";
 
 /** Requests to become a reseller or top user. */
 export const becomeAgentRepository = {
@@ -22,12 +23,13 @@ export const becomeAgentRepository = {
 		BecomeAgentModel.findOneAndUpdate(
 			{ _id: id, status: false },
 			{ status: true, statusText, ...(reason === undefined ? {} : { reason }) },
-			{ new: false }
+			inSession({ new: false })
 		),
 	/** Undoes an answer (a rollback after `respond` when the rest of the approval failed). */
 	reopen: (id: unknown) =>
-		BecomeAgentModel.findByIdAndUpdate(id, {
-			status: false,
-			statusText: "pending",
-		}),
+		BecomeAgentModel.findByIdAndUpdate(
+			id,
+			{ status: false, statusText: "pending" },
+			inSession()
+		),
 };

@@ -1,4 +1,4 @@
-# Local MongoDB for development and the authenticated e2e walkthrough.
+# Local MongoDB (a single-node replica set) for development and the authenticated e2e walkthrough.
 #   pnpm db:up      start it   (mongodb://127.0.0.1:27018/data-arena)
 #   pnpm db:down    stop it    (data is kept in the `arena-mongo-data` volume)
 name: arena-nextjs
@@ -6,15 +6,26 @@ services:
   mongo:
     image: mongo:7
     container_name: arena-mongo
+    # A single-node replica set: changes to money are made in transactions, which a standalone server refuses
+    # (ADR 0014). It listens on 27018 inside the container too, so the address the replica set announces
+    # (127.0.0.1:27018) is the one the app on the host connects to.
+    command: ["mongod", "--replSet", "rs0", "--port", "27018", "--bind_ip_all"]
     ports:
-      - "127.0.0.1:27018:27017"
+      - "127.0.0.1:27018:27018"
     volumes:
       - arena-mongo-data:/data/db
     healthcheck:
+      # starts the replica set the first time, and is healthy once this server accepts writes
       test:
-        ["CMD", "mongosh", "--quiet", "--eval", "db.adminCommand('ping').ok"]
-      interval: 5s
+        - CMD
+        - mongosh
+        - --port
+        - "27018"
+        - --quiet
+        - --eval
+        - "try { rs.status() } catch (e) { rs.initiate({ _id: 'rs0', members: [{ _id: 0, host: '127.0.0.1:27018' }] }) } if (!db.hello().isWritablePrimary) quit(1)"
+      interval: 3s
       timeout: 5s
-      retries: 20
+      retries: 30
 volumes:
   arena-mongo-data:
