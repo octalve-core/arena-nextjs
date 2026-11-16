@@ -14,8 +14,16 @@ const PendingHistorySchema = new mongoose.Schema(
 		action: { type: String, default: "approved" },
 		wallet: { type: ObjectId, ref: "History" },
 		wallet2: { type: ObjectId, ref: "History" },
+		/** `<provider>:<the provider's reference>` on a funding a provider told us about: the idempotency key (ISS-0041) */
+		fundingKey: { type: String },
 	},
 	{ timestamps: true }
+);
+// One funding per provider reference, however many times the provider delivers it and however many at once.
+// Partial: records without the key (everything older, transfers, manual fundings) are not indexed.
+PendingHistorySchema.index(
+	{ fundingKey: 1 },
+	{ unique: true, partialFilterExpression: { fundingKey: { $type: "string" } } }
 );
 
 export default (mongoose.models.PendingHistory as mongoose.Model<any>) ||

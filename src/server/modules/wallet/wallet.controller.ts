@@ -11,6 +11,7 @@ import {
 	openWallet,
 } from "./wallet.service";
 import { walletRepository } from "../../repositories/wallet.repository";
+import { notifyFunding, recordFunding, settleFunding } from "./funding.service";
 import { requireService } from "../../services/purchase.service";
 import { purchaseContextOf } from "../../lib/request-context";
 import { ServiceError, respondServiceError } from "../../lib/service-error";
@@ -42,6 +43,24 @@ import { client } from "../../lib/cache";
 import { hmacSha512, rawBodyOf, signatureValid } from "../../lib/webhook";
 import { paystackBaseUrl } from "../../lib/paystack";
 
+/** A referral bonus on a funding never undoes or fails the funding: it is paid after the funding is kept. */
+const payReferralAfterFunding = async (
+	req: ApiRequest,
+	res: ApiResponse,
+	usecase: unknown,
+	amount: number | string,
+	provider: string
+) => {
+	try {
+		await referralSystem(req, res, usecase, amount, provider, "wallet");
+	} catch (error) {
+		console.log({ referral: error?.message, provider });
+	}
+};
+
+const fundingNeedsReference = (res: ApiResponse) =>
+	ErrorResponse(res, 400, "The payment reference is missing", "reference");
+
 export const WebhookLinkCebiz = async (req: ApiRequest, res: ApiResponse) => {
 	try {
 		// This endpoint used to accept ANY request: anyone who guessed a wallet id could credit it (ISS-0024).
@@ -69,83 +88,46 @@ export const WebhookLinkCebiz = async (req: ApiRequest, res: ApiResponse) => {
 			eventType?.split(".")[0] === "transaction" &&
 			eventType?.split(".")[1] === "successful"
 		) {
-			var usecase = await UseCaseModel.find();
-
-			var walletId = await walletRepository.findByWalletId(customer?.wallet_id);
-
-			let findPender = await PendingHistoryModel?.findOne({
+			const usecase = await UseCaseModel.find();
+			const autoFund = usecase?.[0]?.autoFund === "enable";
+			const walletId = await walletRepository.findByWalletId(
+				customer?.wallet_id
+			);
+			const findPender = await PendingHistoryModel?.findOne({
 				"data.data.reference": data?.reference,
 			});
-			let today = moment(moment().subtract(24, "hours"));
-			let date = today.toISOString();
 
 			if (!findPender && walletId) {
-				try {
-					var wallet_item_id = await getSerialNo(
-						res,
-						WalletHistory,
-						`${process.env?.AGENT_ACCOUNT_NAME?.toUpperCase()
-							?.split(" ")
-							?.join("|")}|WH|W`,
-						{
-							user: walletId?.user,
-							title: "wallet",
-							createdAt: {
-								$gte: date,
-							},
-						}
-					);
-				} catch (error) {
-					console.log({ error: error.message });
-					return ErrorResponse(res, 400, error.message);
-				}
-
-				var newWallet = new WalletHistory({
-					user: walletId?.user,
-					prevBalance: walletId?.available,
-					balance: walletId?.available + Number(data?.amount),
-					type: "credit",
-					title: "wallet",
-					usage: "wallet",
-					description: "User funded wallet through virtual account(Cebiz)",
-					data: { data, customer },
-					amount: Number(data?.amount),
-					item_id: wallet_item_id,
-					status: usecase?.[0]?.autoFund !== "enable" ? false : true,
-					statusText:
-						usecase?.[0]?.autoFund !== "enable" ? "pending" : "funded",
-				});
-				await newWallet?.save();
-				if (usecase?.[0]?.autoFund === "enable") {
-					await walletRepository.credit(
-						walletId?.user,
-						"live",
-						Number(data?.amount)
-					);
-				}
-				let pender = new PendingHistoryModel({
-					data: { data, customer },
-					user: walletId?.user,
-					amount: data?.amount,
-					statusText: eventType?.split(".")[1],
-					status: true,
-					type: "virtual",
-					action: usecase?.[0]?.autoFund !== "enable" ? "pending" : "approved",
-					wallet: newWallet,
+				if (!data?.reference) return fundingNeedsReference(res);
+				const funded = await recordFunding({
 					provider: "cebiz",
+					reference: String(data.reference),
+					userId: walletId.user,
+					amount: Number(data?.amount),
+					credit: autoFund,
+					history: {
+						description: "User funded wallet through virtual account(Cebiz)",
+						data: { data, customer },
+						status: autoFund,
+						statusText: autoFund ? "funded" : "pending",
+					},
+					pending: {
+						data: { data, customer },
+						statusText: eventType?.split(".")[1],
+						status: true,
+						type: "virtual",
+						action: autoFund ? "approved" : "pending",
+						provider: "cebiz",
+					},
 				});
-
-				await pender?.save();
-
-				let newNotification = new NotificationModel({
-					user: walletId?.user,
-					title: "Cebiz",
-					recipients: [walletId?.user],
-					message: `Wallet funding ${data?.cahnnel} of NGN ${numberWithCommas(
-						data?.amount
-					)} ${eventType?.split(".")[1]}`,
-				});
-				await newNotification?.save();
+				if (!funded.duplicate)
+					await notifyFunding({
+						user: walletId.user,
+						title: "Cebiz",
+						message: `Wallet funding ${data?.cahnnel} of NGN ${numberWithCommas(
+							data?.amount
+						)} ${eventType?.split(".")[1]}`,
+					});
 			}
 		}
 
@@ -212,9 +194,10 @@ export const WebhookLinkPaystack = async (
 				: null;
 			if (findPender) {
 				if (findPender?.statusText?.toLowerCase() !== "success") {
-					await PendingHistoryModel?.findByIdAndUpdate(
-						findPender?._id,
-						{
+					const settled = await settleFunding({
+						pendingId: findPender._id,
+						outcome: eventSplit?.[1],
+						update: {
 							status:
 								eventSplit?.[1]?.toLowerCase() === "success" ? true : false,
 							statusText: eventSplit?.[1],
@@ -222,138 +205,61 @@ export const WebhookLinkPaystack = async (
 								? { ...data, reason: req?.body?.reason }
 								: data,
 						},
-						{ new: true }
-					);
-					if (eventSplit?.[1] === "success") {
-						var walletId = await walletRepository.findByUser(findPender?.user);
-						let today = moment(moment().subtract(24, "hours"));
-						let date = today.toISOString();
-
-						try {
-							var wallet_item_id = await getSerialNo(
-								res,
-								WalletHistory,
-								`${process.env?.AGENT_ACCOUNT_NAME?.toUpperCase()
-									?.split(" ")
-									?.join("|")}|WH|W`,
-								{
-									user: findPender?.user,
-									title: "wallet",
-									createdAt: {
-										$gte: date,
-									},
-								}
-							);
-						} catch (error) {
-							console.log({ error: error.message });
-							return ErrorResponse(res, 400, error.message);
-						}
-
-						var newWallet = new WalletHistory({
-							user: findPender?.user,
-							prevBalance: walletId?.available,
-							balance: walletId?.available + Number(findPender?.amount),
-							type: "credit",
-							title: "wallet",
-							usage: "wallet",
+						userId: findPender.user,
+						amount: Number(findPender?.amount),
+						history: {
 							description: `User funded wallet: ${data?.gateway_response} through card payment`,
 							data,
-							amount: findPender?.amount,
-							item_id: wallet_item_id,
-						});
-						await newWallet?.save();
-						await walletRepository.credit(
-							findPender?.user,
-							"live",
-							Number(findPender?.amount)
-						);
-					}
-					let newNotification = new NotificationModel({
-						user: findPender?.user,
-						title: "Paystack",
-						recipients: [findPender?.user],
-						message: `Transaction wallet funding of NGN ${numberWithCommas(
-							findPender?.amount
-						)} ${eventSplit?.[1]}: ${data?.gateway_response}`,
+						},
 					});
-					await newNotification?.save();
+					if (settled)
+						await notifyFunding({
+							user: findPender?.user,
+							title: "Paystack",
+							message: `Transaction wallet funding of NGN ${numberWithCommas(
+								findPender?.amount
+							)} ${eventSplit?.[1]}: ${data?.gateway_response}`,
+						});
 				}
 			}
 			if (!findPender) {
 				let userFind = await UserModel?.findOne({
 					email: data?.customer?.email,
 				});
+				let duplicate = false;
 				if (eventSplit?.[1] === "success") {
-					var walletId = await walletRepository.findByUser(userFind?._id);
-					let today = moment(moment().subtract(24, "hours"));
-					let date = today.toISOString();
-					try {
-						var wallet_item_id = await getSerialNo(
+					if (!reference) return fundingNeedsReference(res);
+					const amount = Number(data?.amount / 100);
+					const funded = await recordFunding({
+						provider: "paystack",
+						reference,
+						userId: userFind?._id,
+						amount,
+						credit: true,
+						history: {
+							description: "User funded wallet through card payment",
+							data,
+						},
+						pending: { data, statusText: data?.status, status: true },
+					});
+					duplicate = funded.duplicate;
+					if (!duplicate)
+						await payReferralAfterFunding(
+							req,
 							res,
-							WalletHistory,
-							`${process.env?.AGENT_ACCOUNT_NAME?.toUpperCase()
-								?.split(" ")
-								?.join("|")}|WH|W`,
-							{
-								user: userFind?._id,
-								title: "wallet",
-								createdAt: {
-									$gte: date,
-								},
-							}
+							await UseCaseModel.find(),
+							amount,
+							"paystack"
 						);
-					} catch (error) {
-						console.log({ error: error.message });
-						return ErrorResponse(res, 400, error.message);
-					}
-
-					var newWallet = new WalletHistory({
-						user: userFind?._id,
-						prevBalance: walletId?.available,
-						balance: walletId?.available + Number(data?.amount / 100),
-						type: "credit",
-						title: "wallet",
-						usage: "wallet",
-						description: "User funded wallet through card payment",
-						data,
-						amount: Number(data?.amount / 100),
-						item_id: wallet_item_id,
-					});
-					await newWallet?.save();
-					await walletRepository.credit(
-						userFind?._id,
-						"live",
-						Number(data?.amount / 100)
-					);
-					let usecase = await UseCaseModel.find();
-					await referralSystem(
-						req,
-						res,
-						usecase,
-						data?.amount / 100,
-						"paystack",
-						"wallet"
-					);
-
-					let pender = new PendingHistoryModel({
-						data: data,
-						user: userFind?._id,
-						amount: data?.amount / 100,
-						statusText: data?.status,
-						status: true,
-					});
-
-					await pender?.save();
 				}
-				let newNotification = new NotificationModel({
-					user: userFind?._id,
-					title: "Paystack",
-					recipients: [userFind?._id],
-					message: `Wallet funding of NGN ${numberWithCommas(
-						data?.amount / 100
-					)} ${eventSplit?.[1]}: ${data?.reason}`,
-				});
-				await newNotification?.save();
+				if (!duplicate)
+					await notifyFunding({
+						user: userFind?._id,
+						title: "Paystack",
+						message: `Wallet funding of NGN ${numberWithCommas(
+							data?.amount / 100
+						)} ${eventSplit?.[1]}: ${data?.reason}`,
+					});
 			}
 		}
 
@@ -423,10 +329,13 @@ export const WebhookMonnify = async (req: ApiRequest, res: ApiResponse) => {
 			"monnify-webhook"
 		);
 
-		var usecase = await UseCaseModel.find(),
-			walletId;
+		const usecase = await UseCaseModel.find();
+		const autoFund = usecase?.[0]?.autoFund === "enable";
+		let walletId;
 
-		if (eventData?.product?.type?.toUpperCase() === "RESERVED_ACCOUNT") {
+		const reserved =
+			eventData?.product?.type?.toUpperCase() === "RESERVED_ACCOUNT";
+		if (reserved) {
 			walletId = await walletRepository.findByWalletId(
 				eventData?.product?.reference
 			);
@@ -443,98 +352,59 @@ export const WebhookMonnify = async (req: ApiRequest, res: ApiResponse) => {
 			"data.transactionReference": eventData?.transactionReference,
 		});
 
-		let today = moment(moment().subtract(24, "hours"));
-		let date = today.toISOString();
-
 		if (!findPender && walletId) {
-			try {
-				var wallet_item_id = await getSerialNo(
-					res,
-					WalletHistory,
-					`${process.env?.AGENT_ACCOUNT_NAME?.toUpperCase()
-						?.split(" ")
-						?.join("|")}|WH|W`,
-					{
-						user: walletId?.user,
-						title: "wallet",
-						createdAt: {
-							$gte: date,
-						},
-					}
-				);
-			} catch (error) {
-				console.log({ error: error.message });
-				return ErrorResponse(res, 400, error.message);
-			}
-
-			var newWallet = new WalletHistory({
-				user: walletId?.user,
-				prevBalance: walletId?.available,
-				balance: walletId?.available + Number(eventData?.settlementAmount),
-				type: "credit",
-				title: "wallet",
-				usage: "wallet",
-				description: `User funded wallet through ${
-					eventData?.product?.type?.toUpperCase() === "RESERVED_ACCOUNT"
-						? "virtual account"
-						: eventData?.paymentMethod?.trim()?.toLowerCase()
-				}`,
-				data: eventData,
-				amount: Number(eventData?.settlementAmount),
-				item_id:
-					eventData?.product?.type?.toUpperCase() !== "RESERVED_ACCOUNT"
-						? eventData?.product?.reference?.includes("WH|W")
-							? eventData?.product?.reference
-							: wallet_item_id
-						: wallet_item_id,
-				status: usecase?.[0]?.autoFund !== "enable" ? false : true,
-				statusText: usecase?.[0]?.autoFund !== "enable" ? "pending" : "funded",
-			});
-			await newWallet?.save();
-			if (usecase?.[0]?.autoFund === "enable") {
-				await walletRepository.credit(
-					walletId?.user,
-					"live",
-					Number(eventData?.settlementAmount)
-				);
-			}
-
-			await referralSystem(
-				req,
-				res,
-				usecase,
-				eventData?.settlementAmount,
-				"monnify",
-				"wallet"
-			);
-			let pender = new PendingHistoryModel({
-				data: eventData,
-				user: walletId?.user,
-				amount: eventData?.settlementAmount,
-				statusText: eventType,
-				status: true,
-				type:
-					eventData?.product?.type?.toUpperCase() === "RESERVED_ACCOUNT"
+			if (!eventData?.transactionReference) return fundingNeedsReference(res);
+			const amount = Number(eventData?.settlementAmount);
+			const funded = await recordFunding({
+				provider: "monnify",
+				reference: String(eventData.transactionReference),
+				userId: walletId.user,
+				amount,
+				credit: autoFund,
+				history: {
+					description: `User funded wallet through ${
+						reserved
+							? "virtual account"
+							: eventData?.paymentMethod?.trim()?.toLowerCase()
+					}`,
+					data: eventData,
+					status: autoFund,
+					statusText: autoFund ? "funded" : "pending",
+				},
+				// a payment started from the app carries the serial number the app made up
+				itemId: generated =>
+					!reserved && eventData?.product?.reference?.includes("WH|W")
+						? eventData?.product?.reference
+						: generated,
+				pending: {
+					data: eventData,
+					statusText: eventType,
+					status: true,
+					type: reserved
 						? "virtual"
 						: eventData?.paymentMethod?.trim()?.toLowerCase(),
-				action: usecase?.[0]?.autoFund !== "enable" ? "pending" : "approved",
-				wallet: newWallet,
-				provider: "monnify",
+					action: autoFund ? "approved" : "pending",
+					provider: "monnify",
+				},
 			});
-
-			await pender?.save();
-
-			let newNotification = new NotificationModel({
-				user: walletId?.user,
-				title: "Monnify",
-				recipients: [walletId?.user],
-				message: `Wallet funding ${
-					eventData?.paymentMethod
-				} of NGN ${numberWithCommas(
-					eventData?.settlementAmount
-				)} ${eventType}: ${eventData?.paymentDescription}`,
-			});
-			await newNotification?.save();
+			if (!funded.duplicate) {
+				await payReferralAfterFunding(
+					req,
+					res,
+					usecase,
+					eventData?.settlementAmount,
+					"monnify"
+				);
+				await notifyFunding({
+					user: walletId.user,
+					title: "Monnify",
+					message: `Wallet funding ${
+						eventData?.paymentMethod
+					} of NGN ${numberWithCommas(
+						eventData?.settlementAmount
+					)} ${eventType}: ${eventData?.paymentDescription}`,
+				});
+			}
 		}
 		res.json({ msg: "Viola" });
 	} catch (error) {
@@ -555,25 +425,28 @@ export const WebhookFlutterwave = async (req: ApiRequest, res: ApiResponse) => {
 			return ErrorResponse(res, 400, "Invalid signature");
 		}
 
-		var usecase = await UseCaseModel.find();
+		const usecase = await UseCaseModel.find();
+		const autoFund = usecase?.[0]?.autoFund === "enable";
 
 		let userFind = await UserModel.findOne({ email: data?.customer?.email });
 
-		var walletId = await walletRepository.findByUser(userFind?._id);
+		const walletId = await walletRepository.findByUser(userFind?._id);
 
 		let findPender = await PendingHistoryModel?.findOne({
 			"data.flw_ref": data?.flw_ref,
 		});
 
 		if (!findPender && walletId && data?.status?.includes("success")) {
+			if (!data?.flw_ref) return fundingNeedsReference(res);
 			const flw = new Flutterwave(
 				process.env.FLUTTERWAVE_PUBLIC_KEY,
 				process.env.FLUTTERWAVE_SECRET_KEY
 			);
 
+			let verified: any;
 			try {
 				const transactionId = data?.id;
-				var res1 = await flw.Transaction.verify({
+				verified = await flw.Transaction.verify({
 					id: transactionId?.toString(),
 				});
 			} catch (error) {
@@ -587,91 +460,47 @@ export const WebhookFlutterwave = async (req: ApiRequest, res: ApiResponse) => {
 				);
 			}
 
-			if (res1 && res1?.data?.status === "successful") {
-				try {
-					let today = moment(moment().subtract(24, "hours"));
-					let date = today.toISOString();
-					var wallet_item_id = await getSerialNo(
-						res,
-						WalletHistory,
-						`${process.env?.AGENT_ACCOUNT_NAME?.toUpperCase()
-							?.split(" ")
-							?.join("|")}|WH|W`,
-						{
-							user: walletId?.user,
-							title: "wallet",
-							createdAt: {
-								$gte: date,
-							},
-						}
-					);
-				} catch (error) {
-					console.log({ error: error.message });
-					return ErrorResponse(res, 400, error.message);
-				}
-
-				let factorAmount = Number(data?.amount) - Number(data?.app_fee);
-
-				var newWallet = new WalletHistory({
-					user: walletId?.user,
-					prevBalance: walletId?.available,
-					balance: walletId?.available + Number(factorAmount),
-					type: "credit",
-					title: "wallet",
-					usage: "wallet",
-					description: `User funded wallet through ${data?.payment_type}, (flutterwave)`,
-					data,
-					amount: Number(factorAmount),
-					item_id: wallet_item_id,
-					status: usecase?.[0]?.autoFund !== "enable" ? false : true,
-					statusText:
-						usecase?.[0]?.autoFund !== "enable" ? "pending" : "funded",
-				});
-				await newWallet?.save();
-				if (usecase?.[0]?.autoFund === "enable") {
-					await walletRepository.credit(
-						walletId?.user,
-						"live",
-						Number(factorAmount)
-					);
-				}
-
-				await referralSystem(
-					req,
-					res,
-					usecase,
-					factorAmount,
-					"flutterwave",
-					"wallet"
-				);
-
-				let newNotification = new NotificationModel({
-					user: walletId?.user,
-					title: "Flutterwave",
-					recipients: [walletId?.user],
-					message: `Wallet funding ${
-						data?.payment_type
-					} of NGN ${numberWithCommas(factorAmount)} ${data?.status}: ${
-						data?.narration
-					}`,
-				});
-				await newNotification?.save();
-
-				let dd: any = {
-					data,
-					user: walletId?.user,
-					amount: factorAmount,
-					statusText: data?.status,
-					status: true,
-					type: data?.payment_type,
-					action: usecase?.[0]?.autoFund !== "enable" ? "pending" : "approved",
+			if (verified && verified?.data?.status === "successful") {
+				const factorAmount = Number(data?.amount) - Number(data?.app_fee);
+				const funded = await recordFunding({
 					provider: "flutterwave",
-				};
-				let pender = new PendingHistoryModel(
-					newWallet ? { ...dd, wallet: newWallet } : dd
-				);
-
-				await pender?.save();
+					reference: String(data.flw_ref),
+					userId: walletId.user,
+					amount: factorAmount,
+					credit: autoFund,
+					history: {
+						description: `User funded wallet through ${data?.payment_type}, (flutterwave)`,
+						data,
+						status: autoFund,
+						statusText: autoFund ? "funded" : "pending",
+					},
+					pending: {
+						data,
+						statusText: data?.status,
+						status: true,
+						type: data?.payment_type,
+						action: autoFund ? "approved" : "pending",
+						provider: "flutterwave",
+					},
+				});
+				if (!funded.duplicate) {
+					await payReferralAfterFunding(
+						req,
+						res,
+						usecase,
+						factorAmount,
+						"flutterwave"
+					);
+					await notifyFunding({
+						user: walletId.user,
+						title: "Flutterwave",
+						message: `Wallet funding ${
+							data?.payment_type
+						} of NGN ${numberWithCommas(factorAmount)} ${data?.status}: ${
+							data?.narration
+						}`,
+					});
+				}
 			}
 		}
 		res.json({ msg: "Viola" });

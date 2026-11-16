@@ -10,6 +10,7 @@ import { referralSystem } from "@/server/modules/electricity/electricity.control
 const db = vi.hoisted(() => ({
 	pendingFindOne: vi.fn(),
 	pendingUpdate: vi.fn(),
+	pendingSettle: vi.fn(),
 	pendingSaves: [] as any[],
 	walletFindOne: vi.fn(),
 	walletUpdate: vi.fn(),
@@ -38,11 +39,13 @@ vi.mock("@/server/models/pending-history.model", () => ({
 	default: Object.assign(doc(db.pendingSaves), {
 		findOne: db.pendingFindOne,
 		findByIdAndUpdate: db.pendingUpdate,
+		findOneAndUpdate: db.pendingSettle,
 	}),
 }));
 vi.mock("@/server/models/wallet-history.model", () => ({
 	default: Object.assign(doc(db.histories), {
 		findByIdAndDelete: db.historyDelete,
+		find: async () => [],
 	}),
 }));
 vi.mock("axios", () => ({ default: { get: db.axiosGet } }));
@@ -83,6 +86,9 @@ beforeEach(() => {
 	db.pendingSaves.length = 0;
 	db.histories.length = 0;
 	db.notifications.length = 0;
+	// the wallet after a credit, as the database would answer
+	db.walletUpdate.mockResolvedValue({ available: 6000 });
+	db.pendingSettle.mockImplementation(async () => ({ statusText: "pending" }));
 	db.usecase = [
 		{ transferFund: "enable", cardFundingMini: 0, cardFundingMax: 1e9 },
 	];
@@ -234,10 +240,11 @@ describe("Paystack webhook (ISS-0002, ISS-0022)", () => {
 		});
 		const r = await hook(event("charge.success", charge));
 		expect(r.status).toBe(200);
-		expect(db.pendingUpdate).toHaveBeenCalledWith(
-			"p1",
+		// settled with a conditional update (only while not yet a success), so a second delivery credits nothing
+		expect(db.pendingSettle).toHaveBeenCalledWith(
+			{ _id: "p1", statusText: { $not: /^success$/i } },
 			expect.objectContaining({ status: true, statusText: "success" }),
-			{ new: true }
+			{ new: false }
 		);
 		expect(db.histories).toHaveLength(1);
 		expect(db.histories[0].data).toEqual(charge);

@@ -439,3 +439,191 @@ describe("an airtime-to-cash conversion paid into the wallet", () => {
 		expect((await walletOf(ada)).available).toBe(1800);
 	});
 });
+
+describe("money coming in from a payment provider (ISS-0041)", () => {
+	let funding: typeof import("@/server/modules/wallet/funding.service");
+	beforeAll(async () => {
+		funding = await import("@/server/modules/wallet/funding.service");
+	});
+	const fund = (reference: string, overrides: object = {}) =>
+		funding.recordFunding({
+			provider: "monnify",
+			reference,
+			userId: ada,
+			amount: 500,
+			credit: true,
+			history: { description: "funded", data: { reference } },
+			pending: { data: { reference }, statusText: "SUCCESSFUL_TRANSACTION" },
+			...overrides,
+		});
+
+	it("credits once, writes the history with the balance the database reports, and the record", async () => {
+		const done = await fund("R1");
+		expect(done.duplicate).toBe(false);
+		expect((await walletOf(ada)).available).toBe(1500);
+		const history = await History.findOne({ user: ada });
+		expect(history).toMatchObject({
+			prevBalance: 1000,
+			balance: 1500,
+			amount: 500,
+		});
+		expect(await Pending.findOne({ fundingKey: "monnify:R1" })).toBeTruthy();
+	});
+
+	it("the same reference delivered again changes nothing", async () => {
+		await fund("R2");
+		const again = await fund("R2");
+		expect(again.duplicate).toBe(true);
+		expect((await walletOf(ada)).available).toBe(1500);
+		expect(await counts()).toMatchObject({ histories: 1, pendings: 1 });
+	});
+
+	it("the same reference delivered eight times at the same moment credits once", async () => {
+		const results = await Promise.all(
+			Array.from({ length: 8 }, () => fund("R3"))
+		);
+		expect(results.filter(r => !r.duplicate)).toHaveLength(1);
+		expect((await walletOf(ada)).available).toBe(1500);
+		expect(await counts()).toMatchObject({ histories: 1, pendings: 1 });
+	});
+
+	it("different references each credit", async () => {
+		await Promise.all(["A", "B", "C"].map(r => fund(`multi-${r}`)));
+		expect((await walletOf(ada)).available).toBe(2500);
+	});
+
+	it("a failure writing the funding record keeps neither the credit nor the history", async () => {
+		failOnCall(repos.pendingHistoryRepository, "create", 1);
+		await expect(fund("R4")).rejects.toThrow(/injected/);
+		expect((await walletOf(ada)).available).toBe(1000);
+		expect(await counts()).toMatchObject({ histories: 0, pendings: 0 });
+	});
+
+	it("a funding held for the agent writes its records and moves no money", async () => {
+		await fund("R5", { credit: false });
+		expect((await walletOf(ada)).available).toBe(1000);
+		expect(await History.findOne({ user: ada })).toMatchObject({
+			prevBalance: 1000,
+			balance: 1500,
+		});
+		expect(await counts()).toMatchObject({ histories: 1, pendings: 1 });
+	});
+
+	it("a funding for a person with no wallet is refused and writes nothing", async () => {
+		await expect(
+			fund("R6", { userId: new mongoose.Types.ObjectId() })
+		).rejects.toThrow(/wallet not found/);
+		expect(await counts()).toMatchObject({ histories: 0, pendings: 0 });
+	});
+
+	describe("a payment recorded as pending, then confirmed by the provider", () => {
+		const waiting = () =>
+			Pending.create({
+				user: ada,
+				amount: 400,
+				data: { reference: "P1" },
+				status: false,
+				statusText: "pending",
+			});
+		const settle = (id: unknown, outcome: string) =>
+			funding.settleFunding({
+				pendingId: id,
+				outcome,
+				update: { status: outcome === "success", statusText: outcome },
+				userId: ada,
+				amount: 400,
+				history: { description: "card" },
+			});
+
+		it("success credits once, however many deliveries and however close together", async () => {
+			const record = await waiting();
+			const done = await Promise.all(
+				Array.from({ length: 6 }, () => settle(record._id, "success"))
+			);
+			expect(done.filter(Boolean)).toHaveLength(1);
+			expect((await walletOf(ada)).available).toBe(1400);
+			expect((await counts()).histories).toBe(1);
+		});
+
+		it("a failed payment credits nothing and a later success still can", async () => {
+			const record = await waiting();
+			expect(await settle(record._id, "failed")).toBe(true);
+			expect((await walletOf(ada)).available).toBe(1000);
+			expect(await settle(record._id, "success")).toBe(true);
+			expect((await walletOf(ada)).available).toBe(1400);
+		});
+
+		it("a failure writing the history leaves the record pending and the balance as it was", async () => {
+			const record = await waiting();
+			failOnCall(repos.walletHistoryRepository, "create", 1);
+			await expect(settle(record._id, "success")).rejects.toThrow(/injected/);
+			expect((await walletOf(ada)).available).toBe(1000);
+			expect((await Pending.findById(record._id)).statusText).toBe("pending");
+		});
+	});
+});
+
+describe("the provider's webhooks, signed, delivered more than once (ISS-0041)", () => {
+	const deliver = async (name: string, raw: string, headers: object) => {
+		const { ApiResponse } = await import("@/server/http/response");
+		const controller =
+			await import("@/server/modules/wallet/wallet.controller");
+		const res = new ApiResponse();
+		await (controller as any)[name](
+			{ rawBody: raw, body: JSON.parse(raw), headers } as any,
+			res
+		);
+		return res.toResponse().status;
+	};
+	const sign = async (key: string, raw: string) =>
+		(await import("@/server/lib/webhook")).hmacSha512(key, raw);
+
+	it("Paystack: a card payment delivered five times at the same moment credits once", async () => {
+		vi.stubEnv("PAYSTACK_KEY", "sk_it");
+		const raw = JSON.stringify({
+			event: "charge.success",
+			data: {
+				reference: "PS-1",
+				amount: 250000, // kobo
+				status: "success",
+				customer: { email: "ada@example.test" },
+			},
+		});
+		const headers = { "x-paystack-signature": await sign("sk_it", raw) };
+		const statuses = await Promise.all(
+			Array.from({ length: 5 }, () =>
+				deliver("WebhookLinkPaystack", raw, headers)
+			)
+		);
+		expect(statuses).toEqual([200, 200, 200, 200, 200]);
+		expect((await walletOf(ada)).available).toBe(3500); // 1000 + NGN 2,500, once
+		expect(await counts()).toMatchObject({ histories: 1, pendings: 1 });
+		vi.unstubAllEnvs();
+		vi.stubEnv(
+			"MONGO_URL",
+			`${process.env.IT_MONGO_URL ?? "mongodb://127.0.0.1:27018"}/${DB}`
+		);
+	});
+
+	it("Monnify: a payment into the wallet delivered three times at the same moment credits once", async () => {
+		vi.stubEnv("MONNIFY_SECRET_KEY", "mk_it");
+		await UseCase.create({ autoFund: "enable" });
+		const raw = JSON.stringify({
+			eventType: "SUCCESSFUL_TRANSACTION",
+			eventData: {
+				transactionReference: "MNFY|1",
+				settlementAmount: 700,
+				paymentMethod: "CARD",
+				product: { type: "WEB_SDK", reference: "ref" },
+				customer: { email: "ada@example.test" },
+			},
+		});
+		const headers = { "monnify-signature": await sign("mk_it", raw) };
+		const statuses = await Promise.all(
+			Array.from({ length: 3 }, () => deliver("WebhookMonnify", raw, headers))
+		);
+		expect(statuses).toEqual([200, 200, 200]);
+		expect((await walletOf(ada)).available).toBe(1700);
+		expect(await counts()).toMatchObject({ histories: 1, pendings: 1 });
+	});
+});
