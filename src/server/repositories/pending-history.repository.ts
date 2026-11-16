@@ -1,4 +1,5 @@
 import PendingHistoryModel from "../models/pending-history.model";
+import { inSession } from "../lib/transaction";
 
 const DECIDED = ["approved", "declined"];
 
@@ -6,11 +7,13 @@ const DECIDED = ["approved", "declined"];
 export const pendingHistoryRepository = {
 	create: async (data: object) => {
 		const doc = new PendingHistoryModel(data);
-		await doc.save();
+		await doc.save(inSession());
 		return doc;
 	},
-	findById: (id: unknown) => PendingHistoryModel.findById(id),
-	remove: (id: unknown) => PendingHistoryModel.findByIdAndDelete(id),
+	findById: (id: unknown) =>
+		PendingHistoryModel.findById(id, null, inSession()),
+	remove: (id: unknown) =>
+		PendingHistoryModel.findByIdAndDelete(id, inSession()),
 
 	/**
 	 * Records the agent's decision ONLY if nobody has decided yet, in one update. Returns the record as it was
@@ -21,10 +24,14 @@ export const pendingHistoryRepository = {
 		PendingHistoryModel.findOneAndUpdate(
 			{ _id: id, action: { $nin: DECIDED } },
 			{ action },
-			{ new: false }
+			inSession({ new: false })
 		),
 	setAction: (id: unknown, action: string) =>
-		PendingHistoryModel.findByIdAndUpdate(id, { action }, { new: true }),
+		PendingHistoryModel.findByIdAndUpdate(
+			id,
+			{ action },
+			inSession({ new: true })
+		),
 
 	/** The record with the people and wallet histories it refers to, for showing to the agent. */
 	findDetailed: (id: unknown) =>

@@ -3,6 +3,7 @@ import moment from "moment";
 import { getUniquePasscode, numberWithCommas } from "../../lib/api-helpers";
 import { serialPrefix } from "../../lib/brand";
 import { ServiceError } from "../../lib/service-error";
+import { inTransaction } from "../../lib/transaction";
 import type { ActorContext } from "../../services/context";
 import { bonusRepository } from "../../repositories/bonus.repository";
 import { pendingHistoryRepository } from "../../repositories/pending-history.repository";
@@ -17,8 +18,9 @@ import {
 // Everything in the wallet module that moves money between or into wallets by a person's decision (ADR 0006):
 // sweeping a bonus into the spendable balance, the agent's bonuses, manual top-ups and deductions, transfers
 // between users, and the agent's approval of fundings that were held. Each balance change is one atomic
-// repository call, the history records the balance the database reports, and a failure after the money moved
-// moves it back (ISS-0025).
+// repository call (ISS-0025), the history records the balance the database reports, and the balance change and
+// its records are ONE unit of work (ADR 0014): kept together or not at all. The bonus to many people is the
+// exception: it can touch every wallet on the site, too much for one unit of work, so it still undoes by hand.
 
 export type { ActorContext };
 
@@ -97,53 +99,43 @@ export async function moveToAvailable(
 			"domain"
 		);
 	const userId = ctx.user._id;
-	const { wallet, moved } = await walletRepository.sweepToAvailable(
-		userId,
-		"live",
-		pocket
-	);
-	if (!moved)
-		throw new ServiceError(400, `You do not have any ${pocket} available`);
+	return inTransaction(async () => {
+		const { wallet, moved } = await walletRepository.sweepToAvailable(
+			userId,
+			"live",
+			pocket
+		);
+		if (!moved)
+			throw new ServiceError(400, `You do not have any ${pocket} available`);
 
-	const availableAfter = balanceOf(wallet, "live", "available");
-	const description = `Moved ${pocket} to available amount`;
-	const written: any[] = [];
-	try {
-		written.push(
-			await walletHistoryRepository.create({
-				user: userId,
-				prevBalance: moved,
-				balance: 0,
-				type: "debit",
-				title: pocket,
-				usage: pocket,
-				deviceProperties: ctx.deviceInfo,
-				description,
-				amount: moved,
-				item_id: await historySerial(userId, pocket),
-			})
-		);
-		written.push(
-			await walletHistoryRepository.create({
-				user: userId,
-				prevBalance: availableAfter - moved,
-				balance: availableAfter,
-				type: "credit",
-				title: "wallet",
-				deviceProperties: ctx.deviceInfo,
-				usage: "fund",
-				description,
-				amount: moved,
-				item_id: await historySerial(userId, "available"),
-			})
-		);
-	} catch (error) {
-		for (const h of written) await walletHistoryRepository.remove(h._id);
-		await walletRepository.add(userId, "live", "available", -moved);
-		await walletRepository.add(userId, "live", pocket, moved);
-		throw error;
-	}
-	return moved;
+		const availableAfter = balanceOf(wallet, "live", "available");
+		const description = `Moved ${pocket} to available amount`;
+		await walletHistoryRepository.create({
+			user: userId,
+			prevBalance: moved,
+			balance: 0,
+			type: "debit",
+			title: pocket,
+			usage: pocket,
+			deviceProperties: ctx.deviceInfo,
+			description,
+			amount: moved,
+			item_id: await historySerial(userId, pocket),
+		});
+		await walletHistoryRepository.create({
+			user: userId,
+			prevBalance: availableAfter - moved,
+			balance: availableAfter,
+			type: "credit",
+			title: "wallet",
+			deviceProperties: ctx.deviceInfo,
+			usage: "fund",
+			description,
+			amount: moved,
+			item_id: await historySerial(userId, "available"),
+		});
+		return moved;
+	});
 }
 
 // ---- the agent's bonuses ----------------------------------------------------------------------------------------
@@ -253,11 +245,14 @@ export async function topUpWallet(
 	const { user: person, wallet } = await findAccountChecked(input);
 	const amount = Number(input.amount);
 
-	const after = await walletRepository.credit(wallet.user, ctx.domain, amount);
-	const balance = balanceOf(after, ctx.domain, "available");
-	let history: any, pending: any;
-	try {
-		history = await walletHistoryRepository.create({
+	const history = await inTransaction(async () => {
+		const after = await walletRepository.credit(
+			wallet.user,
+			ctx.domain,
+			amount
+		);
+		const balance = balanceOf(after, ctx.domain, "available");
+		const written = await walletHistoryRepository.create({
 			user: wallet.user,
 			prevBalance: balance - amount,
 			balance,
@@ -271,7 +266,7 @@ export async function topUpWallet(
 			item_id: await historySerial(person?._id, "available"),
 			data: input,
 		});
-		pending = await pendingHistoryRepository.create({
+		await pendingHistoryRepository.create({
 			data: input,
 			user: wallet.user,
 			amount,
@@ -279,15 +274,11 @@ export async function topUpWallet(
 			status: true,
 			type: "manual",
 			action: "approved",
-			wallet: history._id,
+			wallet: written._id,
 			provider: "manual",
 		});
-	} catch (error) {
-		if (pending) await pendingHistoryRepository.remove(pending._id);
-		if (history) await walletHistoryRepository.remove(history._id);
-		await walletRepository.credit(wallet.user, ctx.domain, -amount);
-		throw error;
-	}
+		return written;
+	});
 	return { history, person, amount };
 }
 
@@ -302,10 +293,14 @@ export async function debitUserWallet(
 	const { user: person, wallet } = await findAccountChecked(input);
 	const amount = Number(input.amount);
 
-	const after = await walletRepository.credit(wallet.user, ctx.domain, -amount);
-	const balance = balanceOf(after, ctx.domain, "available");
-	try {
-		const history = await walletHistoryRepository.create({
+	const history = await inTransaction(async () => {
+		const after = await walletRepository.credit(
+			wallet.user,
+			ctx.domain,
+			-amount
+		);
+		const balance = balanceOf(after, ctx.domain, "available");
+		return walletHistoryRepository.create({
 			user: wallet.user,
 			prevBalance: balance + amount,
 			balance,
@@ -319,11 +314,8 @@ export async function debitUserWallet(
 			item_id: await historySerial(person?._id, "available"),
 			data: input,
 		});
-		return { history, person, amount };
-	} catch (error) {
-		await walletRepository.credit(wallet.user, ctx.domain, amount);
-		throw error;
-	}
+	});
+	return { history, person, amount };
 }
 
 async function findAccountChecked(input: AccountAmountInput) {
@@ -405,34 +397,31 @@ export async function transferFunds(
 		throw insufficientBalance();
 
 	const now = usecase?.autoFund === "enable";
-	let senderBefore = balanceOf(senderWallet, ctx.domain, "available");
-	let recipientBefore = balanceOf(recipientWallet, ctx.domain, "available");
-	let moved = false;
-	if (now) {
-		const taken = await walletRepository.debit(senderId, ctx.domain, amount);
-		if (!taken) throw insufficientBalance(); // spent elsewhere between the check and now
-		const given = await walletRepository.credit(
-			recipientWallet.user,
-			ctx.domain,
-			amount
-		);
-		moved = true;
-		senderBefore = balanceOf(taken, ctx.domain, "available") + amount;
-		recipientBefore = balanceOf(given, ctx.domain, "available") - amount;
-	}
+	const outgoing = await inTransaction(async () => {
+		let senderBefore = balanceOf(senderWallet, ctx.domain, "available");
+		let recipientBefore = balanceOf(recipientWallet, ctx.domain, "available");
+		if (now) {
+			const taken = await walletRepository.debit(senderId, ctx.domain, amount);
+			if (!taken) throw insufficientBalance(); // spent elsewhere between the check and now
+			const given = await walletRepository.credit(
+				recipientWallet.user,
+				ctx.domain,
+				amount
+			);
+			senderBefore = balanceOf(taken, ctx.domain, "available") + amount;
+			recipientBefore = balanceOf(given, ctx.domain, "available") - amount;
+		}
 
-	const state = {
-		status: now,
-		statusText: now ? "funded" : "pending",
-		domain: ctx.domain,
-		channel: ctx.channel,
-		deviceProperties: ctx.deviceInfo,
-		amount,
-		data: input,
-	};
-	let outgoing: any, incoming: any, pending: any;
-	try {
-		outgoing = await walletHistoryRepository.create({
+		const state = {
+			status: now,
+			statusText: now ? "funded" : "pending",
+			domain: ctx.domain,
+			channel: ctx.channel,
+			deviceProperties: ctx.deviceInfo,
+			amount,
+			data: input,
+		};
+		const sent = await walletHistoryRepository.create({
 			...state,
 			user: senderId,
 			prevBalance: senderBefore,
@@ -441,7 +430,7 @@ export async function transferFunds(
 			description: `Fund transfer to ${recipient?.lastName} ${recipient?.firstName}`,
 			item_id: await historySerial(senderId, "available"),
 		});
-		incoming = await walletHistoryRepository.create({
+		const received = await walletHistoryRepository.create({
 			...state,
 			user: recipientWallet.user,
 			prevBalance: recipientBefore,
@@ -450,28 +439,20 @@ export async function transferFunds(
 			description: `Fund transfer by ${ctx.user?.lastName} ${ctx.user?.firstName}`,
 			item_id: await historySerial(recipientWallet.user, "available"),
 		});
-		pending = await pendingHistoryRepository.create({
-			data: [outgoing._id, incoming._id],
+		await pendingHistoryRepository.create({
+			data: [sent._id, received._id],
 			user: senderId,
 			amount,
 			statusText: "successful",
 			status: true,
 			type: "transfer",
 			action: now ? "approved" : "pending",
-			wallet: outgoing._id,
-			wallet2: incoming._id,
+			wallet: sent._id,
+			wallet2: received._id,
 			provider: "wallet",
 		});
-	} catch (error) {
-		if (pending) await pendingHistoryRepository.remove(pending._id);
-		if (incoming) await walletHistoryRepository.remove(incoming._id);
-		if (outgoing) await walletHistoryRepository.remove(outgoing._id);
-		if (moved) {
-			await walletRepository.credit(recipientWallet.user, ctx.domain, -amount);
-			await walletRepository.credit(senderId, ctx.domain, amount);
-		}
-		throw error;
-	}
+		return sent;
+	});
 	return { history: outgoing, recipient, amount, funded: now };
 }
 
@@ -479,7 +460,8 @@ export async function transferFunds(
 
 /**
  * Approves a held funding or transfer (the money moves now), or declines a held transfer (nothing moves).
- * The decision is claimed atomically first, so two approvals at once cannot both credit.
+ * The decision is claimed with a conditional update inside the same unit of work as the money, so two approvals
+ * at once cannot both credit, and a failure half-way leaves the funding undecided.
  */
 export async function resolvePending(id: unknown, decline: boolean) {
 	const held = await pendingHistoryRepository.findById(id);
@@ -555,36 +537,23 @@ export async function resolvePending(id: unknown, decline: boolean) {
 	}
 
 	const action = decline ? "declined" : "approved";
-	const claimed = await pendingHistoryRepository.decide(id, action);
-	if (!claimed) throw already("approved"); // someone decided between the check and now
+	await inTransaction(async () => {
+		const claimed = await pendingHistoryRepository.decide(id, action);
+		if (!claimed) throw already("approved"); // someone decided between the check and now
 
-	const credited: unknown[] = [];
-	let taken = false;
-	try {
-		if (!isTransfer) {
-			await walletRepository.credit(held.user, "live", amount);
-			credited.push(held.user);
-		} else if (!decline) {
+		if (!isTransfer) await walletRepository.credit(held.user, "live", amount);
+		else if (!decline) {
 			const sender = await walletRepository.debit(held.user, "live", amount);
-			if (!sender) throw await senderShort();
-			taken = true;
+			if (!sender) throw await senderShort(); // spent meanwhile: the decision is not kept either
 			for (const history of histories)
-				if (history?.user?.toString() !== held?.user?.toString()) {
+				if (history?.user?.toString() !== held?.user?.toString())
 					await walletRepository.credit(history.user, "live", amount);
-					credited.push(history.user);
-				}
 		}
 		for (const history of histories)
 			await walletHistoryRepository.update(history._id, {
 				status: true,
 				statusText: decline ? "rejected" : "funded",
 			});
-	} catch (error) {
-		for (const userId of credited)
-			await walletRepository.credit(userId, "live", -amount);
-		if (taken) await walletRepository.credit(held.user, "live", amount);
-		await pendingHistoryRepository.setAction(id, claimed.action);
-		throw error;
-	}
+	});
 	return { held, detailed: await pendingHistoryRepository.findDetailed(id) };
 }

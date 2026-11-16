@@ -1,4 +1,5 @@
 import AirtimeConverter from "../models/airtime-converter.model";
+import { inSession } from "../lib/transaction";
 
 /** Airtime-to-cash conversion requests. */
 export const airtimeConverterRepository = {
@@ -14,9 +15,13 @@ export const airtimeConverterRepository = {
 		AirtimeConverter.findOneAndUpdate(
 			{ _id: id, status: false },
 			{ status: true, statusText: "delivered" },
-			{ new: false }
+			inSession({ new: false })
 		),
 	/** Undoes `complete` when the payout failed, restoring the state the claim saw. */
 	reopen: (id: unknown, statusText: string) =>
-		AirtimeConverter.findByIdAndUpdate(id, { status: false, statusText }),
+		AirtimeConverter.findByIdAndUpdate(
+			id,
+			{ status: false, statusText },
+			inSession()
+		),
 };

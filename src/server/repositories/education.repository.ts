@@ -1,5 +1,6 @@
 import EducationPinModel from "../models/education-pin.model";
 import EducationPlanModel from "../models/education-plan.model";
+import { inSession } from "../lib/transaction";
 
 export const educationRepository = {
 	findPlan: (id: unknown, domain: string) =>
@@ -15,13 +16,8 @@ export const educationRepository = {
 		(
 			await EducationPinModel.updateMany(
 				{ _id: { $in: pinIds }, isBought: false },
-				{ isBought: true, boughtBy: userId }
+				{ isBought: true, boughtBy: userId },
+				inSession()
 			)
 		).modifiedCount,
-	/** Puts PINs back in stock (undoing markSold). */
-	markUnsold: (pinIds: unknown[], userId: unknown) =>
-		EducationPinModel.updateMany(
-			{ _id: { $in: pinIds }, boughtBy: userId },
-			{ isBought: false, $unset: { boughtBy: 1 } }
-		),
 };

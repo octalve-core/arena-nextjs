@@ -1,0 +1,441 @@
+import {
+	afterAll,
+	afterEach,
+	beforeAll,
+	beforeEach,
+	describe,
+	expect,
+	it,
+	vi,
+} from "vitest";
+import mongoose from "mongoose";
+
+// ADR 0014: a change to money and its records is ONE unit of work, kept together or not at all. That is a
+// promise the database keeps, so it is tested against a real MongoDB replica set (`pnpm db:up`): a failure is
+// injected after each step, and requests are made at the same moment.
+const DB = `arena_it_unit_of_work_${process.pid}`;
+vi.stubEnv(
+	"MONGO_URL",
+	`${process.env.IT_MONGO_URL ?? "mongodb://127.0.0.1:27018"}/${DB}`
+);
+
+type Repos = {
+	walletRepository: typeof import("@/server/repositories/wallet.repository").walletRepository;
+	walletHistoryRepository: typeof import("@/server/repositories/wallet-history.repository").walletHistoryRepository;
+	transactionRepository: typeof import("@/server/repositories/transaction.repository").transactionRepository;
+	pendingHistoryRepository: typeof import("@/server/repositories/pending-history.repository").pendingHistoryRepository;
+};
+let repos: Repos;
+let inTransaction: typeof import("@/server/lib/transaction").inTransaction;
+let purchase: typeof import("@/server/services/purchase.service");
+let transactions: typeof import("@/server/modules/transactions/transactions.service");
+let wallets: typeof import("@/server/modules/wallet/wallet.service");
+let upgrade: typeof import("@/server/modules/upgrade/upgrade.service");
+let converter: typeof import("@/server/modules/airtime/airtime-converter.service");
+let Request: any, Conversion: any, UseCase: any;
+let Wallet: any, Transaction: any, History: any, Pending: any, User: any;
+
+const ada = new mongoose.Types.ObjectId();
+const bola = new mongoose.Types.ObjectId();
+const person = (_id: unknown, name: string, n: number) => ({
+	_id,
+	firstName: name,
+	lastName: "Test",
+	email: `${name.toLowerCase()}@example.test`,
+	telephone: `0800000000${n}`,
+	bvn: `1111111111${n}`,
+	password: "x",
+});
+
+beforeAll(async () => {
+	const { default: connectDB } = await import("@/server/lib/db");
+	await connectDB();
+	({ inTransaction } = await import("@/server/lib/transaction"));
+	repos = {
+		...(await import("@/server/repositories/wallet.repository")),
+		...(await import("@/server/repositories/wallet-history.repository")),
+		...(await import("@/server/repositories/transaction.repository")),
+		...(await import("@/server/repositories/pending-history.repository")),
+	};
+	purchase = await import("@/server/services/purchase.service");
+	transactions =
+		await import("@/server/modules/transactions/transactions.service");
+	wallets = await import("@/server/modules/wallet/wallet.service");
+	upgrade = await import("@/server/modules/upgrade/upgrade.service");
+	converter =
+		await import("@/server/modules/airtime/airtime-converter.service");
+	Request = (await import("@/server/models/become-agent.model")).default;
+	Conversion = (await import("@/server/models/airtime-converter.model"))
+		.default;
+	UseCase = (await import("@/server/models/use-case.model")).default;
+	Wallet = (await import("@/server/models/wallet.model")).default;
+	Transaction = (await import("@/server/models/transaction.model")).default;
+	History = (await import("@/server/models/wallet-history.model")).default;
+	Pending = (await import("@/server/models/pending-history.model")).default;
+	User = (await import("@/server/models/user.model")).default;
+	for (const model of [
+		Wallet,
+		Transaction,
+		History,
+		Pending,
+		User,
+		Request,
+		Conversion,
+		UseCase,
+	])
+		await model.init();
+});
+afterAll(async () => {
+	await mongoose.connection.dropDatabase();
+	await mongoose.disconnect();
+});
+beforeEach(async () => {
+	for (const model of [
+		Wallet,
+		Transaction,
+		History,
+		Pending,
+		User,
+		Request,
+		Conversion,
+		UseCase,
+	])
+		await model.deleteMany({});
+	await User.create([person(ada, "Ada", 1), person(bola, "Bola", 2)]);
+	await Wallet.create([
+		{ user: ada, wallet_id: "W-ADA", available: 1000, test_available: 1000 },
+		{ user: bola, wallet_id: "W-BOLA", available: 200, test_available: 200 },
+	]);
+});
+afterEach(() => vi.restoreAllMocks());
+
+const walletOf = async (user: unknown) =>
+	(await Wallet.findOne({ user })).toObject();
+const counts = async () => ({
+	transactions: await Transaction.countDocuments(),
+	histories: await History.countDocuments(),
+	pendings: await Pending.countDocuments(),
+});
+/** Makes the Nth call of a repository method fail, as a database error half-way through would. */
+const failOnCall = (repo: any, method: string, nth: number) => {
+	const real = repo[method];
+	let calls = 0;
+	vi.spyOn(repo, method).mockImplementation((...args: any[]) => {
+		calls += 1;
+		if (calls === nth) return Promise.reject(new Error(`injected: ${method}`));
+		return real(...args);
+	});
+};
+
+const ctx = (user: unknown, domain: "live" | "test" = "test") => ({
+	user: { _id: user, firstName: "Ada", lastName: "Test" },
+	domain,
+	channel: "web",
+});
+/** A purchase on the test balances (no provider is asked), with a 2% commission. */
+const buy = (amount = 300) =>
+	purchase.chargeAndRecord({
+		ctx: ctx(ada),
+		amount,
+		type: "airtime",
+		serialCode: "TN|A",
+		provider: { path: "unused", body: {} },
+		succeeded: () => ({ properties: { resData: { code: 200 } } }),
+		refused: () => ({}),
+		history: { usage: "airtime", description: "airtime purchase" },
+		commission: {
+			percent: 2,
+			usage: "airtime",
+			description: "airtime commission",
+		},
+	});
+
+describe("inTransaction (real MongoDB replica set)", () => {
+	it("keeps everything when the work finishes", async () => {
+		await inTransaction(async () => {
+			await repos.walletRepository.credit(ada, "live", 50);
+			await repos.walletHistoryRepository.create({
+				user: ada,
+				amount: 50,
+				item_id: "WH|W|01|x",
+			});
+		});
+		expect((await walletOf(ada)).available).toBe(1050);
+		expect((await counts()).histories).toBe(1);
+	});
+
+	it("keeps nothing when the work throws, and rethrows the error", async () => {
+		await expect(
+			inTransaction(async () => {
+				await repos.walletRepository.credit(ada, "live", 50);
+				await repos.walletHistoryRepository.create({
+					user: ada,
+					amount: 50,
+					item_id: "WH|W|01|x",
+				});
+				throw new Error("half-way");
+			})
+		).rejects.toThrow("half-way");
+		expect((await walletOf(ada)).available).toBe(1000);
+		expect((await counts()).histories).toBe(0);
+	});
+
+	it("work inside the unit sees what the unit wrote before it is committed", async () => {
+		await inTransaction(async () => {
+			await repos.walletRepository.credit(ada, "live", 50);
+			expect((await repos.walletRepository.findByUser(ada)).available).toBe(
+				1050
+			);
+			// ... and nobody outside does
+			expect((await walletOf(ada)).available).toBe(1000);
+		});
+	});
+});
+
+describe("a purchase is recorded as one unit of work", () => {
+	it("records the transaction, both histories and the commission", async () => {
+		await buy(300);
+		expect(await walletOf(ada)).toMatchObject({
+			test_available: 700,
+			test_commission: 6,
+		});
+		expect(await counts()).toMatchObject({ transactions: 1, histories: 2 });
+	});
+
+	it.each([
+		["the transaction", "transactionRepository", 1],
+		["the wallet history", "walletHistoryRepository", 1],
+		["the commission history", "walletHistoryRepository", 2],
+	] as const)(
+		"a failure writing %s leaves no record and the balance as it was",
+		async (_what, repo, nth) => {
+			failOnCall(repos[repo], "create", nth);
+			await expect(buy(300)).rejects.toThrow(/injected/);
+			expect(await walletOf(ada)).toMatchObject({
+				test_available: 1000,
+				test_commission: 0,
+			});
+			expect(await counts()).toMatchObject({ transactions: 0, histories: 0 });
+		}
+	);
+
+	it("ten purchases of 300 at the same moment against 1,000: three succeed, each fully recorded", async () => {
+		const results = await Promise.allSettled(
+			Array.from({ length: 10 }, () => buy(300))
+		);
+		expect(results.filter(r => r.status === "fulfilled")).toHaveLength(3);
+		expect(await walletOf(ada)).toMatchObject({
+			test_available: 100,
+			test_commission: 18,
+		});
+		expect(await counts()).toMatchObject({ transactions: 3, histories: 6 });
+	});
+});
+
+describe("the agent's actions on a pending transaction", () => {
+	const pending = (charged: boolean) =>
+		Transaction.create({
+			user: ada,
+			type: "airtime",
+			item_id: `TN|A|01|${Math.random()}`,
+			amount: 300,
+			reference: `ref-${Math.random()}`,
+			status: false,
+			charged,
+			code: 400,
+			description: "airtime",
+			properties: { resData: { code: 400 } },
+		});
+
+	it("failing one twice at the same moment refunds once", async () => {
+		const trans = await pending(true);
+		const done = await Promise.all([
+			transactions.failPending(trans),
+			transactions.failPending(trans),
+		]);
+		expect(done.filter(Boolean)).toHaveLength(1);
+		expect((await walletOf(ada)).available).toBe(1300);
+		expect((await Transaction.findById(trans._id)).charged).toBe(false);
+	});
+
+	it("a failure during the refund leaves the transaction pending and charged", async () => {
+		const trans = await pending(true);
+		await History.create({
+			user: ada,
+			transaction: trans._id,
+			amount: 300,
+			item_id: "WH|W|01|x",
+		});
+		failOnCall(repos.walletHistoryRepository, "update", 1);
+		await expect(transactions.failPending(trans)).rejects.toThrow(/injected/);
+		expect((await walletOf(ada)).available).toBe(1000);
+		expect(await Transaction.findById(trans._id)).toMatchObject({
+			status: false,
+			charged: true,
+			code: 400,
+		});
+	});
+
+	it("confirming one that was refunded, twice at the same moment, charges once", async () => {
+		const trans = await pending(false);
+		const done = await Promise.all([
+			transactions.confirmPending(trans),
+			transactions.confirmPending(trans),
+		]);
+		expect(done.filter(Boolean)).toHaveLength(1);
+		expect((await walletOf(ada)).available).toBe(700);
+	});
+
+	it("deleting with a refund, twice at the same moment, refunds once", async () => {
+		const trans = await pending(true);
+		const done = await Promise.all([
+			transactions.deleteTransaction(ctx(ada, "live"), trans, true),
+			transactions.deleteTransaction(ctx(ada, "live"), trans, true),
+		]);
+		expect(done.filter(Boolean)).toHaveLength(1);
+		expect((await walletOf(ada)).available).toBe(1300);
+		expect(await counts()).toMatchObject({ transactions: 0, histories: 1 });
+	});
+
+	it("a delete whose reversal cannot be written keeps the transaction and refunds nothing", async () => {
+		const trans = await pending(true);
+		failOnCall(repos.walletHistoryRepository, "create", 1);
+		await expect(
+			transactions.deleteTransaction(ctx(ada, "live"), trans, true)
+		).rejects.toThrow(/injected/);
+		expect((await walletOf(ada)).available).toBe(1000);
+		expect(await counts()).toMatchObject({ transactions: 1, histories: 0 });
+	});
+});
+
+describe("a transfer between two people", () => {
+	const send = (amount: number) =>
+		wallets.transferFunds(
+			ctx(ada, "live"),
+			{ type: "email", user: "bola@example.test", amount },
+			{ autoFund: "enable" }
+		);
+
+	it("moves the money and writes both histories and the record", async () => {
+		await send(400);
+		expect((await walletOf(ada)).available).toBe(600);
+		expect((await walletOf(bola)).available).toBe(600);
+		expect(await counts()).toMatchObject({ histories: 2, pendings: 1 });
+	});
+
+	it.each([
+		["the sender's history", "walletHistoryRepository", 1],
+		["the recipient's history", "walletHistoryRepository", 2],
+		["the transfer record", "pendingHistoryRepository", 1],
+	] as const)(
+		"a failure writing %s leaves both balances as they were and no record",
+		async (_what, repo, nth) => {
+			failOnCall(repos[repo], "create", nth);
+			await expect(send(400)).rejects.toThrow(/injected/);
+			expect((await walletOf(ada)).available).toBe(1000);
+			expect((await walletOf(bola)).available).toBe(200);
+			expect(await counts()).toMatchObject({ histories: 0, pendings: 0 });
+		}
+	);
+
+	it("five transfers of 400 at the same moment from 1,000: two go through, nothing is lost or made", async () => {
+		const results = await Promise.allSettled(
+			Array.from({ length: 5 }, () => send(400))
+		);
+		expect(results.filter(r => r.status === "fulfilled")).toHaveLength(2);
+		const [a, b] = [await walletOf(ada), await walletOf(bola)];
+		expect(a.available).toBe(200);
+		expect(b.available).toBe(1000);
+		expect(await counts()).toMatchObject({ histories: 4, pendings: 2 });
+	});
+});
+
+describe("an upgrade to reseller", () => {
+	const ask = async () => {
+		await UseCase.create({ resellerUpgradeFee: 400 });
+		return Request.create({
+			user: ada,
+			privilege: "reseller",
+			status: false,
+			stateOfResidence: "Lagos",
+			businessName: "Ada Stores",
+		});
+	};
+
+	it("takes the fee, writes the history, answers the request and changes the privilege", async () => {
+		const request = await ask();
+		await upgrade.approveUpgrade(ctx(bola, "live"), String(request._id));
+		expect((await walletOf(ada)).available).toBe(600);
+		expect((await User.findById(ada)).privilege).toBe("reseller");
+		expect((await Request.findById(request._id)).status).toBe(true);
+		expect((await counts()).histories).toBe(1);
+	});
+
+	it("a failure changing the privilege keeps the fee, the history and the answer undone", async () => {
+		const request = await ask();
+		const users = await import("@/server/repositories/user.repository");
+		failOnCall(users.userRepository, "setPrivilege", 1);
+		await expect(
+			upgrade.approveUpgrade(ctx(bola, "live"), String(request._id))
+		).rejects.toThrow(/injected/);
+		expect((await walletOf(ada)).available).toBe(1000);
+		expect((await Request.findById(request._id)).status).toBe(false);
+		expect((await counts()).histories).toBe(0);
+	});
+
+	it("approving twice at the same moment takes the fee once", async () => {
+		const request = await ask();
+		const done = await Promise.allSettled([
+			upgrade.approveUpgrade(ctx(bola, "live"), String(request._id)),
+			upgrade.approveUpgrade(ctx(bola, "live"), String(request._id)),
+		]);
+		expect(done.filter(r => r.status === "fulfilled")).toHaveLength(1);
+		expect((await walletOf(ada)).available).toBe(600);
+	});
+});
+
+describe("an airtime-to-cash conversion paid into the wallet", () => {
+	const ask = () =>
+		Conversion.create({
+			user: ada,
+			reference: `conv-${Math.random()}`,
+			item_id: `AC|01|${Math.random()}`,
+			network: "MTN",
+			amount: 1000,
+			returnAmount: 800,
+			credit_mode: "wallet",
+			status: false,
+			statusText: "pending",
+		});
+
+	it("credits the wallet, writes the history and marks it delivered", async () => {
+		const conversion = await ask();
+		await converter.completeConversion(
+			ctx(bola, "live"),
+			String(conversion._id)
+		);
+		expect((await walletOf(ada)).available).toBe(1800);
+		expect((await Conversion.findById(conversion._id)).status).toBe(true);
+		expect((await counts()).histories).toBe(1);
+	});
+
+	it("a failure writing the history leaves the wallet unchanged and the conversion open", async () => {
+		const conversion = await ask();
+		failOnCall(repos.walletHistoryRepository, "create", 1);
+		await expect(
+			converter.completeConversion(ctx(bola, "live"), String(conversion._id))
+		).rejects.toThrow(/injected/);
+		expect((await walletOf(ada)).available).toBe(1000);
+		expect((await Conversion.findById(conversion._id)).status).toBe(false);
+	});
+
+	it("completing twice at the same moment pays once", async () => {
+		const conversion = await ask();
+		const done = await Promise.allSettled([
+			converter.completeConversion(ctx(bola, "live"), String(conversion._id)),
+			converter.completeConversion(ctx(bola, "live"), String(conversion._id)),
+		]);
+		expect(done.filter(r => r.status === "fulfilled")).toHaveLength(1);
+		expect((await walletOf(ada)).available).toBe(1800);
+	});
+});

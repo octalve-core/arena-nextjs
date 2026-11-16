@@ -1,4 +1,5 @@
 import moment from "moment";
+import { inSession } from "./transaction";
 
 /**
  * The next serial number in a category: `<category>|NN|<timestamp>`. Throws on failure (the legacy
@@ -6,11 +7,11 @@ import moment from "moment";
  * `query` narrows which existing records count (the user's last 24 hours, usually).
  */
 export async function nextSerialNo(
-	model: { find: (q: any) => Promise<any[]> },
+	model: { find: (q: any, projection?: any, options?: any) => Promise<any[]> },
 	category: string,
 	query?: object
 ): Promise<string> {
-	const existing = await model.find(query ?? {});
+	const existing = await model.find(query ?? {}, null, inSession());
 	const serials = existing
 		.filter(item => category === item.item_id.substring(0, category.length))
 		.map(item =>

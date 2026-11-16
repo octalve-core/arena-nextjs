@@ -1,6 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { ApiResponse } from "@/server/http/response";
 import type { ApiRequest } from "@/server/http/types";
+import { emulateUnitOfWork } from "./helpers/unit-of-work";
 
 /**
  * Characterization tests for POST /api/v1/airtime/buy (buyAirtimePlan). They assert FINAL STATE (the wallet's
@@ -23,6 +24,8 @@ const s = vi.hoisted(() => {
 	};
 	return state;
 });
+// what a failed unit of work puts back (there is no database here)
+emulateUnitOfWork(s, ["wallet", "transactions", "histories"]);
 
 const applyUpdate = (wallet: any, update: any) => {
 	if (update.$inc)
