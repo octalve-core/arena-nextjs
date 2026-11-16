@@ -155,8 +155,8 @@
 		"id": "WT-020",
 		"title": "A purchase the provider accepted but left pending (answer code 400) is stored with status true: the customer's history and the agent's list call it \"successful\", while only the agent's detail dialog still offers validate and fail; the bulk actions need status false, so they only ever reach refused \"retry later\" purchases (labelled \"pending\"). The legacy API stores it the same way",
 		"where": "customer and agent Transactions lists; agent transaction details",
-		"status": "Decided (to do)",
-		"resolution": "Owner decided 2026-11-16: store a pending provider answer as pending and charge once; confirm and the provider callback only change its state (success, or fail with a refund). Closes the double-charge risk in ISS-0029. Existing rows stored as successful need a one-time check.",
+		"status": "Fixed",
+		"resolution": "ISS-0036: a pending provider answer is stored pending (status false, charged true) and charged once; validate and the success callback change state only; fail and the failure callback refund; tests/unit/transactions-service.test.ts, airtime-buy.test.ts",
 		"match": "^$"
 	},
 	{
@@ -261,6 +261,14 @@
 		"where": "server, converter and manual bank accounts",
 		"status": "Fixed",
 		"resolution": "ISS-0035 (7); PAYSTACK_API_ENDPOINT; tests/unit/paystack-base.test.ts",
+		"match": "^$"
+	},
+	{
+		"id": "WT-034",
+		"title": "The agent's Users list showed the balances and statuses from sign-in: it was fetched once at login and not again when Users was opened, so a refund, charge or top-up the agent had just made did not show",
+		"where": "agent, Users",
+		"status": "Fixed",
+		"resolution": "ISS-0036 (4); opening Users fetches the list again; covered by the balance checks in the walkthrough's transactions chapter",
 		"match": "^$"
 	}
 ]

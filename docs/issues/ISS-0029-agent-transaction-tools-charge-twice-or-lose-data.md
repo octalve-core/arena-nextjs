@@ -22,7 +22,7 @@ Where: `src/server/modules/transactions/transactions.controller.ts` (was 2,706 l
 
 ## Needs a decision
 
-1. **Pending purchases may be charged twice.** A customer's pending (code 400) purchase is debited when it is made. Confirming it, or the provider's success callback, debits again. The legacy design reads that way and the behaviour is kept, but it looks like a double charge. Decision needed: is a pending purchase already paid for?
+1. **(Decided and fixed in [ISS-0036](ISS-0036-pending-purchases-were-called-successful-and-charged-again.md): a pending purchase is charged once.)** **Pending purchases may be charged twice.** A customer's pending (code 400) purchase is debited when it is made. Confirming it, or the provider's success callback, debits again. The legacy design reads that way and the behaviour is kept, but it looks like a double charge. Decision needed: is a pending purchase already paid for?
 2. **Education price for an agent-recorded purchase.** It follows the _agent's_ privilege and reads `reseller_price`, while the plan stores `resellerPrice` (so the reseller price is never found) and the person billed is the customer. Decision needed: bill by the customer's privilege and fix the field name?
 
 ## How it was found

@@ -1,7 +1,9 @@
+import { isCharged } from "../../lib/transaction-money";
 import type { ApiRequest, ApiResponse, NextFn } from "../../http/types";
 import {
 	applyProviderUpdate,
 	confirmPending,
+	failPending,
 	deleteTransaction as removeTransaction,
 	recordManualTransaction,
 } from "./transactions.service";
@@ -427,7 +429,7 @@ export const deleteTransaction = async (req: ApiRequest, res: ApiResponse) => {
 		}
 		// charged but never delivered (no provider answer, or still pending): the money goes back
 		const refund =
-			!!findTrans?.status &&
+			isCharged(findTrans) &&
 			(!findTrans?.properties?.resData ||
 				findTrans?.properties?.resData?.code === 400);
 		const deleted = await removeTransaction(
@@ -482,7 +484,8 @@ export const deleteMultipleTransaction = async (
 			// a delivered transaction is kept; anything else goes, and is refunded if it had been charged
 			const resData = findTrans?.properties?.resData;
 			if (resData && resData?.code === 200) continue;
-			const refund = !!findTrans?.status && (!resData || resData?.code === 400);
+			const refund =
+				isCharged(findTrans) && (!resData || resData?.code === 400);
 			await removeTransaction(purchaseContextOf(req), findTrans, refund);
 		}
 		res.json({
@@ -549,29 +552,20 @@ export const failTransaction = async (req: ApiRequest, res: ApiResponse) => {
 				"status"
 			);
 
-		if (findTrans?.properties?.resData?.code === 400) {
-			await TransactionModel.findByIdAndUpdate(
-				findTrans?._id,
-				{
-					statusText: "failed",
-					properties: {
-						...findTrans?.properties,
-						resData: {
-							...findTrans?.properties?.resData,
-							code: 300,
-						},
-					},
-					code: 300,
-					case: "manual",
-				},
-				{ new: true }
+		// only a pending transaction can be failed, and only once; a person who had paid is refunded
+		if (!(await failPending(findTrans)))
+			return ErrorResponse(
+				res,
+				404,
+				"Transaction was not a pending transaction",
+				"status"
 			);
-		}
 
 		res.json({
 			msg: `Transaction, ${findTrans?.description} failed successfully`,
 		});
 	} catch (error) {
+		if (error instanceof ServiceError) return respondServiceError(res, error);
 		console.log(error.message);
 		return res.status(500).json({
 			error: [{ msg: `Server Error: ${error.message}`, param: "server" }],
@@ -612,25 +606,8 @@ export const failedMultipleTransaction = async (
 			if (checkId) {
 				let findTrans = await TransactionModel.findById(id?.[i]);
 
-				if (!findTrans?.status) {
-					if (findTrans?.properties?.resData?.code === 400)
-						await TransactionModel.findByIdAndUpdate(
-							findTrans?._id,
-							{
-								statusText: "failed",
-								properties: {
-									...findTrans?.properties,
-									resData: {
-										...findTrans?.properties?.resData,
-										code: 300,
-									},
-								},
-								case: "manual",
-								code: 300,
-							},
-							{ new: true }
-						);
-				}
+				if (findTrans?.properties?.resData?.code === 400)
+					await failPending(findTrans);
 			}
 		}
 
@@ -638,6 +615,7 @@ export const failedMultipleTransaction = async (
 			msg: `Transaction(s) failed successfully`,
 		});
 	} catch (error) {
+		if (error instanceof ServiceError) return respondServiceError(res, error);
 		console.log(error.message);
 		return res.status(500).json({
 			error: [{ msg: `Server Error: ${error.message}`, param: "server" }],
@@ -730,12 +708,8 @@ export const successMultipleTransaction = async (
 		for (let i = 0; i < id.length; i++) {
 			if (!isValidObjectId(id?.[i])) continue;
 			const findTrans = await TransactionModel.findById(id?.[i]);
-			if (
-				findTrans &&
-				!findTrans?.status &&
-				findTrans?.properties?.resData?.code === 400
-			)
-				await confirmPending(findTrans, true);
+			if (findTrans && findTrans?.properties?.resData?.code === 400)
+				await confirmPending(findTrans);
 		}
 		res.json({
 			msg: `Transaction(s) validated successfully`,

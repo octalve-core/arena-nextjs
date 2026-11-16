@@ -17,6 +17,8 @@ const TransactionSchema = new mongoose.Schema(
 			type: Boolean,
 			default: true,
 		},
+		// is the person's money taken (see lib/transaction-money.ts)? absent on older transactions: they follow `status`
+		charged: { type: Boolean },
 		properties: { type: Object, default: null },
 		amount: { type: Number, required: true },
 		domain: { type: String, default: "live" },

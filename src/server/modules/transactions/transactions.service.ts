@@ -11,6 +11,7 @@ import {
 	balanceOf,
 	walletRepository,
 } from "../../repositories/wallet.repository";
+import { isCharged } from "../../lib/transaction-money";
 import type { ActorContext } from "../../services/context";
 import { priceFor } from "../data/data.service";
 
@@ -431,6 +432,7 @@ export async function recordManualTransaction(
 			}),
 			reference: input.reference ? input.reference : getUniquePasscode(10),
 			statusText: "success",
+			charged: true,
 			amount: plan.amount,
 		});
 		history = await walletHistoryRepository.create({
@@ -517,27 +519,43 @@ export async function deleteTransaction(
 	return true;
 }
 
-// ---- confirming a pending transaction ----------------------------------------------------------------------
+// ---- confirming or failing a pending transaction ------------------------------------------------------------
 
 /**
- * The agent confirms a pending transaction (the provider's status code 400): it becomes successful and the
- * person's wallet is charged for it. The transaction is claimed with a conditional update first, so confirming
- * twice at the same moment charges once. Returns false when it was no longer pending.
- *
- * `unsettledOnly` also requires that it has not been marked as settled (the bulk confirmation's rule).
+ * A pending transaction (the provider's status code 400) is either already paid for (the provider accepted the
+ * order and the person was charged when they bought it) or not (the provider refused it with "retry later" and
+ * the person was refunded). `isCharged` says which; confirming or failing moves money only as far as that needs.
  */
-export async function confirmPending(
-	trans: any,
-	unsettledOnly = false
-): Promise<boolean> {
+
+/** Gives a transaction's amount back to the person and records it on the wallet history. */
+async function refundTransaction(trans: any, amount: number, via: string) {
+	const after = await walletRepository.credit(trans.user, "live", amount);
+	if (!after) throw new ServiceError(404, "User wallet not found", "user");
+	const balance = balanceOf(after, "live", "available");
+	const history = await walletHistoryRepository.findForTransaction(trans._id);
+	if (history)
+		await walletHistoryRepository.update(history._id, {
+			prevBalance: balance - amount,
+			balance,
+			case: via,
+			type: "credit",
+		});
+	return balance;
+}
+
+/**
+ * The agent confirms a pending transaction: it becomes successful. If the person had not been charged (it had
+ * been refunded when the provider said "retry later") they are charged now; if they had already paid, nothing
+ * moves. The transaction is claimed with a conditional update first, so confirming twice at the same moment
+ * changes it once. Returns false when it was no longer pending.
+ */
+export async function confirmPending(trans: any): Promise<boolean> {
 	const claimed = await transactionRepository.changeIf(
 		trans._id,
-		{
-			"properties.resData.code": 400,
-			...(unsettledOnly ? { status: false } : {}),
-		},
+		{ "properties.resData.code": 400 },
 		{
 			status: true,
+			charged: true,
 			statusText: "successful",
 			code: 200,
 			case: "manual",
@@ -549,6 +567,8 @@ export async function confirmPending(
 		}
 	);
 	if (!claimed) return false;
+	if (isCharged(claimed)) return true; // already paid for: only its state changes
+
 	const amount = Number(trans.amount);
 	let charged = false;
 	try {
@@ -575,14 +595,50 @@ export async function confirmPending(
 	} catch (error) {
 		if (charged)
 			await walletRepository.add(trans.user, "live", "available", amount);
-		await transactionRepository.update(trans._id, {
-			status: claimed.status,
-			statusText: claimed.statusText,
-			code: claimed.code,
-			case: claimed.case,
-			description: claimed.description,
-			properties: claimed.properties,
-		});
+		await transactionRepository.update(trans._id, restoreFields(claimed));
+		throw error;
+	}
+	return true;
+}
+
+/** The fields a claim changed, as they were, for putting a transaction back when what followed failed. */
+const restoreFields = (claimed: any) => ({
+	status: claimed.status,
+	charged: claimed.charged,
+	statusText: claimed.statusText,
+	code: claimed.code,
+	case: claimed.case,
+	description: claimed.description,
+	properties: claimed.properties,
+});
+
+/**
+ * The agent fails a pending transaction. If the person had already paid for it they get the money back; if they
+ * had been refunded already, only the record changes. Claimed like the others, so failing twice refunds once.
+ * Returns false when it was no longer pending.
+ */
+export async function failPending(trans: any): Promise<boolean> {
+	const claimed = await transactionRepository.changeIf(
+		trans._id,
+		{ "properties.resData.code": 400 },
+		{
+			status: false,
+			charged: false,
+			statusText: "failed",
+			code: 300,
+			case: "manual",
+			properties: {
+				...trans.properties,
+				resData: { ...trans.properties?.resData, code: 300 },
+			},
+		}
+	);
+	if (!claimed) return false;
+	if (!isCharged(claimed)) return true;
+	try {
+		await refundTransaction(trans, Number(trans.amount), "manual");
+	} catch (error) {
+		await transactionRepository.update(trans._id, restoreFields(claimed));
 		throw error;
 	}
 	return true;
@@ -602,11 +658,12 @@ export interface ProviderUpdate {
 }
 
 /**
- * The provider tells us a transaction's status changed. Successful -> failed gives the money back; failed ->
- * successful charges it. Each direction is claimed with a conditional update, so the same callback delivered
- * twice at the same moment moves the money once. Extra delivery details (token, units, PIN, voucher) are stored
- * together with the callback: before, each was stored by a separate update built from the old record, so only
- * the last one survived.
+ * The provider tells us a transaction's status changed. Delivered -> not delivered gives the money back;
+ * anything -> delivered charges the person unless they had already paid (a pending purchase they were charged
+ * for); pending or failed -> failed refunds a person who had paid. Each change is claimed with a conditional
+ * update on the code it started from, so the same callback delivered twice at the same moment moves the money
+ * once. Extra delivery details (token, units, PIN, voucher) are stored together with the callback: before, each
+ * was stored by a separate update built from the old record, so only the last one survived.
  */
 export async function applyProviderUpdate(trans: any, data: ProviderUpdate) {
 	const was = trans?.code?.toString();
@@ -624,19 +681,11 @@ export async function applyProviderUpdate(trans: any, data: ProviderUpdate) {
 				code: data?.code || 300,
 				case: "webhook",
 				status: false,
+				charged: false,
 			}
 		);
 		if (!claimed) return;
-		const after = await walletRepository.credit(trans.user, "live", amount);
-		const balance = balanceOf(after, "live", "available");
-		const history = await walletHistoryRepository.findForTransaction(trans._id);
-		if (history)
-			await walletHistoryRepository.update(history._id, {
-				prevBalance: balance - amount,
-				balance,
-				case: "webhook",
-				type: "credit",
-			});
+		await refundTransaction(trans, amount, "webhook");
 		return;
 	}
 
@@ -653,9 +702,11 @@ export async function applyProviderUpdate(trans: any, data: ProviderUpdate) {
 				code: data?.code || 200,
 				case: "webhook",
 				status: true,
+				charged: true,
 			}
 		);
 		if (!claimed) return;
+		if (isCharged(claimed)) return; // they paid when they bought it: only the state changes
 		const after = await walletRepository.add(
 			trans.user,
 			"live",
@@ -674,11 +725,21 @@ export async function applyProviderUpdate(trans: any, data: ProviderUpdate) {
 		return;
 	}
 
-	// failed -> failed (or pending -> failed): only the record changes
-	await transactionRepository.update(trans._id, {
-		statusText: data?.message || "failed",
-		properties: { ...trans.properties, resData: data },
-		code: data?.code || 300,
-		case: "webhook",
-	});
+	// not delivered before and not delivered now: pending, or failed. A purchase that fails after the person paid
+	// for it (pending -> failed) gives their money back; one that was already refunded only changes the record.
+	const failedNow = now !== "400";
+	const claimed = await transactionRepository.changeIf(
+		trans._id,
+		{ code: trans.code },
+		{
+			statusText: data?.message || "failed",
+			properties: { ...trans.properties, resData: data },
+			code: data?.code || 300,
+			case: "webhook",
+			...(failedNow ? { status: false, charged: false } : {}),
+		}
+	);
+	if (!claimed) return;
+	if (failedNow && isCharged(claimed))
+		await refundTransaction(trans, amount, "webhook");
 }

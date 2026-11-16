@@ -257,6 +257,7 @@ export async function chargeAndRecord(
 					item_id: itemId,
 					balance: prevBalance,
 					status: false,
+					charged: false, // refunded just above
 					code: resErr?.code ? resErr?.code : 300,
 					reference: resErr?.reference
 						? resErr?.reference
@@ -294,10 +295,19 @@ export async function chargeAndRecord(
 				);
 		}
 
+		// The provider took the order but has not finished (its answer code is 400): the person has paid, and it
+		// is stored as PENDING (status false) rather than "successful". Confirming it later changes its state only.
+		const made = spec.succeeded(resBuy);
+		const answerCode = resBuy?.data?.code ? resBuy?.data?.code : 200;
+		const pending = [answerCode, (made as any)?.properties?.resData?.code].some(
+			c => Number(c) === 400
+		);
 		const transaction = await transactionRepository.create({
 			...common,
 			item_id: itemId,
 			balance: balanceAfter,
+			status: !pending,
+			charged: true,
 			reference: resBuy?.data?.data?.reference
 				? resBuy?.data?.data?.reference
 				: resBuy?.data?.reference
@@ -307,9 +317,11 @@ export async function chargeAndRecord(
 				? resBuy?.data?.data?.message
 				: resBuy?.data?.message
 					? resBuy?.data?.message
-					: "success",
-			code: resBuy?.data?.code ? resBuy?.data?.code : 200,
-			...spec.succeeded(resBuy),
+					: pending
+						? "pending"
+						: "success",
+			code: answerCode,
+			...made,
 		});
 		created.transaction = transaction;
 

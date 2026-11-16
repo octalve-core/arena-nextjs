@@ -122,6 +122,9 @@ export const UserListOne = () => {
 
 	useEffect(() => {
 		getReload();
+		// The list is loaded once, when the agent signs in. Opening Users fetches it again, so the balances and
+		// statuses shown are the ones after what the agent has done since (the dashboard keeps what it has).
+		if (page !== "dashboard") loadAllUser();
 		// eslint-disable-next-line react-hooks/exhaustive-deps
 	}, []);
 

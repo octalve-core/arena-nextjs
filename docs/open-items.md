@@ -17,7 +17,7 @@ In this order. Each links to the ADR that records the decision.
 
 The final walkthrough is green with every required row ticked (181 of 181). These came out of it; each is also in `tests/walkthrough/findings-ledger.json`.
 
-1. **Pending purchases (WT-020, ISS-0029):** store a pending provider answer as pending and charge once; confirm and the callback change state only.
+1. ~~**Pending purchases (WT-020, ISS-0029):** store a pending provider answer as pending and charge once; confirm and the callback change state only.~~ **Done** ([ISS-0036](issues/ISS-0036-pending-purchases-were-called-successful-and-charged-again.md)).
 2. **Rate limit (WT-017):** count per signed-in user, keep 120 a minute, remove duplicate page fetches.
 3. **Agent is an administrator everywhere (WT-032):** use `seesAllRecords` for the dashboard figures and price rules.
 4. **Entry points for every unreachable page (WT-028):** restore them, demonstrate them in the walkthrough, empty `not-demonstrable.json`.

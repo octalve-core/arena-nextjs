@@ -620,17 +620,55 @@ export async function agentAddsTransactions(wt: Walkthrough): Promise<void> {
 	);
 }
 
+/**
+ * The customer's wallet balance as the agent's Users list shows it, as a number. Opening the page and reading it
+ * are two steps: a step ends when the page has stopped loading, and until then the list still shows what the
+ * store held from an earlier visit.
+ */
+async function customerBalance(wt: Walkthrough, when: string): Promise<number> {
+	const { page } = wt;
+	let balance = 0;
+	await wt.step(
+		`Users: open the list (${when})`,
+		"The agent opens Users to see the customer's balance",
+		async () => {
+			await wt.click(
+				page.getByRole("link", { name: "Users", exact: true }).first()
+			);
+			await expect(page.getByText(CUSTOMER_NAME).first()).toBeVisible();
+		}
+	);
+	await wt.step(
+		`Users: read the balance (${when})`,
+		"The agent reads the customer's balance once the list has loaded",
+		async () => {
+			const row = page
+				.locator("div.row")
+				.filter({ hasText: CUSTOMER_NAME })
+				.last();
+			const text = await wt.read(row);
+			const money = text.match(/([\d,]+\.\d{2})/);
+			expect(money, `no balance in "${text}"`).not.toBeNull();
+			balance = Number(money![1].replace(/,/g, ""));
+		}
+	);
+	return balance;
+}
+
 /** The agent deals with what is stuck: pending purchases and refused ones, one at a time and in bulk. */
 export async function agentManagesTransactions(wt: Walkthrough): Promise<void> {
 	const { page } = wt;
 	const row = (phone: string) =>
 		page.locator("div.row.bland2", { hasText: phone }).first();
+	let before = 0;
 	const open = async (phone: string) => {
 		await wt.click(row(phone).getByText(phone).first());
 		await expect(page.getByRole("dialog")).toContainText(
 			/transaction details/i
 		);
 	};
+
+	before = await customerBalance(wt, "before");
 
 	await wt.step(
 		"Transactions: find what is stuck",
@@ -646,6 +684,9 @@ export async function agentManagesTransactions(wt: Walkthrough): Promise<void> {
 			);
 			await expect(page.getByText("08000000400").first()).toBeVisible();
 			await expect(page.getByText("08000000300").first()).toBeVisible();
+			// a purchase the provider has not finished is PENDING, not successful, and the customer has paid for it
+			await expect(row("08000000400")).toContainText(/pending/i);
+			await expect(row("08000000402")).toContainText(/pending/i);
 		}
 	);
 
@@ -679,6 +720,24 @@ export async function agentManagesTransactions(wt: Walkthrough): Promise<void> {
 			}
 		);
 
+	expect(await customerBalance(wt, "after failing and validating")).toBe(
+		before + 100 // failing the pending purchase gave its N100 back; validating the other charged nothing more
+	);
+	await wt.step(
+		"Transactions: back to the list",
+		"The agent goes back to Transactions for the bulk actions",
+		async () => {
+			await wt.click(
+				page.getByRole("link", { name: "Transactions", exact: true }).first()
+			);
+			await wt.choose(
+				page.getByRole("combobox", { name: "Rows per page" }),
+				"50"
+			);
+			await expect(row("08000000402")).toContainText(/successful/i);
+		}
+	);
+
 	const bulk: [phone: string, button: string, what: string][] = [
 		["08000000302", "delete selected", "deletes it"],
 		["08000000401", "fail selected", "marks it failed"],
@@ -694,6 +753,9 @@ export async function agentManagesTransactions(wt: Walkthrough): Promise<void> {
 				await closeSuccess(wt);
 			}
 		);
+
+	// after the bulk actions: the refund and the one charge (for a purchase that had been refunded) cancel out
+	expect(await customerBalance(wt, "at the end")).toBe(before);
 }
 
 /** The customer moves what was earned (the agent's bonus, purchase commission) into the spendable balance. */

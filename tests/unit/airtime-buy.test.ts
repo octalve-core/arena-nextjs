@@ -349,6 +349,53 @@ describe("the provider refuses the purchase", () => {
 	});
 });
 
+describe("the provider accepts the purchase but has not finished it (answer code 400)", () => {
+	it("the person is charged once and the purchase is stored as PENDING, not successful", async () => {
+		s.axiosPost.mockResolvedValue({
+			data: {
+				code: 400,
+				data: {
+					code: 400,
+					reference: "PR-7",
+					message: "Airtime purchase pending",
+				},
+			},
+		});
+		const r = await buy();
+		expect(r.status).toBe(200);
+		expect(s.wallet.available).toBe(9_000); // paid now, and only now
+		expect(s.transactions).toHaveLength(1);
+		expect(s.transactions[0]).toMatchObject({
+			status: false, // not "successful": nobody is told it went through
+			charged: true, // ...but the money is taken
+			code: 400,
+			amount: 1_000,
+			statusText: "Airtime purchase pending",
+		});
+		expect(s.transactions[0].properties.resData.code).toBe(400);
+	});
+
+	it("a purchase the provider finished is stored as successful and charged", async () => {
+		const r = await buy();
+		expect(r.status).toBe(200);
+		expect(s.transactions[0]).toMatchObject({
+			status: true,
+			charged: true,
+			code: 200,
+		});
+	});
+
+	it("a refusal is stored as failed and NOT charged (the money went back)", async () => {
+		s.axiosPost.mockRejectedValue({
+			message: "boom",
+			response: { data: { code: 400, error: [{ msg: "Busy, retry later" }] } },
+		});
+		await buy();
+		expect(s.wallet.available).toBe(10_000);
+		expect(s.transactions[0]).toMatchObject({ status: false, charged: false });
+	});
+});
+
 describe("something fails AFTER the provider delivered (a rollback)", () => {
 	it("the commission history failing leaves the user charged nothing: balances restored, records removed", async () => {
 		s.failHistorySaveAt = 2; // the commission history is the second wallet-history save

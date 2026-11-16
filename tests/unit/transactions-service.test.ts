@@ -698,19 +698,154 @@ describe("confirming a pending transaction", () => {
 		expect(tunde().available).toBe(10_000);
 	});
 
-	it("bulk confirmation takes only unsettled pending ones", async () => {
-		const a = pending();
-		const settled = seedTransaction({
+	it("a pending purchase the person already paid for: confirming changes its state only, no second charge", async () => {
+		const paid = seedTransaction({
+			status: false,
+			charged: true,
+			code: 400,
+			statusText: "pending",
+			properties: { resData: { code: 400 } },
+		});
+		const r = await confirm(paid._id);
+		expect(r.status).toBe(200);
+		expect(tunde().available).toBe(10_000); // they paid when they bought it
+		expect(s.transactions[0]).toMatchObject({
 			status: true,
+			charged: true,
+			code: 200,
+			case: "manual",
+		});
+		expect(s.transactions[0].properties.resData.code).toBe(200);
+		expect(error(await confirm(paid._id))).toMatchObject({ param: "status" });
+		expect(tunde().available).toBe(10_000);
+	});
+
+	it("older pending purchases (no charged flag, status true) count as paid for", async () => {
+		const old = seedTransaction({
+			status: true,
+			code: 400,
+			properties: { resData: { code: 400 } },
+		});
+		await confirm(old._id);
+		expect(tunde().available).toBe(10_000);
+		expect(s.transactions[0]).toMatchObject({ status: true, code: 200 });
+	});
+
+	it("bulk confirmation: charges a refunded one, leaves a paid one's money alone, ignores the rest", async () => {
+		const refunded = pending(); // refused with "retry later": the person was refunded
+		const paid = seedTransaction({
+			status: false,
+			charged: true,
 			code: 400,
 			properties: { resData: { code: 400 } },
 		});
 		const done = seedTransaction();
 		await call("successMultipleTransaction", {
-			id: [a._id, settled._id, done._id],
+			id: [refunded._id, paid._id, done._id],
 		});
-		expect(tunde().available).toBe(9_500);
-		expect(s.transactions.find(t => t._id === settled._id).code).toBe(400);
+		expect(tunde().available).toBe(9_500); // only the refunded one is charged
+		expect(s.transactions.find(t => t._id === paid._id)).toMatchObject({
+			status: true,
+			code: 200,
+		});
+		expect(s.transactions.find(t => t._id === done._id).code).toBe(200);
+	});
+});
+
+describe("failing a pending transaction", () => {
+	const paidPending = () =>
+		seedTransaction({
+			status: false,
+			charged: true,
+			code: 400,
+			statusText: "pending",
+			properties: { resData: { code: 400 } },
+		});
+	const fail = (id: string) => call("failTransaction", {}, { params: { id } });
+
+	it("gives a person who had paid their money back, once however many times it is pressed", async () => {
+		const t = paidPending();
+		const results = await Promise.all([fail(t._id), fail(t._id)]);
+		expect(results.map(r => r.status).sort()).toEqual([200, 404]);
+		expect(tunde().available).toBe(10_500);
+		expect(s.transactions[0]).toMatchObject({
+			status: false,
+			charged: false,
+			code: 300,
+			statusText: "failed",
+			case: "manual",
+		});
+		expect(s.transactions[0].properties.resData.code).toBe(300);
+		expect(s.histories[0]).toMatchObject({ type: "credit", balance: 10_500 });
+		await fail(t._id);
+		expect(tunde().available).toBe(10_500);
+	});
+
+	it("moves no money for one that was already refunded (the provider said retry later)", async () => {
+		const t = seedTransaction({
+			status: false,
+			charged: false,
+			code: 400,
+			properties: { resData: { code: 400 } },
+		});
+		expect((await fail(t._id)).status).toBe(200);
+		expect(tunde().available).toBe(10_000);
+		expect(s.transactions[0]).toMatchObject({ code: 300, charged: false });
+	});
+
+	it("older pending purchases (status true, no flag) are refunded as paid ones", async () => {
+		const t = seedTransaction({
+			status: true,
+			code: 400,
+			properties: { resData: { code: 400 } },
+		});
+		await fail(t._id);
+		expect(tunde().available).toBe(10_500);
+		expect(s.transactions[0]).toMatchObject({ status: false, charged: false });
+	});
+
+	it("refuses one that is not pending", async () => {
+		const done = seedTransaction();
+		expect(error(await fail(done._id)).msg).toBe(
+			"Transaction was not a pending transaction"
+		);
+		expect(tunde().available).toBe(10_000);
+	});
+
+	it("is put back, with nothing refunded, when the person's wallet cannot be found", async () => {
+		const t = paidPending();
+		s.wallets = {};
+		const r = await fail(t._id);
+		expect(r.status).toBe(404);
+		expect(s.transactions[0]).toMatchObject({
+			status: false,
+			charged: true,
+			code: 400,
+		});
+	});
+
+	it("bulk fail refunds the ones that had been paid and skips the rest", async () => {
+		const a = paidPending();
+		const done = seedTransaction();
+		await call("failedMultipleTransaction", { id: [a._id, done._id] });
+		expect(tunde().available).toBe(10_500);
+		expect(s.transactions.find(t => t._id === done._id).code).toBe(200);
+		expect(s.transactions.find(t => t._id === a._id).code).toBe(300);
+	});
+
+	it("deleting a pending purchase the person paid for refunds it (it is not 'successful')", async () => {
+		const t = paidPending();
+		const r = await call("deleteTransaction", {}, { params: { id: t._id } });
+		expect(r.status).toBe(200);
+		expect(tunde().available).toBe(10_500);
+		const refunded = seedTransaction({
+			status: false,
+			charged: false,
+			code: 400,
+			properties: { resData: { code: 400 } },
+		});
+		await call("deleteTransaction", {}, { params: { id: refunded._id } });
+		expect(tunde().available).toBe(10_500); // already refunded: nothing more
 	});
 });
 
@@ -802,6 +937,65 @@ describe("the provider's late status change (webhook)", () => {
 			prevBalance: 10_000,
 			balance: 9_500,
 		});
+	});
+
+	it("pending (already paid for) -> successful changes the state and charges nothing more", async () => {
+		seedTransaction({
+			reference: "REF-4",
+			status: false,
+			charged: true,
+			code: 400,
+			properties: { phone: "0803", resData: { code: 400 } },
+		});
+		const body = { reference: "REF-4", code: 200, message: "ok", token: "T-1" };
+		await Promise.all([send(body), send(body)]);
+		expect(tunde().available).toBe(10_000);
+		expect(s.transactions[0]).toMatchObject({
+			code: 200,
+			status: true,
+			charged: true,
+		});
+		expect(s.transactions[0].properties.token).toBe("T-1");
+		expect(s.histories[0].type).toBeUndefined(); // the original debit stays as it was written
+	});
+
+	it("pending (already paid for) -> failed gives the money back once, however often it is delivered", async () => {
+		seedTransaction({
+			reference: "REF-5",
+			status: false,
+			charged: true,
+			code: 400,
+			properties: { resData: { code: 400 } },
+		});
+		const body = {
+			reference: "REF-5",
+			code: 300,
+			message: "provider failed it",
+		};
+		await Promise.all([send(body), send(body)]);
+		expect(tunde().available).toBe(10_500);
+		expect(s.transactions[0]).toMatchObject({
+			code: 300,
+			status: false,
+			charged: false,
+			statusText: "provider failed it",
+		});
+		expect(s.histories[0]).toMatchObject({ type: "credit", balance: 10_500 });
+		await send(body);
+		expect(tunde().available).toBe(10_500);
+	});
+
+	it("pending (refunded) -> failed only updates the record", async () => {
+		seedTransaction({
+			reference: "REF-6",
+			status: false,
+			charged: false,
+			code: 400,
+			properties: { resData: { code: 400 } },
+		});
+		await send({ reference: "REF-6", code: 300, message: "no" });
+		expect(tunde().available).toBe(10_000);
+		expect(s.transactions[0]).toMatchObject({ code: 300, status: false });
 	});
 
 	it("failed -> failed only updates the record", async () => {
