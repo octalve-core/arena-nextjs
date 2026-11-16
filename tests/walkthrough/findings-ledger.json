@@ -251,8 +251,8 @@
 		"id": "WT-032",
 		"title": "The first agent is isAdmin: false and a few places still ask isAdmin only: the wallet dashboard's 'today' figures count the whole site for administrators and only the caller's own transactions otherwise; education and direct-data prices skip the reseller and top-user discount for administrators only",
 		"where": "agent, wallet dashboard; price lists",
-		"status": "Decided (to do)",
-		"resolution": "Owner decided 2026-11-16: the agent counts as an administrator everywhere. Use seesAllRecords (src/shared/roles.ts) in the wallet dashboard figures and the price rules, with tests.",
+		"status": "Fixed",
+		"resolution": "ISS-0037: seesAllRecords, isProtectedAccount (another agent could delete the owner) and todaysSalesFilter in src/shared/roles.ts; tests/unit/roles.test.ts",
 		"match": "^$"
 	},
 	{

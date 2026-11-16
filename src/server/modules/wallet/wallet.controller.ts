@@ -1,3 +1,4 @@
+import { todaysSalesFilter } from "../../../shared/roles";
 import { isFundingProvider } from "../../lib/funding-providers";
 import type { ApiRequest, ApiResponse } from "../../http/types";
 import {
@@ -1725,24 +1726,7 @@ export const getWalletUser = async (req: ApiRequest, res: ApiResponse) => {
 		let today = moment();
 		let date = today.startOf("day").subtract(1, "hour").toISOString(),
 			todayCount = await TransactionModel.find(
-				req?.user?.isAdmin
-					? {
-							domain: req?.userDomain,
-							status: true,
-							createdAt: {
-								$gte: date,
-							},
-							code: 200,
-						}
-					: {
-							domain: req?.userDomain,
-							status: true,
-							user: req?.user?._id,
-							createdAt: {
-								$gte: date,
-							},
-							code: 200,
-						}
+				todaysSalesFilter(req?.user, req?.userDomain, date)
 			);
 
 		let main: any = {
@@ -1885,24 +1869,7 @@ export const getWalletStat = async (req: ApiRequest, res: ApiResponse) => {
 		let today = moment();
 		let date = today.startOf("day").subtract(1, "hour").toISOString(),
 			todayCount = await TransactionModel.find(
-				req?.user?.isAdmin
-					? {
-							domain: req?.userDomain,
-							status: true,
-							createdAt: {
-								$gte: date,
-							},
-							code: 200,
-						}
-					: {
-							domain: req?.userDomain,
-							status: true,
-							user: req?.user?._id,
-							createdAt: {
-								$gte: date,
-							},
-							code: 200,
-						}
+				todaysSalesFilter(req?.user, req?.userDomain, date)
 			);
 
 		let main: any = {

@@ -1,4 +1,4 @@
-import { seesAllRecords } from "../../../shared/roles";
+import { isProtectedAccount, seesAllRecords } from "../../../shared/roles";
 import type { ApiRequest, ApiResponse } from "../../http/types";
 import bcrypt from "bcryptjs";
 import moment from "moment";
@@ -2639,17 +2639,13 @@ export const deleteUser = async (req: ApiRequest, res: ApiResponse) => {
 		let findUser = await UserModel.findById(user);
 		if (!findUser) return ErrorResponse(res, 400, "User not found", "user");
 
-		if (findUser?.isAdmin)
-			if (
-				findUser?.privilege === "superadmin" ||
-				findUser?.privilege === "agent"
-			)
-				return ErrorResponse(
-					res,
-					400,
-					"Admins' cannot be deleted, please contact the developer",
-					"user"
-				);
+		if (isProtectedAccount(findUser))
+			return ErrorResponse(
+				res,
+				400,
+				"Admins' cannot be deleted, please contact the developer",
+				"user"
+			);
 
 		let newWallet = await walletRepository.findByUser(user);
 		if (newWallet?.monnifyAccount) {
