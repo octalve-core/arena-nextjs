@@ -106,6 +106,8 @@ export class Walkthrough {
 	private allowed: { re: RegExp; why: string }[] = [];
 	private axeSeen = new Set<string>();
 	private apiCounts = new Map<string, number>();
+	/** the same GET (query included) repeated inside one step: the page asked twice for what it already had */
+	private getCounts = new Map<string, number>();
 	/** when each API call of the last minute was made (the server limits calls per IP per minute) */
 	private apiTimes: number[] = [];
 	private pacingReported = false;
@@ -159,6 +161,7 @@ export class Walkthrough {
 			apiTop: [],
 		};
 		this.apiCounts = new Map();
+		this.getCounts = new Map();
 		await this.caption(caption);
 		try {
 			await body();
@@ -199,6 +202,13 @@ export class Walkthrough {
 		const entries = [...this.apiCounts.entries()].sort((a, b) => b[1] - a[1]);
 		rec.apiCalls = entries.reduce((n, [, c]) => n + c, 0);
 		rec.apiTop = entries.slice(0, 4).map(([k, c]) => `${c} x ${k}`);
+		for (const [url, count] of this.getCounts)
+			if (count > 1)
+				this.record(
+					"other",
+					"Low",
+					`Duplicate fetch: ${count} x ${url} in one step`
+				);
 		if (rec.apiCalls > 40)
 			this.record(
 				"other",
@@ -455,6 +465,11 @@ export class Walkthrough {
 			) {
 				const key = `${req.method()} ${url.pathname}`;
 				this.apiCounts.set(key, (this.apiCounts.get(key) ?? 0) + 1);
+				if (req.method() === "GET") {
+					// the query, whitespace left out (some client URLs are written across lines)
+					const full = `GET ${url.pathname}${url.search}`.replace(/\s+/g, "");
+					this.getCounts.set(full, (this.getCounts.get(full) ?? 0) + 1);
+				}
 				this.apiTimes.push(Date.now());
 			}
 		});

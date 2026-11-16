@@ -64,20 +64,10 @@ export let productArr = [
 ];
 
 const Products = () => {
-	let { setStateName, auth, getServicesHistory } = useContext(GlobalState);
+	// the tiles need no history: every product page loads its own when it opens
+	let { setStateName, auth } = useContext(GlobalState);
 	useEffect(() => {
 		setStateName("all products");
-		// eslint-disable-next-line react-hooks/exhaustive-deps
-	}, []);
-
-	useEffect(() => {
-		getServicesHistory("all");
-		getServicesHistory("airtime");
-		getServicesHistory("airtime_pin");
-		getServicesHistory("data");
-		getServicesHistory("education");
-		getServicesHistory("electricity");
-		getServicesHistory("cables");
 		// eslint-disable-next-line react-hooks/exhaustive-deps
 	}, []);
 

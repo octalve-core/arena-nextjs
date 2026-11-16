@@ -131,9 +131,9 @@
 		"id": "WT-017",
 		"title": "The API answers 429 above 120 calls per minute per address, one bucket shared by several mounts, and ordinary pages make 8 to 25 calls each (a sign-in 23): a person moving between pages every few seconds hits it and the page shows 'Too many requests'. The walkthrough therefore waits between pages (it reports 'Pacing needed') and lists the chattiest pages ('Chatty page')",
 		"where": "every signed-in page; most visibly the agent's Products, Transactions and Wallet pages",
-		"status": "Decided (to do)",
-		"resolution": "Owner decided 2026-11-16: count the limit per signed-in user (address only for anonymous calls, which stay strict), keep 120 a minute, and remove the duplicate loads several pages make. Needs tests, and the walkthrough's pacing can then go.",
-		"match": "^(other (Pacing needed|Chatty page)|failed-request .* answered 429)"
+		"status": "Fixed",
+		"resolution": "ISS-0038: the limit counts per signed-in person (address for visitors), the Products hub no longer preloads seven histories; tests/unit/rate-limiter.test.ts. The walkthrough still paces itself because one person browsing this fast uses a lot of one person's allowance, and it now reports duplicate fetches",
+		"match": "^(other (Pacing needed|Chatty page|Duplicate fetch)|failed-request .* answered 429)"
 	},
 	{
 		"id": "WT-018",
