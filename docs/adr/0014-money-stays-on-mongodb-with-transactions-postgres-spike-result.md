@@ -35,7 +35,7 @@ Keep MongoDB. Close the one gap the spike found, all-or-nothing across documents
 
 - the four provider webhooks (`funding.service.ts`, [ISS-0041](../issues/ISS-0041-a-payment-the-provider-reported-twice-could-be-credited-twice.md)), with a unique key per provider reference.
 
-Not yet moved: the in-app funding handlers in `wallet.controller.ts` (`fundWallet`, `updateWalletFunding`, `fundWalletFlutterwave`, `fundWalletMonnify`, `withdrawToExternalAccount`) still write through models directly with hand-written undo. The agent's bonus to many people stays hand-undone: it can touch every wallet on the site.
+- the app's own card-payment verification (`fundWallet`, `updateWalletFunding`, `fundWalletFlutterwave`), with the same key as the webhooks.\n\nNot moved: the agent's bonus to many people (below), and nothing else writes a balance outside a unit of work. (`fundWalletMonnify` credits nothing; `withdrawToExternalAccount` pays out of the agent's own Paystack balance.) The agent's bonus to many people stays hand-undone: it can touch every wallet on the site.
 
 ## Enforced by
 

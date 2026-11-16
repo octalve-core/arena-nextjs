@@ -14,6 +14,8 @@ export const pendingHistoryRepository = {
 		PendingHistoryModel.findById(id, null, inSession()),
 	remove: (id: unknown) =>
 		PendingHistoryModel.findByIdAndDelete(id, inSession()),
+	findByFundingKey: (fundingKey: string) =>
+		PendingHistoryModel.findOne({ fundingKey }, null, inSession()),
 
 	/**
 	 * Records the agent's decision ONLY if nobody has decided yet, in one update. Returns the record as it was

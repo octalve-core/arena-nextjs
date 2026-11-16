@@ -11,7 +11,13 @@ import {
 	openWallet,
 } from "./wallet.service";
 import { walletRepository } from "../../repositories/wallet.repository";
-import { notifyFunding, recordFunding, settleFunding } from "./funding.service";
+import {
+	existingFunding,
+	notifyFunding,
+	recordFunding,
+	settleFunding,
+} from "./funding.service";
+import { serialPrefix } from "../../lib/brand";
 import { requireService } from "../../services/purchase.service";
 import { purchaseContextOf } from "../../lib/request-context";
 import { ServiceError, respondServiceError } from "../../lib/service-error";
@@ -890,126 +896,61 @@ export const fundWallet = async (req: ApiRequest, res: ApiResponse) => {
 				"payment"
 			);
 
-		// console.log({ dataRes });
-
-		if (dataRes?.status === "success") {
-			var walletId = await walletRepository.findByUser(req?.user?._id);
-			// set once the wallet balance has really been credited, so the catch below can undo exactly that
-			var walletCredited = false;
-
-			try {
-				let today = moment(moment().subtract(24, "hours"));
-				let date = today.toISOString();
-				var wallet_item_id = await getSerialNo(res, WalletHistory, `WH|W`, {
-					user: req?.user?._id,
-					title: "wallet",
-					createdAt: {
-						$gte: date,
-					},
-				});
-			} catch (error) {
-				console.log({ error: error.message });
-				return ErrorResponse(res, 400, error.message);
-			}
-			let checkRef = `${process.env?.AGENT_ACCOUNT_NAME?.toUpperCase()
-					?.split(" ")
-					?.join("|")}|WH|W`
-					?.split("|")
-					?.join(""),
-				refDate = reference?.split(checkRef)?.[1],
-				refDate2 = refDate?.indexOf(moment()?.format("YYYY")),
-				refDate3 = refDate?.slice(0, refDate2),
-				refDate4 = refDate?.slice(refDate2),
-				newCheckRef = `${process.env?.AGENT_ACCOUNT_NAME?.toUpperCase()
-					?.split(" ")
-					?.join("|")}|WH|W|${refDate3}|${refDate4}`;
-
-			var newWallet = new WalletHistory({
-				user: req?.user?._id,
-				prevBalance: walletId?.available,
-				balance:
-					walletId?.available +
-					Number(dataRes?.amount / 100 - Number(dataRes?.fees / 100)),
-				type: "credit",
+		// The payment is verified as successful. Credit it ONCE per Paystack reference (ISS-0041): asking again
+		// with the same reference, or the webhook arriving for it, never credits a second time.
+		const autoFund = usecase?.[0]?.autoFund === "enable";
+		const net = Number(dataRes?.amount / 100 - Number(dataRes?.fees / 100));
+		const paymentReference = String(dataRes?.reference || reference);
+		const checkRef = serialPrefix("WH|W").split("|").join("");
+		const refDate = reference?.split(checkRef)?.[1];
+		const refDate3 = refDate?.slice(
+			0,
+			refDate?.indexOf(moment()?.format("YYYY"))
+		);
+		const refDate4 = refDate?.slice(refDate?.indexOf(moment()?.format("YYYY")));
+		const funded = await recordFunding({
+			provider: "paystack",
+			reference: paymentReference,
+			userId: req?.user?._id,
+			amount: net,
+			credit: autoFund,
+			history: {
 				deviceProperties: req?.deviceInfo,
-				title: "wallet",
-				usage: "wallet",
 				description: "User funded wallet through card payment(paystack)",
 				data: dataRes,
-				amount: Number(
-					Number(dataRes?.amount / 100) - Number(dataRes?.fees / 100)
-				),
-				item_id: reference?.includes(checkRef) ? newCheckRef : wallet_item_id,
-				status: usecase?.[0]?.autoFund !== "enable" ? false : true,
-				statusText: usecase?.[0]?.autoFund !== "enable" ? "pending" : "funded",
-			});
-			await newWallet?.save();
-			if (usecase?.[0]?.autoFund === "enable") {
-				await walletRepository.credit(
-					req?.user?._id,
-					"live",
-					Number(Number(dataRes?.amount / 100 - Number(dataRes?.fees / 100)))
-				);
-				walletCredited = true;
-			}
-			await referralSystem(
-				req,
-				res,
-				usecase,
-				dataRes?.amount / 100 - dataRes?.fees / 100,
-				"paystack",
-				"wallet"
-			);
-		}
-		console.log({
-			msg: `Your wallet funding ${
-				dataRes?.gateway_response ? dataRes?.gateway_response : dataRes?.status
-			}`,
-			data: newWallet ? newWallet : dataRes,
-			status: dataRes?.gateway_response
-				? dataRes?.gateway_response
-				: dataRes?.status,
+				status: autoFund,
+				statusText: autoFund ? "funded" : "pending",
+			},
+			// a payment started from the app carries the serial number the app made up
+			itemId: generated =>
+				reference?.includes(checkRef)
+					? `${serialPrefix("WH|W")}|${refDate3}|${refDate4}`
+					: generated,
+			pending: {
+				data: dataRes,
+				amount: Number(dataRes?.amount / 100),
+				statusText: dataRes?.status,
+				type: "card",
+				action: autoFund ? "approved" : "pending",
+				provider: "paystack",
+			},
 		});
-
-		let dd: any = {
-			data: dataRes,
-			user: req?.user?._id,
-			amount: Number(dataRes?.amount / 100),
-			statusText: dataRes?.status,
-			type: "card",
-			action: usecase?.[0]?.autoFund !== "enable" ? "pending" : "approved",
-			provider: "paystack",
-		};
-		var pender = new PendingHistoryModel(
-			dataRes?.status === "success" ? { ...dd, wallet: newWallet?._id } : dd
-		);
-
-		await pender?.save();
+		const history = funded.duplicate
+			? ((await existingFunding("paystack", paymentReference))?.history ?? null)
+			: funded.history;
+		if (!funded.duplicate)
+			await payReferralAfterFunding(req, res, usecase, net, "paystack");
 
 		res.json({
 			msg: `Your wallet funding ${
 				dataRes?.gateway_response ? dataRes?.gateway_response : dataRes?.status
 			}`,
-			data: newWallet ? newWallet : dataRes,
+			data: history ? history : dataRes,
 			status: dataRes?.gateway_response
 				? dataRes?.gateway_response
 				: dataRes?.status,
 		});
 	} catch (error) {
-		if (newWallet) {
-			await WalletHistory.findByIdAndDelete(newWallet?._id);
-			// The balance is only credited when autoFund is enabled (the history is then "funded"); undo exactly that
-			// credit, atomically. The legacy code did this for the OPPOSITE case (autoFund off, nothing credited) and
-			// used a variable that was out of scope (ISS-0008).
-			if (walletCredited) {
-				await walletRepository.credit(
-					req?.user?._id,
-					"live",
-					-Number(newWallet?.amount)
-				);
-			}
-		}
-		if (pender) await PendingHistoryModel.findByIdAndDelete(pender?._id);
 		console.log(error.message);
 		return res.status(500).json({
 			error: [{ msg: `Server Error: ${error.message}`, param: "server" }],
@@ -1115,85 +1056,67 @@ export const updateWalletFunding = async (
 			);
 		}
 
+		let history: any = null;
+		let newlyFunded = false;
 		if (dataRes?.status === "success") {
-			var walletId = await walletRepository.findByUser(req?.user?._id);
-			console.log({ walletId });
-			try {
-				let today = moment(moment().subtract(24, "hours"));
-				let date = today.toISOString();
-				var wallet_item_id = await getSerialNo(
-					res,
-					WalletHistory,
-					`${process.env?.AGENT_ACCOUNT_NAME?.toUpperCase()
-						?.split(" ")
-						?.join("|")}|WH|W`,
-					{
-						user: req?.user?._id,
-						title: "wallet",
-						createdAt: {
-							$gte: date,
-						},
-					}
-				);
-			} catch (error) {
-				console.log({ error: error.message });
-				return ErrorResponse(res, 400, error.message);
-			}
-			var newWallet = new WalletHistory({
-				user: req?.user?._id,
-				prevBalance: Number(walletId?.available),
-				balance:
-					Number(walletId?.available) +
-					Number(dataRes?.amount / 100 - Number(dataRes?.fees / 100)),
-				deviceProperties: req?.deviceInfo,
-				type: "credit",
-				title: "wallet",
-				usage: "wallet",
-				description: "User funded wallet through card payment(paystack)",
-				data: dataRes,
-				amount: Number(
-					Number(dataRes?.amount / 100) - Number(dataRes?.fees / 100)
-				),
-				item_id: wallet_item_id,
-				status: usecase?.[0]?.autoFund !== "enable" ? false : true,
-				statusText: usecase?.[0]?.autoFund !== "enable" ? "pending" : "funded",
+			// credited ONCE per Paystack reference, however often this is asked (ISS-0041)
+			const autoFund = usecase?.[0]?.autoFund === "enable";
+			const net = Number(dataRes?.amount / 100 - Number(dataRes?.fees / 100));
+			const paymentReference = String(dataRes?.reference || reference);
+			const funded = await recordFunding({
+				provider: "paystack",
+				reference: paymentReference,
+				userId: req?.user?._id,
+				amount: net,
+				credit: autoFund,
+				history: {
+					deviceProperties: req?.deviceInfo,
+					description: "User funded wallet through card payment(paystack)",
+					data: dataRes,
+					status: autoFund,
+					statusText: autoFund ? "funded" : "pending",
+				},
+				pending: {
+					data: dataRes,
+					amount: Number(dataRes?.amount / 100),
+					statusText: dataRes?.status,
+					type: "card",
+					action: autoFund ? "approved" : "pending",
+					provider: "paystack",
+				},
 			});
-			await newWallet?.save();
-			if (usecase?.[0]?.autoFund === "enable") {
-				await walletRepository.credit(
-					req?.user?._id,
-					"live",
-					Number(Number(dataRes?.amount / 100 - Number(dataRes?.fees / 100)))
-				);
-			}
+			newlyFunded = !funded.duplicate;
+			history = funded.duplicate
+				? ((await existingFunding("paystack", paymentReference))?.history ??
+					null)
+				: funded.history;
+		} else {
+			// still waiting for the customer (PIN, OTP ...): keep the record of the payment up to date
+			await PendingHistoryModel.findOneAndUpdate(
+				{ "data.reference": reference, user: req?.user?._id },
+				{
+					data: dataRes,
+					statusText: dataRes?.status,
+					type: "card",
+					action: usecase?.[0]?.autoFund !== "enable" ? "pending" : "approved",
+					provider: "paystack",
+				},
+				{ new: true }
+			);
 		}
-		let dd: any = {
-			data: dataRes,
-			statusText: dataRes?.status,
-			type: "card",
-			action: usecase?.[0]?.autoFund !== "enable" ? "pending" : "approved",
-			provider: "paystack",
-		};
-		await PendingHistoryModel.findOneAndUpdate(
-			{ "data.reference": reference, user: req?.user?._id },
-			dataRes?.status === "success" ? { ...dd, wallet: newWallet?._id } : dd,
-			{ new: true }
-		);
-		console.log({
-			msg: `Your wallet funding ${
-				dataRes?.gateway_response ? dataRes?.gateway_response : dataRes?.status
-			}`,
-			data: newWallet ? newWallet : dataRes,
-			status: dataRes?.gateway_response
-				? dataRes?.gateway_response
-				: dataRes?.status,
-		});
-
+		if (newlyFunded)
+			await payReferralAfterFunding(
+				req,
+				res,
+				usecase,
+				Number(dataRes?.amount / 100 - Number(dataRes?.fees / 100)),
+				"paystack"
+			);
 		res.json({
 			msg: `Your wallet funding ${
 				dataRes?.gateway_response ? dataRes?.gateway_response : dataRes?.status
 			}`,
-			data: newWallet ? newWallet : dataRes,
+			data: history ? history : dataRes,
 			status: dataRes?.gateway_response
 				? dataRes?.gateway_response
 				: dataRes?.status,
@@ -3162,7 +3085,6 @@ export const fundWalletFlutterwave = async (
 	req: ApiRequest,
 	res: ApiResponse
 ) => {
-	var flutterwaveCredited = false;
 	try {
 		var usecase = await UseCaseModel.find();
 
@@ -3275,106 +3197,58 @@ export const fundWalletFlutterwave = async (
 				"flw_ref"
 			);
 
-		if (res1 && res1?.data?.status === "successful") {
-			var walletId = await walletRepository.findByUser(req?.user?._id);
-
-			try {
-				let today = moment(moment().subtract(24, "hours"));
-				let date = today.toISOString();
-				var wallet_item_id = await getSerialNo(
-					res,
-					WalletHistory,
-					`${process.env?.AGENT_ACCOUNT_NAME?.toUpperCase()
-						?.split(" ")
-						?.join("|")}|WH|W`,
-					{
-						user: req?.user?._id,
-						title: "wallet",
-						createdAt: {
-							$gte: date,
-						},
-					}
-				);
-			} catch (error) {
-				console.log({ error: error.message });
-				return ErrorResponse(res, 400, error.message);
-			}
-
-			var newWallet = new WalletHistory({
-				user: req?.user?._id,
-				prevBalance: walletId?.available,
-				balance: walletId?.available + Number(res1?.data?.amount_settled),
-				type: "credit",
-				title: "wallet",
-				usage: "wallet",
+		// The payment is verified as successful. Credit it ONCE per Flutterwave reference (ISS-0041): the
+		// webhook for the same payment, or asking again, never credits a second time.
+		const autoFund = usecase?.[0]?.autoFund === "enable";
+		const settled = Number(res1?.data?.amount_settled);
+		const paymentReference = String(res1?.data?.flw_ref || flw_ref || "");
+		if (!paymentReference) return fundingNeedsReference(res);
+		const funded = await recordFunding({
+			provider: "flutterwave",
+			reference: paymentReference,
+			userId: req?.user?._id,
+			amount: settled,
+			credit: autoFund,
+			history: {
+				deviceProperties: req?.deviceInfo,
 				description: `User funded wallet through card payment(flutterwave)`,
 				data: res1?.data,
-				amount: Number(res1?.data?.amount_settled),
-				deviceProperties: req?.deviceInfo,
-				item_id: res1?.data?.tx_ref?.includes(`WH|W`)
-					? res1?.data?.tx_ref
-					: wallet_item_id,
-				status: usecase?.[0]?.autoFund !== "enable" ? false : true,
-				statusText: usecase?.[0]?.autoFund !== "enable" ? "pending" : "funded",
-			});
-			await newWallet?.save();
-			if (usecase?.[0]?.autoFund === "enable") {
-				await walletRepository.credit(
-					req?.user?._id,
-					"live",
-					Number(res1?.data?.amount_settled)
-				);
-				flutterwaveCredited = true;
-			}
-			await referralSystem(
-				req,
-				res,
-				usecase,
-				res1?.data?.amount_settled,
-				"flutterwave",
-				"wallet"
-			);
-		}
-		console.log({
-			msg: `Your wallet funding ${res1?.data?.processor_response}`,
-			data: newWallet,
-			status: res1?.data?.status,
+				status: autoFund,
+				statusText: autoFund ? "funded" : "pending",
+			},
+			// a payment started from the app carries the serial number the app made up
+			itemId: generated =>
+				res1?.data?.tx_ref?.includes(`WH|W`) ? res1?.data?.tx_ref : generated,
+			pending: {
+				data: res1?.data,
+				amount: settled,
+				statusText: res1?.data?.status,
+				type: res1?.data?.payment_type,
+				action: autoFund ? "approved" : "pending",
+				provider: "flutterwave",
+			},
 		});
-
-		let dd: any = {
-			data: res1?.data,
-			user: req?.user?._id,
-			amount: Number(res1?.data?.amount_settled),
-			statusText: res1?.data?.status,
-			type: res1?.data?.payment_type,
-			action: usecase?.[0]?.autoFund !== "enable" ? "pending" : "approved",
-			provider: "flutterwave",
-		};
-		var pender = new PendingHistoryModel(
-			res1?.data?.status === "successful"
-				? { ...dd, wallet: newWallet?._id }
-				: dd
+		if (funded.duplicate)
+			return ErrorResponse(
+				res,
+				400,
+				`Possible duplicate transaction, please check back later`,
+				"flw_ref"
+			);
+		await payReferralAfterFunding(
+			req,
+			res,
+			usecase,
+			res1?.data?.amount_settled,
+			"flutterwave"
 		);
-
-		await pender?.save();
 
 		res.json({
 			msg: `Your wallet funding ${res1?.data?.processor_response}`,
-			data: newWallet,
+			data: funded.history,
 			status: res1?.data?.status,
 		});
 	} catch (error) {
-		if (newWallet) {
-			await WalletHistory.findByIdAndDelete(newWallet?._id);
-			// Undo the credit only if it was made (the legacy code did this for the opposite case: ISS-0008's twin).
-			if (flutterwaveCredited)
-				await walletRepository.credit(
-					req?.user?._id,
-					"live",
-					-Number(res1?.data?.amount_settled)
-				);
-		}
-		if (pender) await PendingHistoryModel.findByIdAndDelete(pender?._id);
 		console.log(error.message);
 		return res.status(500).json({
 			error: [{ msg: `Server Error: ${error.message}`, param: "server" }],

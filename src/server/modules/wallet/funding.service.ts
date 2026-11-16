@@ -35,8 +35,12 @@ export interface FundingInput {
 	itemId?: (generated: string) => string;
 }
 
-export type FundingResult =
-	{ duplicate: true } | { duplicate: false; history: any; pending: any };
+/** `duplicate`: this reference was already recorded and nothing changed (no `history`). */
+export interface FundingResult {
+	duplicate: boolean;
+	history?: any;
+	pending?: any;
+}
 
 const since24h = () => moment(moment().subtract(24, "hours")).toISOString();
 
@@ -103,7 +107,7 @@ export async function recordFunding(
 				wallet: history._id,
 				fundingKey: fundingKey(input.provider, input.reference),
 			});
-			return { duplicate: false as const, history, pending };
+			return { duplicate: false, history, pending };
 		});
 	} catch (error) {
 		if (isDuplicateFunding(error)) return { duplicate: true };
@@ -161,6 +165,18 @@ export async function settleFunding(input: SettleInput): Promise<boolean> {
 		});
 		return true;
 	});
+}
+
+/** The funding already recorded for a provider reference, with its wallet history (null when there is none). */
+export async function existingFunding(provider: string, reference: string) {
+	const pending = await pendingHistoryRepository.findByFundingKey(
+		fundingKey(provider, reference)
+	);
+	if (!pending) return null;
+	const history = pending.wallet
+		? await walletHistoryRepository.findById(pending.wallet)
+		: null;
+	return { pending, history };
 }
 
 /** Tells the person about their funding. Best effort: a failed notice never undoes or fails the funding. */
