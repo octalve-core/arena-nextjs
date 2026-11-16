@@ -48,7 +48,7 @@ pnpm e2e:full       # Mongo (Docker) + seed + PRODUCTION build + all browser spe
 
 - Prefer `PW_PROD=1`/`pnpm e2e:prod` for browser tests. In dev mode, parallel workers all trigger cold Turbopack compiles and time out.
 - Results land in `out/` (Playwright HTML report, traces, screenshots, JUnit).
-- `pnpm db:up` starts MongoDB on `127.0.0.1:27018` (separate from anything else on the machine). `pnpm seed` creates `walkthrough.user@example.test` and `walkthrough.agent@example.test` (password in `scripts/seed-dev.ts`); it refuses to touch non-local databases.
+- `pnpm db:up` starts MongoDB as a single-node replica set on `127.0.0.1:27018` (separate from anything else on the machine; money changes need transactions, so a plain `mongod` will not do). `pnpm seed` creates `walkthrough.user@example.test` and `walkthrough.agent@example.test` (password in `scripts/seed-dev.ts`); it refuses to touch non-local databases.
 - Add a page: drop a file under `src/client/{guest,portal,agent}/`; `pnpm gen:pages` (automatic before dev/build) registers it. A unit test fails if the registry is stale.
 - Add an endpoint: edit `src/server/modules/<mount>/<mount>.routes.ts`; `pnpm docs:gen` refreshes [functions/](functions/index.md).
 - Formatting is Prettier (tabs, double quotes). `pnpm format` before committing.

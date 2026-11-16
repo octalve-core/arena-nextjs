@@ -1,6 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { ApiResponse } from "@/server/http/response";
 import type { ApiRequest } from "@/server/http/types";
+import { emulateUnitOfWork } from "./helpers/unit-of-work";
 
 /**
  * The agent's two decisions that pay or charge a customer: approving an upgrade request (the fee is taken from the
@@ -22,6 +23,14 @@ const s = vi.hoisted(() => ({
 	failUserUpdate: false,
 	seq: 0,
 }));
+// what a failed unit of work puts back (there is no database here)
+emulateUnitOfWork(s, [
+	"wallets",
+	"users",
+	"histories",
+	"requests",
+	"conversions",
+]);
 
 const matches = (doc: any, filter: any) =>
 	Object.entries(filter).every(([k, cond]: [string, any]) => {

@@ -11,14 +11,17 @@ import {
 	balanceOf,
 	walletRepository,
 } from "../../repositories/wallet.repository";
+import { inTransaction } from "../../lib/transaction";
 import { isCharged } from "../../lib/transaction-money";
 import type { ActorContext } from "../../services/context";
 import { priceFor } from "../data/data.service";
 
 // What the agent can do to transactions that moves money (ADR 0006): record a purchase that happened outside
 // the app, delete a transaction (refunding it when it had been charged), confirm a pending one, and apply a
-// provider's late status change. Every balance change is one atomic repository call, a transaction is claimed
-// with a conditional update before money moves for it, and a failure after the money moved moves it back.
+// provider's late status change. Each of them is ONE unit of work (ADR 0014): the claim on the transaction, the
+// balance change and the wallet history are kept together or not at all, so there is nothing to put back by hand.
+// A transaction is still claimed with a conditional update before money moves for it: of two requests at the same
+// moment, the second finds it already changed.
 
 const CATEGORIES = ["airtime", "data", "cables", "electricity", "education"];
 
@@ -391,14 +394,9 @@ export async function recordManualTransaction(
 
 	const plan = await planFor(ctx, input, person);
 
-	let soldPins = false;
-	let charged = false;
-	let transaction: any;
-	let history: any;
-	try {
+	const transaction = await inTransaction(async () => {
 		if (plan.pinIds) {
 			const got = await educationRepository.markSold(plan.pinIds, person._id);
-			soldPins = got > 0;
 			if (got < plan.pinIds.length)
 				throw new ServiceError(400, "", undefined, [
 					{
@@ -413,7 +411,6 @@ export async function recordManualTransaction(
 			"available",
 			-plan.amount
 		);
-		charged = true;
 		const balance = balanceOf(after, ctx.domain, "available");
 		const base = {
 			user: person._id,
@@ -423,7 +420,7 @@ export async function recordManualTransaction(
 			balance,
 			case: "manual",
 		};
-		transaction = await transactionRepository.create({
+		const created = await transactionRepository.create({
 			...base,
 			...plan.transaction,
 			item_id: await transactionRepository.nextSerial(plan.serial.code, {
@@ -435,9 +432,9 @@ export async function recordManualTransaction(
 			charged: true,
 			amount: plan.amount,
 		});
-		history = await walletHistoryRepository.create({
+		await walletHistoryRepository.create({
 			...base,
-			transaction: transaction._id,
+			transaction: created._id,
 			usage: plan.history.usage,
 			description: plan.history.description,
 			amount: plan.amount,
@@ -446,52 +443,37 @@ export async function recordManualTransaction(
 				title: "wallet",
 			}),
 		});
-	} catch (error) {
-		if (history) await walletHistoryRepository.remove(history._id);
-		if (transaction) await transactionRepository.remove(transaction._id);
-		if (charged)
-			await walletRepository.add(
-				person._id,
-				ctx.domain,
-				"available",
-				plan.amount
-			);
-		if (soldPins && plan.pinIds)
-			await educationRepository.markUnsold(plan.pinIds, person._id);
-		throw error;
-	}
+		return created;
+	});
 	return { transaction, message: plan.message };
 }
 
 // ---- deleting ----------------------------------------------------------------------------------------------------
 
 /**
- * Deletes a transaction and its wallet history. With `refund`, the money the transaction took is given back
- * first and a "Reversal" history is written. The transaction is deleted before the refund so only one of two
- * simultaneous deletes refunds; if the refund cannot be completed the transaction is put back.
- * Returns false when somebody else had already deleted it.
+ * Deletes a transaction and its wallet history. With `refund`, the money the transaction took is given back and
+ * a "Reversal" history is written, all as one unit of work: of two simultaneous deletes only one finds the
+ * transaction, and only that one refunds. Returns false when somebody else had already deleted it.
  */
-export async function deleteTransaction(
+export function deleteTransaction(
 	ctx: ActorContext,
 	trans: any,
 	refund: boolean
 ): Promise<boolean> {
-	if (!refund) {
-		await transactionRepository.remove(trans._id);
-		await walletHistoryRepository.removeForTransaction(trans._id);
-		return true;
-	}
-	const removed = await transactionRepository.remove(trans._id);
-	if (!removed) return false;
-	const amount = Number(trans.amount);
-	const original = await walletHistoryRepository.findForTransaction(trans._id);
-	let reversal: any;
-	let credited = false;
-	try {
+	return inTransaction(async () => {
+		const removed = await transactionRepository.remove(trans._id);
+		if (!refund) {
+			await walletHistoryRepository.removeForTransaction(trans._id);
+			return true;
+		}
+		if (!removed) return false;
+		const amount = Number(trans.amount);
+		const original = await walletHistoryRepository.findForTransaction(
+			trans._id
+		);
 		const after = await walletRepository.credit(trans.user, "live", amount);
 		if (!after) throw new ServiceError(404, "User wallet not found", "user");
-		credited = true;
-		reversal = await walletHistoryRepository.create({
+		await walletHistoryRepository.create({
 			user: trans.user,
 			amount,
 			item_id: await walletHistoryRepository.nextSerial("WH|R", {
@@ -508,15 +490,8 @@ export async function deleteTransaction(
 			case: "manual",
 		});
 		await walletHistoryRepository.removeForTransaction(trans._id);
-	} catch (error) {
-		if (reversal) await walletHistoryRepository.remove(reversal._id);
-		if (credited) await walletRepository.credit(trans.user, "live", -amount);
-		await transactionRepository.create(
-			typeof removed.toObject === "function" ? removed.toObject() : removed
-		);
-		throw error;
-	}
-	return true;
+		return true;
+	});
 }
 
 // ---- confirming or failing a pending transaction ------------------------------------------------------------
@@ -549,29 +524,28 @@ async function refundTransaction(trans: any, amount: number, via: string) {
  * moves. The transaction is claimed with a conditional update first, so confirming twice at the same moment
  * changes it once. Returns false when it was no longer pending.
  */
-export async function confirmPending(trans: any): Promise<boolean> {
-	const claimed = await transactionRepository.changeIf(
-		trans._id,
-		{ "properties.resData.code": 400 },
-		{
-			status: true,
-			charged: true,
-			statusText: "successful",
-			code: 200,
-			case: "manual",
-			description: `Reversal ${trans.description}`,
-			properties: {
-				...trans.properties,
-				resData: { ...trans.properties?.resData, code: 200 },
-			},
-		}
-	);
-	if (!claimed) return false;
-	if (isCharged(claimed)) return true; // already paid for: only its state changes
+export function confirmPending(trans: any): Promise<boolean> {
+	return inTransaction(async () => {
+		const claimed = await transactionRepository.changeIf(
+			trans._id,
+			{ "properties.resData.code": 400 },
+			{
+				status: true,
+				charged: true,
+				statusText: "successful",
+				code: 200,
+				case: "manual",
+				description: `Reversal ${trans.description}`,
+				properties: {
+					...trans.properties,
+					resData: { ...trans.properties?.resData, code: 200 },
+				},
+			}
+		);
+		if (!claimed) return false;
+		if (isCharged(claimed)) return true; // already paid for: only its state changes
 
-	const amount = Number(trans.amount);
-	let charged = false;
-	try {
+		const amount = Number(trans.amount);
 		const after = await walletRepository.add(
 			trans.user,
 			"live",
@@ -579,7 +553,6 @@ export async function confirmPending(trans: any): Promise<boolean> {
 			-amount
 		);
 		if (!after) throw new ServiceError(404, "User wallet not found", "user");
-		charged = true;
 		const balance = balanceOf(after, "live", "available");
 		await transactionRepository.update(trans._id, {
 			balance,
@@ -592,56 +565,37 @@ export async function confirmPending(trans: any): Promise<boolean> {
 				balance,
 				case: "manual",
 			});
-	} catch (error) {
-		if (charged)
-			await walletRepository.add(trans.user, "live", "available", amount);
-		await transactionRepository.update(trans._id, restoreFields(claimed));
-		throw error;
-	}
-	return true;
+		return true;
+	});
 }
-
-/** The fields a claim changed, as they were, for putting a transaction back when what followed failed. */
-const restoreFields = (claimed: any) => ({
-	status: claimed.status,
-	charged: claimed.charged,
-	statusText: claimed.statusText,
-	code: claimed.code,
-	case: claimed.case,
-	description: claimed.description,
-	properties: claimed.properties,
-});
 
 /**
  * The agent fails a pending transaction. If the person had already paid for it they get the money back; if they
  * had been refunded already, only the record changes. Claimed like the others, so failing twice refunds once.
  * Returns false when it was no longer pending.
  */
-export async function failPending(trans: any): Promise<boolean> {
-	const claimed = await transactionRepository.changeIf(
-		trans._id,
-		{ "properties.resData.code": 400 },
-		{
-			status: false,
-			charged: false,
-			statusText: "failed",
-			code: 300,
-			case: "manual",
-			properties: {
-				...trans.properties,
-				resData: { ...trans.properties?.resData, code: 300 },
-			},
-		}
-	);
-	if (!claimed) return false;
-	if (!isCharged(claimed)) return true;
-	try {
-		await refundTransaction(trans, Number(trans.amount), "manual");
-	} catch (error) {
-		await transactionRepository.update(trans._id, restoreFields(claimed));
-		throw error;
-	}
-	return true;
+export function failPending(trans: any): Promise<boolean> {
+	return inTransaction(async () => {
+		const claimed = await transactionRepository.changeIf(
+			trans._id,
+			{ "properties.resData.code": 400 },
+			{
+				status: false,
+				charged: false,
+				statusText: "failed",
+				code: 300,
+				case: "manual",
+				properties: {
+					...trans.properties,
+					resData: { ...trans.properties?.resData, code: 300 },
+				},
+			}
+		);
+		if (!claimed) return false;
+		if (isCharged(claimed))
+			await refundTransaction(trans, Number(trans.amount), "manual");
+		return true;
+	});
 }
 
 // ---- the provider's late status change ---------------------------------------------------------------------
@@ -661,85 +615,92 @@ export interface ProviderUpdate {
  * The provider tells us a transaction's status changed. Delivered -> not delivered gives the money back;
  * anything -> delivered charges the person unless they had already paid (a pending purchase they were charged
  * for); pending or failed -> failed refunds a person who had paid. Each change is claimed with a conditional
- * update on the code it started from, so the same callback delivered twice at the same moment moves the money
- * once. Extra delivery details (token, units, PIN, voucher) are stored together with the callback: before, each
+ * update on the code it started from, inside one unit of work with the money, so the same callback delivered
+ * twice at the same moment moves the money once and a failure half-way keeps nothing. Extra delivery details (token, units, PIN, voucher) are stored together with the callback: before, each
  * was stored by a separate update built from the old record, so only the last one survived.
  */
-export async function applyProviderUpdate(trans: any, data: ProviderUpdate) {
-	const was = trans?.code?.toString();
-	const now = data?.code?.toString();
-	if (was === now) return;
-	const amount = Number(trans.amount);
+export function applyProviderUpdate(
+	trans: any,
+	data: ProviderUpdate
+): Promise<void> {
+	return inTransaction(async () => {
+		const was = trans?.code?.toString();
+		const now = data?.code?.toString();
+		if (was === now) return;
+		const amount = Number(trans.amount);
 
-	if (was === "200" && now !== "200") {
+		if (was === "200" && now !== "200") {
+			const claimed = await transactionRepository.changeIf(
+				trans._id,
+				{ code: 200 },
+				{
+					statusText: data?.message || "failed",
+					properties: { ...trans.properties, resData: data },
+					code: data?.code || 300,
+					case: "webhook",
+					status: false,
+					charged: false,
+				}
+			);
+			if (!claimed) return;
+			await refundTransaction(trans, amount, "webhook");
+			return;
+		}
+
+		if (was !== "200" && now === "200") {
+			const details: Record<string, unknown> = {};
+			for (const key of ["data_pin", "token", "unit", "voucher"])
+				if (data?.[key]) details[key] = data[key];
+			const claimed = await transactionRepository.changeIf(
+				trans._id,
+				{ code: { $ne: 200 } },
+				{
+					statusText: data?.message || "successful",
+					properties: { ...trans.properties, resData: data, ...details },
+					code: data?.code || 200,
+					case: "webhook",
+					status: true,
+					charged: true,
+				}
+			);
+			if (!claimed) return;
+			if (isCharged(claimed)) return; // they paid when they bought it: only the state changes
+			const after = await walletRepository.add(
+				trans.user,
+				"live",
+				"available",
+				-amount
+			);
+			const balance = balanceOf(after, "live", "available");
+			const history = await walletHistoryRepository.findForTransaction(
+				trans._id
+			);
+			if (history)
+				await walletHistoryRepository.update(history._id, {
+					prevBalance: balance + amount,
+					balance,
+					case: "webhook",
+					type: "debit",
+				});
+			return;
+		}
+
+		// not delivered before and not delivered now: pending, or failed. A purchase that fails after the person paid
+		// for it (pending -> failed) gives their money back; one that was already refunded only changes the record.
+		const failedNow = now !== "400";
 		const claimed = await transactionRepository.changeIf(
 			trans._id,
-			{ code: 200 },
+			{ code: trans.code },
 			{
 				statusText: data?.message || "failed",
 				properties: { ...trans.properties, resData: data },
 				code: data?.code || 300,
 				case: "webhook",
-				status: false,
-				charged: false,
+				...(failedNow ? { status: false, charged: false } : {}),
 			}
 		);
 		if (!claimed) return;
-		await refundTransaction(trans, amount, "webhook");
-		return;
-	}
-
-	if (was !== "200" && now === "200") {
-		const details: Record<string, unknown> = {};
-		for (const key of ["data_pin", "token", "unit", "voucher"])
-			if (data?.[key]) details[key] = data[key];
-		const claimed = await transactionRepository.changeIf(
-			trans._id,
-			{ code: { $ne: 200 } },
-			{
-				statusText: data?.message || "successful",
-				properties: { ...trans.properties, resData: data, ...details },
-				code: data?.code || 200,
-				case: "webhook",
-				status: true,
-				charged: true,
-			}
-		);
-		if (!claimed) return;
-		if (isCharged(claimed)) return; // they paid when they bought it: only the state changes
-		const after = await walletRepository.add(
-			trans.user,
-			"live",
-			"available",
-			-amount
-		);
-		const balance = balanceOf(after, "live", "available");
-		const history = await walletHistoryRepository.findForTransaction(trans._id);
-		if (history)
-			await walletHistoryRepository.update(history._id, {
-				prevBalance: balance + amount,
-				balance,
-				case: "webhook",
-				type: "debit",
-			});
-		return;
-	}
-
-	// not delivered before and not delivered now: pending, or failed. A purchase that fails after the person paid
-	// for it (pending -> failed) gives their money back; one that was already refunded only changes the record.
-	const failedNow = now !== "400";
-	const claimed = await transactionRepository.changeIf(
-		trans._id,
-		{ code: trans.code },
-		{
-			statusText: data?.message || "failed",
-			properties: { ...trans.properties, resData: data },
-			code: data?.code || 300,
-			case: "webhook",
-			...(failedNow ? { status: false, charged: false } : {}),
-		}
-	);
-	if (!claimed) return;
-	if (failedNow && isCharged(claimed))
-		await refundTransaction(trans, amount, "webhook");
+		if (failedNow && isCharged(claimed))
+			await refundTransaction(trans, amount, "webhook");
+	});
 }

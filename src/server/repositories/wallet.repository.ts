@@ -1,4 +1,5 @@
 import WalletModel from "../models/wallet.model";
+import { inSession } from "../lib/transaction";
 
 export type Domain = "live" | "test";
 /** The four balances a wallet holds (each has a `test_` twin for the test domain). */
@@ -24,37 +25,46 @@ export const domainOf = (value: unknown): Domain =>
  * record `balance` from what the database says, not from what they computed.
  */
 export const walletRepository = {
-	findByUser: (userId: unknown) => WalletModel.findOne({ user: userId }),
+	findByUser: (userId: unknown) =>
+		WalletModel.findOne({ user: userId }, null, inSession()),
 	findByWalletId: (walletId: string) =>
-		WalletModel.findOne({ wallet_id: walletId }),
-	findById: (id: unknown) => WalletModel.findById(id),
+		WalletModel.findOne({ wallet_id: walletId }, null, inSession()),
+	findById: (id: unknown) => WalletModel.findById(id, null, inSession()),
 
 	/** Opens a wallet (every balance zero). Rejects when the person already has one or the ID is taken. */
 	create: async (userId: unknown, walletId: string) => {
 		const wallet = new WalletModel({ user: userId, wallet_id: walletId });
-		await wallet.save();
+		await wallet.save(inSession());
 		return wallet;
 	},
 	/** Removes a wallet (undoing an `open` when the rest of a registration failed). */
-	remove: (id: unknown) => WalletModel.findByIdAndDelete(id),
+	remove: (id: unknown) => WalletModel.findByIdAndDelete(id, inSession()),
 
 	// Things a wallet knows that are not money.
 	setPin: (id: unknown, hashedPin: string) =>
-		WalletModel.findByIdAndUpdate(id, { wallet_pin: hashedPin }, { new: true }),
+		WalletModel.findByIdAndUpdate(
+			id,
+			{ wallet_pin: hashedPin },
+			inSession({ new: true })
+		),
 	setMonnifyAccount: (id: unknown, monnifyAccount: unknown) =>
-		WalletModel.findByIdAndUpdate(id, { monnifyAccount }),
+		WalletModel.findByIdAndUpdate(id, { monnifyAccount }, inSession()),
 	setCebizWallet: (id: unknown, external_cebiz: unknown) =>
-		WalletModel.findByIdAndUpdate(id, { external_cebiz }),
+		WalletModel.findByIdAndUpdate(id, { external_cebiz }, inSession()),
 	/** The payment provider's identity check on the customer (what it found, or why it failed). */
 	setCustomerIdentification: (id: unknown, customeridentification: unknown) =>
 		WalletModel.findByIdAndUpdate(
 			id,
 			{ customeridentification },
-			{ new: true }
+			inSession({ new: true })
 		),
 	/** Clears the transaction PIN of a person's wallet (the agent's "deactivate wallet PIN"). */
 	clearPin: (userId: unknown) =>
-		WalletModel.findOneAndUpdate({ user: userId }, { wallet_pin: "" }),
+		WalletModel.findOneAndUpdate(
+			{ user: userId },
+			{ wallet_pin: "" },
+			inSession()
+		),
 
 	/** Takes `amount` from a pocket only if it is there. Returns the updated wallet, or null. */
 	take: (userId: unknown, domain: Domain, pocket: Pocket, amount: number) => {
@@ -62,7 +72,7 @@ export const walletRepository = {
 		return WalletModel.findOneAndUpdate(
 			{ user: userId, [field]: { $gte: amount } },
 			{ $inc: { [field]: -amount } },
-			{ new: true }
+			inSession({ new: true })
 		);
 	},
 
@@ -71,7 +81,7 @@ export const walletRepository = {
 		WalletModel.findOneAndUpdate(
 			{ user: userId },
 			{ $inc: { [fieldFor(domain, pocket)]: amount } },
-			{ new: true }
+			inSession({ new: true })
 		),
 
 	/**
@@ -85,13 +95,17 @@ export const walletRepository = {
 		pocket: Exclude<Pocket, "available">
 	) => {
 		const from = fieldFor(domain, pocket);
-		const wallet = await WalletModel.findOne({ user: userId });
+		const wallet = await WalletModel.findOne(
+			{ user: userId },
+			null,
+			inSession()
+		);
 		const amount = Number(wallet?.[from] ?? 0);
 		if (!wallet || !(amount > 0)) return { wallet, moved: 0 };
 		const after = await WalletModel.findOneAndUpdate(
 			{ user: userId, [from]: amount },
 			{ $inc: { [from]: -amount, [fieldFor(domain, "available")]: amount } },
-			{ new: true }
+			inSession({ new: true })
 		);
 		return { wallet: after, moved: after ? amount : 0 };
 	},

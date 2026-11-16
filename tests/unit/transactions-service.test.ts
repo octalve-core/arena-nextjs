@@ -1,6 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { ApiResponse } from "@/server/http/response";
 import type { ApiRequest } from "@/server/http/types";
+import { emulateUnitOfWork } from "./helpers/unit-of-work";
 import { hmacSha512 } from "@/server/lib/webhook";
 
 /**
@@ -24,6 +25,8 @@ const s = vi.hoisted(() => ({
 	seq: 0,
 	axiosGet: vi.fn(),
 }));
+// what a failed unit of work puts back (there is no database here)
+emulateUnitOfWork(s, ["wallets", "transactions", "histories", "pins"]);
 
 const get = (doc: any, path: string) =>
 	path.split(".").reduce((o, part) => o?.[part], doc);

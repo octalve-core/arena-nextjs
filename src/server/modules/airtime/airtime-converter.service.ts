@@ -1,4 +1,5 @@
 import { ServiceError } from "../../lib/service-error";
+import { inTransaction } from "../../lib/transaction";
 import type { ActorContext } from "../../services/context";
 import { airtimeConverterRepository } from "../../repositories/airtime-converter.repository";
 import { conversionNumberRepository } from "../../repositories/conversion-number.repository";
@@ -11,8 +12,8 @@ import { historySerial } from "../wallet/wallet.service";
 
 // The agent marking an airtime-to-cash conversion as paid (ADR 0006). When the customer chose to be paid into the
 // wallet that is a credit, so completing is a claim: the conversion is marked delivered first (only while it is
-// not completed), the wallet is credited in one atomic update, and a failure after that takes the credit back and
-// reopens the conversion (ISS-0025).
+// not completed), the wallet is credited in one atomic update, and all of it is one unit of work (ADR 0014): a
+// failure keeps nothing, so the conversion stays open (ISS-0025).
 
 const completed = () =>
 	new ServiceError(400, "Conversion already completed", "status");
@@ -58,41 +59,32 @@ export async function completeConversion(
 		}
 	}
 
-	const claimed = await airtimeConverterRepository.complete(conversion._id);
-	if (!claimed) throw completed();
-
-	if (intoWallet) {
-		let credited = false;
-		try {
-			const after = await walletRepository.credit(
-				conversion.user,
-				"live",
-				amount
-			);
-			credited = true;
-			await walletHistoryRepository.create({
-				user: conversion.user,
-				prevBalance: balanceOf(after, "live", "available") - amount,
-				balance: balanceOf(after, "live", "available"),
-				type: "credit",
-				description: "Airtime to cash wallet funding by the agent",
-				amount,
-				case: "manual",
-				domain: ctx.domain,
-				channel: ctx.channel,
-				item_id,
-				data: conversion,
-			});
-		} catch (error) {
-			if (credited)
-				await walletRepository.credit(conversion.user, "live", -amount);
-			await airtimeConverterRepository.reopen(
-				conversion._id,
-				claimed.statusText
-			);
-			throw error;
-		}
-	}
+	// One unit of work (ADR 0014): marking it delivered, the credit and the history are kept together or not at
+	// all. Of two completions at the same moment only one gets the conversion back from the claim.
+	await inTransaction(async () => {
+		const claimed = await airtimeConverterRepository.complete(conversion._id);
+		if (!claimed) throw completed();
+		if (!intoWallet) return;
+		const after = await walletRepository.credit(
+			conversion.user,
+			"live",
+			amount
+		);
+		if (!after) throw new ServiceError(404, "User wallet not found", "wallet");
+		await walletHistoryRepository.create({
+			user: conversion.user,
+			prevBalance: balanceOf(after, "live", "available") - amount,
+			balance: balanceOf(after, "live", "available"),
+			type: "credit",
+			description: "Airtime to cash wallet funding by the agent",
+			amount,
+			case: "manual",
+			domain: ctx.domain,
+			channel: ctx.channel,
+			item_id,
+			data: conversion,
+		});
+	});
 
 	return {
 		credited: amount,

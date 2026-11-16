@@ -3,7 +3,7 @@
 ## Requirements
 
 - Node.js **>= 20.9** (CI and `.nvmrc` use 22), pnpm 10 (`corepack enable`).
-- MongoDB reachable from the app (`MONGO_URL`). The compose file in the repo root is for **local development only**.
+- MongoDB **as a replica set** reachable from the app (`MONGO_URL`): changes to money are made in transactions, which a standalone server refuses ([ADR 0014](adr/0014-money-stays-on-mongodb-with-transactions-postgres-spike-result.md)). Managed MongoDB (Atlas and similar) is a replica set already; for a self-hosted server start `mongod --replSet <name>` and run `rs.initiate()` once. The compose file in the repo root is a single-node replica set for **local development only**.
 - A reverse proxy / platform that terminates TLS and sets forwarding headers (see "Client IP").
 
 ## Build and run

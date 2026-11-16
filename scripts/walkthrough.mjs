@@ -73,7 +73,16 @@ const sh = (cmd, a, opts = {}) =>
 const mongosh = js =>
 	spawnSync(
 		"docker",
-		["exec", "arena-mongo", "mongosh", "--quiet", "--eval", js],
+		[
+			"exec",
+			"arena-mongo",
+			"mongosh",
+			"--port",
+			"27018",
+			"--quiet",
+			"--eval",
+			js,
+		],
 		{ encoding: "utf8" }
 	);
 const up = async url => {

@@ -1,4 +1,5 @@
 import moment from "moment";
+import { inTransaction } from "../lib/transaction";
 import { referralRepository } from "../repositories/referral.repository";
 import { walletHistoryRepository } from "../repositories/wallet-history.repository";
 import {
@@ -56,14 +57,15 @@ export async function payReferralBonus(input: ReferralInput): Promise<number> {
 	if (!(paidBefore?.length < usecase?.referralBonusLimit)) return 0;
 	if (!referrerWallet || !Number.isFinite(bonus)) return 0;
 
-	const after = await walletRepository.add(
-		referrerWallet.user,
-		domain,
-		"referral",
-		bonus
-	);
-	const balance = balanceOf(after, domain, "referral");
-	try {
+	// The bonus and its history are one unit of work (ADR 0014): no record, no bonus.
+	await inTransaction(async () => {
+		const after = await walletRepository.add(
+			referrerWallet.user,
+			domain,
+			"referral",
+			bonus
+		);
+		const balance = balanceOf(after, domain, "referral");
 		const since = moment(moment().subtract(24, "hours")).toISOString();
 		await walletHistoryRepository.create({
 			user: referrerWallet.user,
@@ -89,10 +91,6 @@ export async function payReferralBonus(input: ReferralInput): Promise<number> {
 				case: trigger,
 			},
 		});
-	} catch (error) {
-		// no record, no bonus: take it back so the balance and the history agree
-		await walletRepository.add(referrerWallet.user, domain, "referral", -bonus);
-		throw error;
-	}
+	});
 	return bonus;
 }

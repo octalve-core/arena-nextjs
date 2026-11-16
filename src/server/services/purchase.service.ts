@@ -5,6 +5,7 @@ import { getUniquePasscode } from "../lib/api-helpers";
 import { serialPrefix } from "../lib/brand";
 import { selfApiUrl } from "../lib/self-url";
 import { ServiceError } from "../lib/service-error";
+import { inTransaction } from "../lib/transaction";
 import { configRepository } from "../repositories/config.repository";
 import { transactionRepository } from "../repositories/transaction.repository";
 import { walletHistoryRepository } from "../repositories/wallet-history.repository";
@@ -15,8 +16,8 @@ import {
 } from "../repositories/wallet.repository";
 
 // What every product purchase has in common (ADR 0006): check the PIN and the money, take the money, ask the
-// provider, record the transaction and the wallet history, pay the commission, and put everything back if any of
-// it fails. Each product's own service says only what differs (how the price is found, what is sent to the
+// provider, record the transaction and the wallet history and pay the commission as one unit of work (ADR 0014),
+// and give the money back if that could not be done. Each product's own service says only what differs (how the price is found, what is sent to the
 // provider, what the records say).
 
 export interface PurchaseContext {
@@ -201,25 +202,10 @@ export async function chargeAndRecord(
 	const balanceAfter = balanceOf(debited, domain, "available");
 	const prevBalance = balanceAfter + amount;
 
-	const created = {
-		transaction: null as any,
-		histories: [] as any[],
-		commission: 0,
-	};
-	let refunded = false; // the provider-refusal path refunds (and keeps its failed transaction) itself
-	const rollBack = async () => {
-		for (const h of created.histories)
-			await walletHistoryRepository.remove(h._id);
-		if (created.transaction)
-			await transactionRepository.remove(created.transaction._id);
-		if (created.commission)
-			await walletRepository.addCommission(
-				user._id,
-				domain,
-				-created.commission
-			);
-		await walletRepository.credit(user._id, domain, amount);
-	};
+	// The money is out of the wallet. Whatever happens next either records the purchase as ONE unit of work
+	// (ADR 0014: the transaction, its histories and the commission are kept together or not at all) or gives the
+	// money back. `settled` says the money is where it belongs: recorded, or refunded with a failed transaction.
+	let settled = false;
 
 	const common = {
 		user: user._id,
@@ -250,14 +236,12 @@ export async function chargeAndRecord(
 			} catch (error) {
 				// the provider refused: give the money back, keep a FAILED transaction, and say why
 				const resErr = error.response?.data;
-				await walletRepository.credit(user._id, domain, amount);
-				refunded = true;
-				await transactionRepository.create({
+				const failed = {
 					...common,
 					item_id: itemId,
 					balance: prevBalance,
 					status: false,
-					charged: false, // refunded just above
+					charged: false, // refunded in the same unit of work
 					code: resErr?.code ? resErr?.code : 300,
 					reference: resErr?.reference
 						? resErr?.reference
@@ -268,7 +252,12 @@ export async function chargeAndRecord(
 							: resErr?.error?.[0]?.msg?.toString()
 						: "failed",
 					...spec.refused(resErr, itemId),
+				};
+				await inTransaction(async () => {
+					await walletRepository.credit(user._id, domain, amount);
+					await transactionRepository.create(failed);
 				});
+				settled = true;
 				console.log(
 					{ errorAPI: resErr, message: error?.message, mainErr: resErr?.error },
 					type
@@ -302,7 +291,7 @@ export async function chargeAndRecord(
 		const pending = [answerCode, (made as any)?.properties?.resData?.code].some(
 			c => Number(c) === 400
 		);
-		const transaction = await transactionRepository.create({
+		const record = {
 			...common,
 			item_id: itemId,
 			balance: balanceAfter,
@@ -322,13 +311,12 @@ export async function chargeAndRecord(
 						: "success",
 			code: answerCode,
 			...made,
-		});
-		created.transaction = transaction;
-
+		};
 		const since = since24h();
-		created.histories.push(
+		const transaction = await inTransaction(async () => {
+			const created = await transactionRepository.create(record);
 			await walletHistoryRepository.create({
-				transaction: transaction._id,
+				transaction: created._id,
 				user: user._id,
 				prevBalance,
 				balance: balanceAfter,
@@ -342,21 +330,17 @@ export async function chargeAndRecord(
 				domain,
 				deviceProperties: ctx.deviceInfo,
 				channel: ctx.channel,
-			})
-		);
-
-		if (spec.commission) {
-			const earned = (spec.commission.percent / 100) * amount;
-			const credited = await walletRepository.addCommission(
-				user._id,
-				domain,
-				earned
-			);
-			created.commission = earned;
-			const commissionAfter = balanceOf(credited, domain, "commission");
-			created.histories.push(
+			});
+			if (spec.commission) {
+				const earned = (spec.commission.percent / 100) * amount;
+				const credited = await walletRepository.addCommission(
+					user._id,
+					domain,
+					earned
+				);
+				const commissionAfter = balanceOf(credited, domain, "commission");
 				await walletHistoryRepository.create({
-					transaction: transaction._id,
+					transaction: created._id,
 					user: user._id,
 					deviceProperties: ctx.deviceInfo,
 					prevBalance: commissionAfter - earned,
@@ -372,9 +356,11 @@ export async function chargeAndRecord(
 					),
 					domain,
 					channel: ctx.channel,
-				})
-			);
-		}
+				});
+			}
+			return created;
+		});
+		settled = true;
 
 		if (spec.afterwards)
 			try {
@@ -385,8 +371,8 @@ export async function chargeAndRecord(
 
 		return { transaction, itemId, providerData: resBuy?.data };
 	} catch (error) {
-		// Anything that went wrong after the debit puts the money back and removes what was written.
-		if (!refunded) await rollBack();
+		// Nothing was recorded (a unit of work that fails keeps nothing), so the money goes back.
+		if (!settled) await walletRepository.credit(user._id, domain, amount);
 		throw error;
 	}
 }
