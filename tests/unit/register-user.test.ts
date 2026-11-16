@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { ApiResponse } from "@/server/http/response";
 import type { ApiRequest } from "@/server/http/types";
+import { PASSWORD_RULE } from "@/shared/password";
 
 // RegisterUser: ISS-0023 (the OTP setting was ignored), ISS-0009 (Monnify rollback lost its token),
 // and the admin-notification exclusion that used to be one person's address in the code.
@@ -84,11 +85,14 @@ const body = {
 	password: "Passw0rd!x",
 	dateOfBirth: "1990-01-01",
 };
-const register = async () => {
+const register = async (overrides: object = {}) => {
 	const { RegisterUser } =
 		await import("@/server/modules/user/user.controller");
 	const res = new ApiResponse();
-	await RegisterUser({ body, headers: {} } as unknown as ApiRequest, res);
+	await RegisterUser(
+		{ body: { ...body, ...overrides }, headers: {} } as unknown as ApiRequest,
+		res
+	);
 	const out = res.toResponse();
 	return { status: out.status, body: await out.json().catch(() => null) };
 };
@@ -133,6 +137,28 @@ describe("ISS-0023: the OTP-for-registration setting is honoured", () => {
 		expect(db.users[0].token).toBeUndefined();
 		expect(db.wallets).toHaveLength(1);
 		expect(db.mail).not.toHaveBeenCalled();
+	});
+});
+
+describe("ISS-0042: the server holds a new password to the rule the form states", () => {
+	it.each([
+		["too short", "Ab1!"],
+		["six characters (the old floor)", "Abc1!x"],
+		["no number", "Abcdefgh!"],
+		["no special character", "Abcdefg1"],
+	])(
+		"refuses %s, says the rule, and does not echo the password back",
+		async (_what, password) => {
+			const r = await register({ password });
+			expect(r.status).toBe(400);
+			expect(r.body.error).toEqual([{ msg: PASSWORD_RULE, param: "password" }]);
+			expect(JSON.stringify(r.body)).not.toContain(password);
+			expect(db.users).toHaveLength(0);
+		}
+	);
+
+	it("accepts eight characters with a number and a special character, whatever the letter case", async () => {
+		expect((await register({ password: "lowercase1!" })).status).toBe(201);
 	});
 });
 

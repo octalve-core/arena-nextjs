@@ -30,6 +30,7 @@ import ReferralModel from "../../models/referral.model";
 import { client } from "../../lib/cache";
 import ActivityModel from "../../models/activity.model";
 import { paystackBaseUrl } from "../../lib/paystack";
+import { PASSWORD_RULE, passwordProblem } from "../../../shared/password";
 
 const getMonnifyAccessToken = async () => {
 	if (
@@ -144,20 +145,8 @@ export const RegisterUser = async (req: ApiRequest, res: ApiResponse) => {
 		if (checkTelephone)
 			errArr.push({ msg: "Telephone number exist", param: "telephone" });
 
-		if (password.length < 6)
-			errArr.push({
-				msg: `${password}, Password length required of minimum length of 6...`,
-				param: "password",
-			});
-
-		if (
-			!/\d/.test(password) ||
-			!/[`!@#$%^&*()_+\-=\[\]{};':"\\|,.<>\/?~]/.test(password)
-		)
-			errArr.push({
-				msg: `${password}, Password must have at least a number and a special character`,
-				param: "password",
-			});
+		if (passwordProblem(password))
+			errArr.push({ msg: PASSWORD_RULE, param: "password" });
 
 		if (errArr?.length > 0) return ErrorResponse(res, 400, null, null, errArr);
 
@@ -1050,22 +1039,8 @@ export const validateResetOtp = async (req: ApiRequest, res: ApiResponse) => {
 
 		let errArr = [];
 
-		if (!password || password.length < 6)
-			errArr.push({
-				msg: `${password}, Password length required of minimum length of 6...`,
-				param: "password",
-			});
-
-		if (
-			!/\d/.test(password) ||
-			!/[`!@#$%^&*()_+\-=\[\]{};':"\\|,.<>\/?~]/.test(password)
-		)
-			errArr.push({
-				msg: `${
-					password ? `${password}, ` : ""
-				}Password must have at least a number and a special character`,
-				param: "password",
-			});
+		if (passwordProblem(password))
+			errArr.push({ msg: PASSWORD_RULE, param: "password" });
 
 		let isMatch2 = await bcrypt.compare(password, otpCheck?.password);
 		// If error
@@ -2050,22 +2025,8 @@ export const updatePassword = async (req: ApiRequest, res: ApiResponse) => {
 				param: "oldPassword",
 			});
 
-		if (!newPassword || newPassword.length < 6)
-			errArr.push({
-				msg: `${newPassword}, Password length required of minimum length of 6...`,
-				param: "newPassword",
-			});
-
-		if (
-			!/\d/.test(newPassword) ||
-			!/[`!@#$%^&*()_+\-=\[\]{};':"\\|,.<>\/?~]/.test(newPassword)
-		)
-			errArr.push({
-				msg: `${
-					newPassword ? `${newPassword}, ` : ""
-				}Password must have at least a number and a special character`,
-				param: "newPassword",
-			});
+		if (passwordProblem(newPassword))
+			errArr.push({ msg: PASSWORD_RULE, param: "newPassword" });
 
 		let isMatch2 = await bcrypt.compare(newPassword, userData.password);
 
