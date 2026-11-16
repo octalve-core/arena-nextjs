@@ -14,7 +14,7 @@ Route module: `src/server/modules/user/user.routes.ts` · rate limit: **300/min/
 | `POST`   | `/api/v1/user/reset-password`         | public                      | `otp`, `password`                             | `validateResetOtp`       |
 | `PUT`    | `/api/v1/user/reset-password`         | public                      | `email`                                       | `resetPasswordUser`      |
 | `POST`   | `/api/v1/user/login`                  | `UserAuthNonNecessary`      | `email`, `password`                           | `LoginUser`              |
-| `PUT`    | `/api/v1/user/updateBvn`              | `UserAuth`                  | `user`                                        | `updateBvn`              |
+| `PUT`    | `/api/v1/user/updateBvn`              | `UserAuth`                  | n/a                                           | `updateBvn`              |
 | `POST`   | `/api/v1/user/otp`                    | public                      | `otp`                                         | `confirmEmail2`          |
 | `PATCH`  | `/api/v1/user/resend-otp`             | public                      | `email`                                       | `resendOtp`              |
 | `POST`   | `/api/v1/user/register-agent`         | `DevAuth`                   | `email`, `telephone`, `lastName`, `firstName` | `RegisterAgent`          |

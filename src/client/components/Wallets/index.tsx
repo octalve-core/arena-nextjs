@@ -18,6 +18,8 @@ import { usePaystackPayment } from "react-paystack";
 import { useValidation } from "../../store/useFetch";
 import Monnify from "monnify-js";
 import { MainPaginate, MainRanger } from "../Transactions";
+import { personName } from "../../lib/person";
+import { transferProblem } from "../../lib/transfer";
 
 let colorArr = ["#E9F9F9", "#C0938E", "#000000", "#B3CEDE"];
 
@@ -282,16 +284,16 @@ const Wallets = () => {
 							>
 								my wallet history
 							</button>
-							{/* {auth?.user?.privilege === "agent" && (
-                <button
-                  onClick={() => setActive(1)}
-                  className={`btn text-capitalize fw-bold Lexend ${
-                    active === 1 ? "text-dark border-bottom" : "text-muted"
-                  }`}
-                >
-                  pending history
-                </button>
-              )} */}
+							{auth?.user?.privilege === "agent" && (
+								<button
+									onClick={() => setActive(1)}
+									className={`btn text-capitalize fw-bold Lexend ${
+										active === 1 ? "text-dark border-bottom" : "text-muted"
+									}`}
+								>
+									pending history
+								</button>
+							)}
 						</div>
 						{/* <div className="Lexend fw-bold mb-2">Wallet History</div> */}
 						<div>
@@ -1203,7 +1205,7 @@ const MakeCardsMonnify = ({ isOpen, back, back2 }: any) => {
 				back={back}
 				title="Monnify checkout process"
 			>
-				{process.env.REAC_APP_PROVIDER_NAME === "Spike Mobile" && (
+				{process.env.NEXT_PUBLIC_PROVIDER_NAME === "Spike Mobile" && (
 					<>
 						<p>
 							<span className="tw-font-bold tw-capitalize tw-text-xl">
@@ -1422,7 +1424,7 @@ const MakeVirtual = ({ isOpen, back }: any) => {
 	return (
 		<>
 			<ModalComponents isOpen={isOpen} back={back} title="virtual accounts">
-				{process.env.REAC_APP_PROVIDER_NAME === "Spike Mobile" && (
+				{process.env.NEXT_PUBLIC_PROVIDER_NAME === "Spike Mobile" && (
 					<>
 						<p>
 							<span className="tw-font-bold tw-text-xl tw-capitalize">
@@ -1686,9 +1688,10 @@ const ManualAccounts = ({ isOpen, back }: any) => {
 										<h6 className="fw-bold text-muted">{it?.account_name}</h6>
 										<h6 className="fw-bold force-d-flex">
 											{it?.account_number}{" "}
-											<BiCopy
-												size={20}
-												className="ms-3 myCursor"
+											<button
+												type="button"
+												className="btn p-0 border-0 bg-transparent ms-3"
+												aria-label={`Copy account number ${it?.account_number}`}
 												onClick={() => {
 													navigator.clipboard
 														.writeText(it?.account_number)
@@ -1703,12 +1706,15 @@ const ManualAccounts = ({ isOpen, back }: any) => {
 															}
 														);
 												}}
-											/>{" "}
+											>
+												<BiCopy size={20} aria-hidden />
+											</button>{" "}
 										</h6>
 										{auth?.user?.privilege === "agent" && (
-											<BiTrashAlt
-												size={20}
-												color="red"
+											<button
+												type="button"
+												className="btn p-0 border-0 bg-transparent"
+												aria-label={`Delete ${it?.bank_name} account ${it?.account_number}`}
 												onClick={async () => {
 													if (window.confirm("Do you want to delete this")) {
 														setLoading(true);
@@ -1716,8 +1722,9 @@ const ManualAccounts = ({ isOpen, back }: any) => {
 														setLoading(false);
 													}
 												}}
-												className="myCursor"
-											/>
+											>
+												<BiTrashAlt size={20} color="red" aria-hidden />
+											</button>
 										)}
 									</div>
 								</div>
@@ -1748,13 +1755,17 @@ const ManualAccounts = ({ isOpen, back }: any) => {
 								</select>
 							</div>
 							<div className="mb-3">
-								<label className="text-capitalize" htmlFor="name">
+								<label
+									className="text-capitalize"
+									htmlFor="manual-account-number"
+								>
 									Bank account
 								</label>
 								<input
 									type="number"
 									className="form-control py-3 py-md-4 bg-transparent"
 									required
+									id="manual-account-number"
 									name="account_number"
 									readOnly={validateLoading}
 									value={state?.account_number}
@@ -1763,12 +1774,16 @@ const ManualAccounts = ({ isOpen, back }: any) => {
 							</div>
 							{state?.account_name && state?.account_number?.length === 10 && (
 								<div className="mb-3">
-									<label className="text-capitalize" htmlFor="name">
+									<label
+										className="text-capitalize"
+										htmlFor="manual-account-name"
+									>
 										Account name
 									</label>
 									<input
 										type="text"
 										required
+										id="manual-account-name"
 										name="account_name"
 										readOnly
 										className="form-control py-3 py-md-4 bg-transparent"
@@ -1812,7 +1827,9 @@ const MakeTransfer = ({ isOpen, back }: any) => {
 			type: "wallet",
 			user: "",
 			amount: "",
+			pin: "",
 		},
+		hasPin = !!wallet?.balance?.wallet_pin,
 		[state, setState] = useState<any>(init),
 		[loading, setLoading] = useState<any>(false),
 		[submit, setSubmit] = useState<any>(false),
@@ -1823,15 +1840,8 @@ const MakeTransfer = ({ isOpen, back }: any) => {
 			},
 		handleSubmit = async (e?) => {
 			e?.preventDefault();
-			if (Number(state?.amount) <= 0)
-				return returnErrors({
-					error: [
-						{
-							msg: "Amount cannot be less than or equal to NGN 0",
-							param: "amount",
-						},
-					],
-				});
+			const problem = transferProblem(state, hasPin);
+			if (problem) return returnErrors({ error: [problem] });
 			setLoading(true);
 			await manageWallet("wallet", state);
 			setLoading(false);
@@ -1842,6 +1852,7 @@ const MakeTransfer = ({ isOpen, back }: any) => {
 		if (wallet?.isTransfer && submit) {
 			back();
 			setSubmit(false);
+			setState(init);
 		}
 		// eslint-disable-next-line react-hooks/exhaustive-deps
 	}, [wallet?.isTransfer, submit]);
@@ -1850,6 +1861,22 @@ const MakeTransfer = ({ isOpen, back }: any) => {
 		<>
 			<ModalComponents isOpen={isOpen} back={back} title="Transfer">
 				<WalletForm state={state} textChange={textChange} />
+				{hasPin && (
+					<div className="form mb-3 px-3">
+						<label htmlFor="transfer-pin">Transaction pin</label>
+						<input
+							id="transfer-pin"
+							type="password"
+							inputMode="numeric"
+							autoComplete="off"
+							maxLength={4}
+							value={state?.pin}
+							onChange={textChange("pin")}
+							className="form-control rounded10 py-3"
+							placeholder="4 digits"
+						/>
+					</div>
+				)}
 				<Buttons
 					title={"transfer"}
 					css="btn-primary1 text-capitalize py-3 w-50 my-4 mx-auto"
@@ -2331,6 +2358,14 @@ export const HistoryData = ({ state, search, setSearch, setThisData }: any) => {
 				currentItems?.map((it, i) => (
 					<div
 						onClick={() => setThisData(it)}
+						onKeyDown={e => {
+							if (e.key === "Enter" || e.key === " ") {
+								e.preventDefault();
+								setThisData(it);
+							}
+						}}
+						role="button"
+						tabIndex={0}
 						key={i}
 						className="row mx-0 py-3 border-bottom myCursor"
 					>
@@ -2802,6 +2837,14 @@ export const PendingHistoryData = ({
 				currentItems?.map((it, i) => (
 					<div
 						onClick={() => setThisData(it)}
+						onKeyDown={e => {
+							if (e.key === "Enter" || e.key === " ") {
+								e.preventDefault();
+								setThisData(it);
+							}
+						}}
+						role="button"
+						tabIndex={0}
 						key={i}
 						className="row mx-0 py-3 border-bottom myCursor"
 					>
@@ -2963,7 +3006,7 @@ export const PendingWalletDetails = ({ thisData, setThisData }: any) => {
 							<span className="text-capitalize">User: </span>
 							<span>
 								<span className="fontInherit Lexend d-block text-capitalize">
-									{thisData?.user?.lastName} {thisData?.user?.firstName}
+									{personName(thisData?.user)}
 								</span>{" "}
 								<span className="fontInherit Lexend d-block">
 									{thisData?.user?.telephone}
@@ -3013,8 +3056,7 @@ export const PendingWalletDetails = ({ thisData, setThisData }: any) => {
 									<span className="text-capitalize">Receiver: </span>
 									<span>
 										<span className="fontInherit Lexend d-block text-capitalize">
-											{thisData?.wallet2?.user?.lastName}{" "}
-											{thisData?.user?.firstName}
+											{personName(thisData?.wallet2?.user)}
 										</span>{" "}
 										<span className="fontInherit Lexend d-block">
 											{thisData?.wallet2?.user?.telephone}
@@ -3075,7 +3117,7 @@ export const PendingWalletDetails = ({ thisData, setThisData }: any) => {
 						</span>{" "}
 					</p>
 					{thisData?.action === "pending" && (
-						<div className="col textTrunc my-auto btn-group fontReduce2 w-50 w50 mx-auto">
+						<div className="btn-group fontReduce2 w-50 w50 mx-auto my-3">
 							<Buttons
 								loading={loading}
 								css="btn btn-success2 text-capitalize p-2 p-md-3 w-100 fontReduce2"

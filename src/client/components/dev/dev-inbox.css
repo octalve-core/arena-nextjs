@@ -3,7 +3,10 @@
 .dei-root {
 	position: fixed;
 	right: 16px;
-	bottom: 16px;
+	bottom: var(
+		--dei-bottom,
+		16px
+	); /* a recording overlay may reserve the bottom strip */
 	z-index: 2147483000;
 	font:
 		14px/1.4 system-ui,

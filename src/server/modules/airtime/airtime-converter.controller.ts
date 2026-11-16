@@ -11,13 +11,15 @@ import AirtimeConverter from "../../models/airtime-converter.model";
 import { isValidObjectId } from "../../middleware/auth";
 import UserModel from "../../models/user.model";
 import { getSerialNo } from "../data/data.controller";
+import { ServiceError, respondServiceError } from "../../lib/service-error";
+import { purchaseContextOf } from "../../lib/request-context";
+import { completeConversion } from "./airtime-converter.service";
+import { notifyAgents } from "../notification/notify-agents";
 import ConversionNumber from "../../models/conversion-number.model";
 import UseCaseModel from "../../models/use-case.model";
-import WalletHistory from "../../models/wallet-history.model";
-import WalletModel from "../../models/wallet.model";
 import { client } from "../../lib/cache";
 import moment from "moment";
-import NotificationModel from "../../models/notification.model";
+import { paystackBaseUrl } from "../../lib/paystack";
 
 export const getBankAccountName = async (req: ApiRequest, res: ApiResponse) => {
 	try {
@@ -32,7 +34,7 @@ export const getBankAccountName = async (req: ApiRequest, res: ApiResponse) => {
 			res1 = await axios.get(
 				`/bank/resolve?account_number=${account_number}&bank_code=${bank_code}`,
 				{
-					baseURL: "https://api.paystack.co",
+					baseURL: paystackBaseUrl(),
 					headers: {
 						Authorization: `Bearer ${
 							process.env.PAYSTACK_KEY
@@ -126,7 +128,7 @@ export const getListOfBanks = async (req: ApiRequest, res: ApiResponse) => {
 	try {
 		try {
 			var res1 = await axios.get(`/bank?currency=NGN`, {
-				baseURL: "https://api.paystack.co",
+				baseURL: paystackBaseUrl(),
 
 				headers: {
 					Authorization: `Bearer ${
@@ -274,8 +276,9 @@ export const addConversion = async (req: ApiRequest, res: ApiResponse) => {
 				"amount"
 			);
 
+		let errArr = [];
+
 		if (usecase?.[0]?.airtimeToCashMini > Number(amount))
-			// @ts-expect-error LEGACY BUG: variable is undefined/uninitialised here; throws ReferenceError at runtime (see docs/issues)
 			errArr?.push({
 				msg: `Minimum amount that can be initiated is NGN ${numberWithCommas(
 					Number(usecase?.[0]?.airtimeToCashMini).toFixed(2)
@@ -283,14 +286,12 @@ export const addConversion = async (req: ApiRequest, res: ApiResponse) => {
 				param: "airtimeToCashMini",
 			});
 		if (usecase?.[0]?.airtimeToCashMax < Number(amount))
-			// @ts-expect-error LEGACY BUG: variable is undefined/uninitialised here; throws ReferenceError at runtime (see docs/issues)
 			errArr?.push({
 				msg: `Maximum amount that can be initiated is NGN ${numberWithCommas(
 					Number(usecase?.[0]?.airtimeToCashMax).toFixed(2)
 				)}`,
 				param: "airtimeToCashMax",
 			});
-		let errArr = [];
 
 		if (credit_mode === "bank") {
 			if (!bank_name)
@@ -360,25 +361,15 @@ export const addConversion = async (req: ApiRequest, res: ApiResponse) => {
 
 		await newConvert?.save();
 
-		let findAllAgent = await UserModel.find({ isAdmin: true }),
-			allArr = [];
-
-		for (let a = 0; a < findAllAgent.length; a++) {
-			allArr?.push(findAllAgent?.[a]?._id);
-		}
-
 		try {
-			var newNotification = new NotificationModel({
-				user: req?.user?._id,
-				recipients: [...allArr?.reverse()],
+			await notifyAgents({
+				from: req?.user?._id,
 				message: `${req?.user?.lastName} ${req?.user?.firstName} of privilege:${
 					req?.user?.privilege
 				} submitted a request for airtime to cash conversion; amount: NGN ${numberWithCommas(
 					amount
 				)} ${network}, credit mode: ${credit_mode}`,
-				priority: true,
 			});
-			await newNotification.save();
 		} catch (error) {
 			console.log({ error: error.message });
 			return ErrorResponse(res, 400, error.message);
@@ -397,6 +388,8 @@ export const addConversion = async (req: ApiRequest, res: ApiResponse) => {
 };
 
 export const addNumber = async (req: ApiRequest, res: ApiResponse) => {
+	// declared outside the try so the catch can clean up (it was block-scoped, so the catch threw a ReferenceError)
+	let newConversion: any;
 	try {
 		if (req?.userDomain === "test")
 			return ErrorResponse(
@@ -424,7 +417,7 @@ export const addNumber = async (req: ApiRequest, res: ApiResponse) => {
 				"network"
 			);
 
-		let newConversion = new ConversionNumber({
+		newConversion = new ConversionNumber({
 			telephone,
 			percentage,
 			network: network?.toUpperCase(),
@@ -433,12 +426,11 @@ export const addNumber = async (req: ApiRequest, res: ApiResponse) => {
 
 		await newConversion?.save();
 
-		res.json({ msg: "Mobile Number add successfully", data: newConversion });
+		res.json({ msg: "Mobile Number added successfully", data: newConversion });
 	} catch (error) {
-		// @ts-expect-error LEGACY BUG: variable is undefined/uninitialised here; throws ReferenceError at runtime (see docs/issues)
 		if (newConversion) {
-			// @ts-expect-error LEGACY BUG: variable is undefined/uninitialised here; throws ReferenceError at runtime (see docs/issues)
-			await AirtimeConverter.findByIdAndDelete(newConversion?._id);
+			// the number belongs to ConversionNumber (it was deleted from the AirtimeConverter model)
+			await ConversionNumber.findByIdAndDelete(newConversion?._id);
 		}
 		console.log(error.message);
 		return res.status(500).json({
@@ -508,102 +500,26 @@ export const successUpdate = async (req: ApiRequest, res: ApiResponse) => {
 			});
 		let { id } = req?.params;
 
-		let checkId = isValidObjectId(id);
+		if (!isValidObjectId(id))
+			return ErrorResponse(res, 400, "Invalid update id", "id");
 
-		if (!checkId) return ErrorResponse(res, 400, "Invalid update id", "id");
-
-		let findId = await AirtimeConverter.findById(id);
-
-		if (!findId) return ErrorResponse(res, 404, "Updated data not found", "id");
-
-		if (findId?.status)
-			return ErrorResponse(res, 400, "Conversion already completed", "status");
-
-		if (findId?.credit_mode === "wallet") {
-			var findWallet = await WalletModel.findOne({ user: findId?.user });
-			let percentageFind = await ConversionNumber.findOne({
-				network: findId?.network?.toUpperCase(),
-			});
-			let today = moment();
-			let date = today.startOf("day").toISOString();
-
-			try {
-				var wallet_item_id = await getSerialNo(
-					res,
-					WalletHistory,
-					`${process.env?.AGENT_ACCOUNT_NAME?.toUpperCase()
-						?.split(" ")
-						?.join("|")}|WH|W`,
-					{
-						user: findId?.user,
-						title: "wallet",
-						createdAt: {
-							$gte: date,
-						},
-					}
-				);
-			} catch (error) {
-				console.log({ error: error.message });
-				return ErrorResponse(res, 400, error.message);
-			}
-
-			var amount,
-				commission = Number(percentageFind?.percentage) / 100;
-			if (findId?.returnAmount) amount = Number(findId?.returnAmount).toFixed();
-			else amount = Number(commission) * Number(findId?.amount);
-
-			var newWallet = new WalletHistory({
-				user: findWallet?.user,
-				prevBalance:
-					req?.userDomain === "test"
-						? findWallet?.test_available
-						: findWallet?.available,
-				balance:
-					req?.userDomain === "test"
-						? findWallet?.test_available
-						: Number(findWallet?.available) + Number(amount),
-				type: "credit",
-				description: "Airtime to cash wallet funding by the agent",
-				amount,
-				case: "manual",
-				domain: req?.userDomain,
-				channel: req?.userAuth,
-				item_id: wallet_item_id,
-				data: findId,
-			});
-			await newWallet?.save();
-			let update =
-				req?.userDomain === "test"
-					? {
-							test_available:
-								Number(findWallet?.test_available) + Number(amount),
-						}
-					: { available: Number(findWallet?.available) + Number(amount) };
-			await WalletModel.findOneAndUpdate({ user: findWallet?.user }, update);
-		}
-
-		await AirtimeConverter.findByIdAndUpdate(
-			id,
-			{
-				status: true,
-				statusText: "delivered",
-			},
-			{ new: true }
+		const { credited, conversion } = await completeConversion(
+			purchaseContextOf(req),
+			id
 		);
-
-		let sendData = await AirtimeConverter.findById(id).populate("user");
 
 		res.json({
 			msg: `Conversion marked completed${
-				findId?.credit_mode === "wallet"
+				credited
 					? ` and user wallet credited with NGN ${numberWithCommas(
-							Number(amount).toFixed(2)
+							Number(credited).toFixed(2)
 						)}`
 					: ""
 			}`,
-			data: sendData,
+			data: conversion,
 		});
 	} catch (error) {
+		if (error instanceof ServiceError) return respondServiceError(res, error);
 		console.log(error.message);
 		return res.status(500).json({
 			error: [{ msg: `Server Error: ${error.message}`, param: "server" }],

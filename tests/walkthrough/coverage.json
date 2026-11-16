@@ -1,0 +1,1998 @@
+{
+	"items": [
+		{
+			"id": "nav:guest:Home",
+			"kind": "nav",
+			"role": "guest",
+			"feature": "Nav: Home",
+			"route": "/",
+			"reason": "A menu of the legacy site header, which this deployment does not render (the landing page has its own navigation). (decision: Needs Decision: same as WT-009)"
+		},
+		{
+			"id": "nav:guest:About us",
+			"kind": "nav",
+			"role": "guest",
+			"feature": "Nav: About us",
+			"route": "/about",
+			"reason": "A menu of the legacy site header, which this deployment does not render (the landing page has its own navigation). (decision: Needs Decision: same as WT-009)"
+		},
+		{
+			"id": "nav:guest:Services",
+			"kind": "nav",
+			"role": "guest",
+			"feature": "Nav: Services",
+			"route": "/services",
+			"reason": "A menu of the legacy site header, which this deployment does not render (the landing page has its own navigation). (decision: Needs Decision: same as WT-009)"
+		},
+		{
+			"id": "nav:guest:Contact us",
+			"kind": "nav",
+			"role": "guest",
+			"feature": "Nav: Contact us",
+			"route": "/contact",
+			"reason": "A menu of the legacy site header, which this deployment does not render (the landing page has its own navigation). (decision: Needs Decision: same as WT-009)"
+		},
+		{
+			"id": "nav:agent:Dashboard",
+			"kind": "nav",
+			"role": "agent",
+			"feature": "Nav: Dashboard",
+			"route": "/dashboard"
+		},
+		{
+			"id": "nav:agent:Users",
+			"kind": "nav",
+			"role": "agent",
+			"feature": "Nav: Users",
+			"route": "/users"
+		},
+		{
+			"id": "nav:agent:Transactions",
+			"kind": "nav",
+			"role": "agent",
+			"feature": "Nav: Transactions",
+			"route": "/transactions"
+		},
+		{
+			"id": "nav:agent:Products",
+			"kind": "nav",
+			"role": "agent",
+			"feature": "Nav: Products",
+			"route": "/products"
+		},
+		{
+			"id": "nav:agent:Converter",
+			"kind": "nav",
+			"role": "agent",
+			"feature": "Nav: Converter",
+			"route": "/converter"
+		},
+		{
+			"id": "nav:agent:Notification",
+			"kind": "nav",
+			"role": "agent",
+			"feature": "Nav: Notification",
+			"route": "/notifications"
+		},
+		{
+			"id": "nav:agent:Wallet",
+			"kind": "nav",
+			"role": "agent",
+			"feature": "Nav: Wallet",
+			"route": "/wallets"
+		},
+		{
+			"id": "nav:agent:Controls",
+			"kind": "nav",
+			"role": "agent",
+			"feature": "Nav: Controls",
+			"route": "/controls"
+		},
+		{
+			"id": "nav:agent:Administration",
+			"kind": "nav",
+			"role": "agent",
+			"feature": "Nav: Administration",
+			"route": "/administration"
+		},
+		{
+			"id": "nav:agent:Reports",
+			"kind": "nav",
+			"role": "agent",
+			"feature": "Nav: Reports",
+			"route": "/reports"
+		},
+		{
+			"id": "nav:agent:Faqs",
+			"kind": "nav",
+			"role": "agent",
+			"feature": "Nav: Faqs",
+			"route": "/faqs"
+		},
+		{
+			"id": "nav:agent:Api Documentation",
+			"kind": "nav",
+			"role": "agent",
+			"feature": "Nav: Api Documentation",
+			"route": "/documentation"
+		},
+		{
+			"id": "nav:user:Dashboard",
+			"kind": "nav",
+			"role": "user",
+			"feature": "Nav: Dashboard",
+			"route": "/dashboard"
+		},
+		{
+			"id": "nav:user:Transactions",
+			"kind": "nav",
+			"role": "user",
+			"feature": "Nav: Transactions",
+			"route": "/transactions"
+		},
+		{
+			"id": "nav:user:Products",
+			"kind": "nav",
+			"role": "user",
+			"feature": "Nav: Products",
+			"route": "/products"
+		},
+		{
+			"id": "nav:user:Converter",
+			"kind": "nav",
+			"role": "user",
+			"feature": "Nav: Converter",
+			"route": "/converter"
+		},
+		{
+			"id": "nav:user:Notification",
+			"kind": "nav",
+			"role": "user",
+			"feature": "Nav: Notification",
+			"route": "/notifications"
+		},
+		{
+			"id": "nav:user:Wallet",
+			"kind": "nav",
+			"role": "user",
+			"feature": "Nav: Wallet",
+			"route": "/wallets/my-wallet"
+		},
+		{
+			"id": "nav:user:Faqs",
+			"kind": "nav",
+			"role": "user",
+			"feature": "Nav: Faqs",
+			"route": "/faqs"
+		},
+		{
+			"id": "nav:user:Api Documentation",
+			"kind": "nav",
+			"role": "user",
+			"feature": "Nav: Api Documentation",
+			"route": "/documentation"
+		},
+		{
+			"id": "page:guest:/",
+			"kind": "page",
+			"role": "guest",
+			"feature": "Page: landing (server-rendered)",
+			"route": "/"
+		},
+		{
+			"id": "page:agent:/administration",
+			"kind": "page",
+			"role": "agent",
+			"feature": "Page: agent/administration",
+			"route": "/administration"
+		},
+		{
+			"id": "page:agent:/administration/admins",
+			"kind": "page",
+			"role": "agent",
+			"feature": "Page: agent/administration/admins",
+			"route": "/administration/admins"
+		},
+		{
+			"id": "page:agent:/administration/employees",
+			"kind": "page",
+			"role": "agent",
+			"feature": "Page: agent/administration/employees",
+			"route": "/administration/employees"
+		},
+		{
+			"id": "page:agent:/controls",
+			"kind": "page",
+			"role": "agent",
+			"feature": "Page: agent/controls",
+			"route": "/controls"
+		},
+		{
+			"id": "page:agent:/controls/bonus",
+			"kind": "page",
+			"role": "agent",
+			"feature": "Page: agent/controls/bonus",
+			"route": "/controls/bonus"
+		},
+		{
+			"id": "page:agent:/controls/manual",
+			"kind": "page",
+			"role": "agent",
+			"feature": "Page: agent/controls/manual",
+			"route": "/controls/manual"
+		},
+		{
+			"id": "page:agent:/converter",
+			"kind": "page",
+			"role": "agent",
+			"feature": "Page: agent/converter",
+			"route": "/converter"
+		},
+		{
+			"id": "page:agent:/dashboard",
+			"kind": "page",
+			"role": "agent",
+			"feature": "Page: agent/dashboard",
+			"route": "/dashboard"
+		},
+		{
+			"id": "page:agent:/documentation",
+			"kind": "page",
+			"role": "agent",
+			"feature": "Page: agent/documentation",
+			"route": "/documentation"
+		},
+		{
+			"id": "page:agent:/faqs",
+			"kind": "page",
+			"role": "agent",
+			"feature": "Page: agent/faqs",
+			"route": "/faqs"
+		},
+		{
+			"id": "page:agent:/home",
+			"kind": "page",
+			"role": "agent",
+			"feature": "Page: agent/home",
+			"route": "/home",
+			"reason": "A redirect to /dashboard that nothing links to. (decision: Needs Decision: delete it (WT-010))"
+		},
+		{
+			"id": "page:agent:/notifications",
+			"kind": "page",
+			"role": "agent",
+			"feature": "Page: agent/notifications",
+			"route": "/notifications"
+		},
+		{
+			"id": "page:agent:/products",
+			"kind": "page",
+			"role": "agent",
+			"feature": "Page: agent/products",
+			"route": "/products"
+		},
+		{
+			"id": "page:agent:/products/airtime",
+			"kind": "page",
+			"role": "agent",
+			"feature": "Page: agent/products/airtime",
+			"route": "/products/airtime"
+		},
+		{
+			"id": "page:agent:/products/airtime_pin",
+			"kind": "page",
+			"role": "agent",
+			"feature": "Page: agent/products/airtime_pin",
+			"route": "/products/airtime_pin",
+			"reason": "The 'Recharge Cards' tile is drawn only when NEXT_PUBLIC_PROVIDER_NAME is 'Spike Mobile' or 'Teetop Digital' (src/client/components/Products/index.tsx). That name is fixed at build time and also changes the branding and layout of the whole app, so the DataArena walkthrough cannot show it without becoming a different deployment. (decision: Decided 2026-11-16: it stays provider-gated by design. Show it with a walkthrough build for one of those providers if wanted.)"
+		},
+		{
+			"id": "page:agent:/products/data",
+			"kind": "page",
+			"role": "agent",
+			"feature": "Page: agent/products/data",
+			"route": "/products/data"
+		},
+		{
+			"id": "page:agent:/products/education",
+			"kind": "page",
+			"role": "agent",
+			"feature": "Page: agent/products/education",
+			"route": "/products/education"
+		},
+		{
+			"id": "page:agent:/products/electricity-bills",
+			"kind": "page",
+			"role": "agent",
+			"feature": "Page: agent/products/electricity-bills",
+			"route": "/products/electricity-bills"
+		},
+		{
+			"id": "page:agent:/products/tv-subscriptions",
+			"kind": "page",
+			"role": "agent",
+			"feature": "Page: agent/products/tv-subscriptions",
+			"route": "/products/tv-subscriptions"
+		},
+		{
+			"id": "page:agent:/reports",
+			"kind": "page",
+			"role": "agent",
+			"feature": "Page: agent/reports",
+			"route": "/reports"
+		},
+		{
+			"id": "page:agent:/settings",
+			"kind": "page",
+			"role": "agent",
+			"feature": "Page: agent/settings",
+			"route": "/settings"
+		},
+		{
+			"id": "page:agent:/transactions",
+			"kind": "page",
+			"role": "agent",
+			"feature": "Page: agent/transactions",
+			"route": "/transactions"
+		},
+		{
+			"id": "page:agent:/transactions/add",
+			"kind": "page",
+			"role": "agent",
+			"feature": "Page: agent/transactions/add",
+			"route": "/transactions/add"
+		},
+		{
+			"id": "page:agent:/users",
+			"kind": "page",
+			"role": "agent",
+			"feature": "Page: agent/users",
+			"route": "/users"
+		},
+		{
+			"id": "page:agent:/users/profile/[id]",
+			"kind": "page",
+			"role": "agent",
+			"feature": "Page: agent/users/profile/[id]",
+			"route": "/users/profile/[id]"
+		},
+		{
+			"id": "page:agent:/users/purchase/[id]",
+			"kind": "page",
+			"role": "agent",
+			"feature": "Page: agent/users/purchase/[id]",
+			"route": "/users/purchase/[id]"
+		},
+		{
+			"id": "page:agent:/users/upgrade",
+			"kind": "page",
+			"role": "agent",
+			"feature": "Page: agent/users/upgrade",
+			"route": "/users/upgrade"
+		},
+		{
+			"id": "page:agent:/users/wallet/[id]",
+			"kind": "page",
+			"role": "agent",
+			"feature": "Page: agent/users/wallet/[id]",
+			"route": "/users/wallet/[id]"
+		},
+		{
+			"id": "page:agent:/wallets",
+			"kind": "page",
+			"role": "agent",
+			"feature": "Page: agent/wallets",
+			"route": "/wallets"
+		},
+		{
+			"id": "page:agent:/wallets/bonus",
+			"kind": "page",
+			"role": "agent",
+			"feature": "Page: agent/wallets/bonus",
+			"route": "/wallets/bonus"
+		},
+		{
+			"id": "page:agent:/wallets/bonus-data",
+			"kind": "page",
+			"role": "agent",
+			"feature": "Page: agent/wallets/bonus-data",
+			"route": "/wallets/bonus-data"
+		},
+		{
+			"id": "page:agent:/wallets/commissions",
+			"kind": "page",
+			"role": "agent",
+			"feature": "Page: agent/wallets/commissions",
+			"route": "/wallets/commissions"
+		},
+		{
+			"id": "page:agent:/wallets/find-transactions",
+			"kind": "page",
+			"role": "agent",
+			"feature": "Page: agent/wallets/find-transactions",
+			"route": "/wallets/find-transactions"
+		},
+		{
+			"id": "page:agent:/wallets/give-bonus",
+			"kind": "page",
+			"role": "agent",
+			"feature": "Page: agent/wallets/give-bonus",
+			"route": "/wallets/give-bonus"
+		},
+		{
+			"id": "page:agent:/wallets/manage-transactions",
+			"kind": "page",
+			"role": "agent",
+			"feature": "Page: agent/wallets/manage-transactions",
+			"route": "/wallets/manage-transactions"
+		},
+		{
+			"id": "page:agent:/wallets/manual",
+			"kind": "page",
+			"role": "agent",
+			"feature": "Page: agent/wallets/manual",
+			"route": "/wallets/manual"
+		},
+		{
+			"id": "page:agent:/wallets/my-wallet",
+			"kind": "page",
+			"role": "agent",
+			"feature": "Page: agent/wallets/my-wallet",
+			"route": "/wallets/my-wallet"
+		},
+		{
+			"id": "page:agent:/wallets/provider",
+			"kind": "page",
+			"role": "agent",
+			"feature": "Page: agent/wallets/provider",
+			"route": "/wallets/provider"
+		},
+		{
+			"id": "page:agent:/wallets/referral",
+			"kind": "page",
+			"role": "agent",
+			"feature": "Page: agent/wallets/referral",
+			"route": "/wallets/referral"
+		},
+		{
+			"id": "page:agent:/wallets/referral/[id]",
+			"kind": "page",
+			"role": "agent",
+			"feature": "Page: agent/wallets/referral/[id]",
+			"route": "/wallets/referral/[id]"
+		},
+		{
+			"id": "page:agent:/wallets/wallet-funding",
+			"kind": "page",
+			"role": "agent",
+			"feature": "Page: agent/wallets/wallet-funding",
+			"route": "/wallets/wallet-funding"
+		},
+		{
+			"id": "page:agent:/wallets/wallet-funding/[id]",
+			"kind": "page",
+			"role": "agent",
+			"feature": "Page: agent/wallets/wallet-funding/[id]",
+			"route": "/wallets/wallet-funding/[id]"
+		},
+		{
+			"id": "page:guest:/about",
+			"kind": "page",
+			"role": "guest",
+			"feature": "Page: guest/about",
+			"route": "/about",
+			"reason": "No link leads here in the DataArena deployment: the site header that links it is not rendered, and the landing page has no link to it. Reachable only by typing the address. (decision: Needs Decision: link it from the landing page, or delete the page (WT-009))"
+		},
+		{
+			"id": "page:guest:/activate",
+			"kind": "page",
+			"role": "guest",
+			"feature": "Page: guest/activate",
+			"route": "/activate"
+		},
+		{
+			"id": "page:guest:/blogs",
+			"kind": "page",
+			"role": "guest",
+			"feature": "Page: guest/blogs",
+			"route": "/blogs",
+			"reason": "No link leads here in the DataArena deployment: the site header that links it is not rendered, and the landing page has no link to it. Reachable only by typing the address. (decision: Needs Decision: link it from the landing page, or delete the page (WT-009))"
+		},
+		{
+			"id": "page:guest:/contact",
+			"kind": "page",
+			"role": "guest",
+			"feature": "Page: guest/contact",
+			"route": "/contact"
+		},
+		{
+			"id": "page:guest:/forget-password",
+			"kind": "page",
+			"role": "guest",
+			"feature": "Page: guest/forget-password",
+			"route": "/forget-password"
+		},
+		{
+			"id": "page:guest:/home",
+			"kind": "page",
+			"role": "guest",
+			"feature": "Page: guest/home",
+			"route": "/home",
+			"reason": "Alternative landing design for other brands, or a redirect; no link leads here in the DataArena deployment, reachable only by typing the address. (decision: Needs Decision: link it from the landing page, or delete the page (WT-009))"
+		},
+		{
+			"id": "page:guest:/home-five",
+			"kind": "page",
+			"role": "guest",
+			"feature": "Page: guest/home-five",
+			"route": "/home-five",
+			"reason": "Alternative landing design for other brands, or a redirect; no link leads here in the DataArena deployment, reachable only by typing the address. (decision: Needs Decision: link it from the landing page, or delete the page (WT-009))"
+		},
+		{
+			"id": "page:guest:/home-four",
+			"kind": "page",
+			"role": "guest",
+			"feature": "Page: guest/home-four",
+			"route": "/home-four",
+			"reason": "Alternative landing design for other brands, or a redirect; no link leads here in the DataArena deployment, reachable only by typing the address. (decision: Needs Decision: link it from the landing page, or delete the page (WT-009))"
+		},
+		{
+			"id": "page:guest:/home-one",
+			"kind": "page",
+			"role": "guest",
+			"feature": "Page: guest/home-one",
+			"route": "/home-one",
+			"reason": "Alternative landing design for other brands, or a redirect; no link leads here in the DataArena deployment, reachable only by typing the address. (decision: Needs Decision: link it from the landing page, or delete the page (WT-009))"
+		},
+		{
+			"id": "page:guest:/home-seven",
+			"kind": "page",
+			"role": "guest",
+			"feature": "Page: guest/home-seven",
+			"route": "/home-seven",
+			"reason": "Alternative landing design for other brands, or a redirect; no link leads here in the DataArena deployment, reachable only by typing the address. (decision: Needs Decision: link it from the landing page, or delete the page (WT-009))"
+		},
+		{
+			"id": "page:guest:/home-six",
+			"kind": "page",
+			"role": "guest",
+			"feature": "Page: guest/home-six",
+			"route": "/home-six",
+			"reason": "Alternative landing design for other brands, or a redirect; no link leads here in the DataArena deployment, reachable only by typing the address. (decision: Needs Decision: link it from the landing page, or delete the page (WT-009))"
+		},
+		{
+			"id": "page:guest:/home-three",
+			"kind": "page",
+			"role": "guest",
+			"feature": "Page: guest/home-three",
+			"route": "/home-three",
+			"reason": "Alternative landing design for other brands, or a redirect; no link leads here in the DataArena deployment, reachable only by typing the address. (decision: Needs Decision: link it from the landing page, or delete the page (WT-009))"
+		},
+		{
+			"id": "page:guest:/home-two",
+			"kind": "page",
+			"role": "guest",
+			"feature": "Page: guest/home-two",
+			"route": "/home-two",
+			"reason": "Alternative landing design for other brands, or a redirect; no link leads here in the DataArena deployment, reachable only by typing the address. (decision: Needs Decision: link it from the landing page, or delete the page (WT-009))"
+		},
+		{
+			"id": "page:guest:/login",
+			"kind": "page",
+			"role": "guest",
+			"feature": "Page: guest/login",
+			"route": "/login"
+		},
+		{
+			"id": "page:guest:/register",
+			"kind": "page",
+			"role": "guest",
+			"feature": "Page: guest/register",
+			"route": "/register"
+		},
+		{
+			"id": "page:guest:/services",
+			"kind": "page",
+			"role": "guest",
+			"feature": "Page: guest/services",
+			"route": "/services",
+			"reason": "No link leads here in the DataArena deployment: the site header that links it is not rendered, and the landing page has no link to it. Reachable only by typing the address. (decision: Needs Decision: link it from the landing page, or delete the page (WT-009))"
+		},
+		{
+			"id": "page:guest:/setup",
+			"kind": "page",
+			"role": "guest",
+			"feature": "Page: guest/setup",
+			"route": "/setup"
+		},
+		{
+			"id": "page:user:/converter",
+			"kind": "page",
+			"role": "user",
+			"feature": "Page: portal/converter",
+			"route": "/converter"
+		},
+		{
+			"id": "page:user:/dashboard",
+			"kind": "page",
+			"role": "user",
+			"feature": "Page: portal/dashboard",
+			"route": "/dashboard"
+		},
+		{
+			"id": "page:user:/documentation",
+			"kind": "page",
+			"role": "user",
+			"feature": "Page: portal/documentation",
+			"route": "/documentation"
+		},
+		{
+			"id": "page:user:/faqs",
+			"kind": "page",
+			"role": "user",
+			"feature": "Page: portal/faqs",
+			"route": "/faqs"
+		},
+		{
+			"id": "page:user:/home",
+			"kind": "page",
+			"role": "user",
+			"feature": "Page: portal/home",
+			"route": "/home",
+			"reason": "A redirect to /dashboard that nothing links to. (decision: Needs Decision: delete it (WT-010))"
+		},
+		{
+			"id": "page:user:/notifications",
+			"kind": "page",
+			"role": "user",
+			"feature": "Page: portal/notifications",
+			"route": "/notifications"
+		},
+		{
+			"id": "page:user:/products",
+			"kind": "page",
+			"role": "user",
+			"feature": "Page: portal/products",
+			"route": "/products"
+		},
+		{
+			"id": "page:user:/products/airtime",
+			"kind": "page",
+			"role": "user",
+			"feature": "Page: portal/products/airtime",
+			"route": "/products/airtime"
+		},
+		{
+			"id": "page:user:/products/airtime_pin",
+			"kind": "page",
+			"role": "user",
+			"feature": "Page: portal/products/airtime_pin",
+			"route": "/products/airtime_pin",
+			"reason": "The 'Recharge Cards' tile is drawn only when NEXT_PUBLIC_PROVIDER_NAME is 'Spike Mobile' or 'Teetop Digital' (src/client/components/Products/index.tsx). That name is fixed at build time and also changes the branding and layout of the whole app, so the DataArena walkthrough cannot show it without becoming a different deployment. (decision: Decided 2026-11-16: it stays provider-gated by design. Show it with a walkthrough build for one of those providers if wanted.)"
+		},
+		{
+			"id": "page:user:/products/data",
+			"kind": "page",
+			"role": "user",
+			"feature": "Page: portal/products/data",
+			"route": "/products/data"
+		},
+		{
+			"id": "page:user:/products/education",
+			"kind": "page",
+			"role": "user",
+			"feature": "Page: portal/products/education",
+			"route": "/products/education"
+		},
+		{
+			"id": "page:user:/products/electricity-bills",
+			"kind": "page",
+			"role": "user",
+			"feature": "Page: portal/products/electricity-bills",
+			"route": "/products/electricity-bills"
+		},
+		{
+			"id": "page:user:/products/tv-subscriptions",
+			"kind": "page",
+			"role": "user",
+			"feature": "Page: portal/products/tv-subscriptions",
+			"route": "/products/tv-subscriptions"
+		},
+		{
+			"id": "page:user:/settings",
+			"kind": "page",
+			"role": "user",
+			"feature": "Page: portal/settings",
+			"route": "/settings"
+		},
+		{
+			"id": "page:user:/transactions",
+			"kind": "page",
+			"role": "user",
+			"feature": "Page: portal/transactions",
+			"route": "/transactions"
+		},
+		{
+			"id": "page:user:/wallets/bonus",
+			"kind": "page",
+			"role": "user",
+			"feature": "Page: portal/wallets/bonus",
+			"route": "/wallets/bonus"
+		},
+		{
+			"id": "page:user:/wallets/commissions",
+			"kind": "page",
+			"role": "user",
+			"feature": "Page: portal/wallets/commissions",
+			"route": "/wallets/commissions"
+		},
+		{
+			"id": "page:user:/wallets/my-wallet",
+			"kind": "page",
+			"role": "user",
+			"feature": "Page: portal/wallets/my-wallet",
+			"route": "/wallets/my-wallet"
+		},
+		{
+			"id": "page:user:/wallets/referral",
+			"kind": "page",
+			"role": "user",
+			"feature": "Page: portal/wallets/referral",
+			"route": "/wallets/referral"
+		},
+		{
+			"id": "api:POST /api/v1/airtime/buy",
+			"kind": "api",
+			"role": "user",
+			"feature": "API: POST /api/v1/airtime/buy",
+			"route": "/api/v1/airtime/buy",
+			"ui": "src/client/store/Actions/GeneralAction.ts",
+			"hint": "client: src/client/store/Actions/GeneralAction.ts"
+		},
+		{
+			"id": "api:POST /api/v1/airtime/converter",
+			"kind": "api",
+			"role": "user",
+			"feature": "API: POST /api/v1/airtime/converter",
+			"route": "/api/v1/airtime/converter",
+			"ui": "src/client/store/Actions/GeneralAction.ts",
+			"hint": "client: src/client/store/Actions/GeneralAction.ts"
+		},
+		{
+			"id": "api:GET /api/v1/airtime/converter",
+			"kind": "api",
+			"role": "user",
+			"feature": "API: GET /api/v1/airtime/converter",
+			"route": "/api/v1/airtime/converter",
+			"ui": "src/client/store/Actions/GeneralAction.ts",
+			"hint": "client: src/client/store/Actions/GeneralAction.ts"
+		},
+		{
+			"id": "api:PUT /api/v1/airtime/converter/:id",
+			"kind": "api",
+			"role": "agent",
+			"feature": "API: PUT /api/v1/airtime/converter/:id",
+			"route": "/api/v1/airtime/converter/:id",
+			"ui": null,
+			"hint": "no matching URL in the client source"
+		},
+		{
+			"id": "api:POST /api/v1/airtime/converter/:id",
+			"kind": "api",
+			"role": "agent",
+			"feature": "API: POST /api/v1/airtime/converter/:id",
+			"route": "/api/v1/airtime/converter/:id",
+			"ui": null,
+			"hint": "no matching URL in the client source"
+		},
+		{
+			"id": "api:POST /api/v1/airtime/converter-number",
+			"kind": "api",
+			"role": "agent",
+			"feature": "API: POST /api/v1/airtime/converter-number",
+			"route": "/api/v1/airtime/converter-number",
+			"ui": "src/client/store/Actions/GeneralAction.ts",
+			"hint": "client: src/client/store/Actions/GeneralAction.ts"
+		},
+		{
+			"id": "api:GET /api/v1/airtime/converter-number",
+			"kind": "api",
+			"role": "user",
+			"feature": "API: GET /api/v1/airtime/converter-number",
+			"route": "/api/v1/airtime/converter-number",
+			"ui": "src/client/store/Actions/GeneralAction.ts",
+			"hint": "client: src/client/store/Actions/GeneralAction.ts"
+		},
+		{
+			"id": "api:PUT /api/v1/airtime/converter-number/:id",
+			"kind": "api",
+			"role": "agent",
+			"feature": "API: PUT /api/v1/airtime/converter-number/:id",
+			"route": "/api/v1/airtime/converter-number/:id",
+			"ui": null,
+			"hint": "no matching URL in the client source"
+		},
+		{
+			"id": "api:POST /api/v1/airtime/banks",
+			"kind": "api",
+			"role": "user",
+			"feature": "API: POST /api/v1/airtime/banks",
+			"route": "/api/v1/airtime/banks",
+			"ui": "src/client/store/Actions/GeneralAction.ts",
+			"hint": "client: src/client/store/Actions/GeneralAction.ts"
+		},
+		{
+			"id": "api:GET /api/v1/airtime/banks",
+			"kind": "api",
+			"role": "user",
+			"feature": "API: GET /api/v1/airtime/banks",
+			"route": "/api/v1/airtime/banks",
+			"ui": "src/client/store/Actions/GeneralAction.ts",
+			"hint": "client: src/client/store/Actions/GeneralAction.ts"
+		},
+		{
+			"id": "api:POST /api/v1/airtime_pin/buy",
+			"kind": "api",
+			"role": "user",
+			"feature": "API: POST /api/v1/airtime_pin/buy",
+			"route": "/api/v1/airtime_pin/buy",
+			"ui": "src/client/store/Actions/GeneralAction.ts",
+			"reason": "Only the recharge-card page calls it (see page:*:/products/airtime_pin). (decision: Decided 2026-11-16: provider-gated by design)",
+			"hint": "client: src/client/store/Actions/GeneralAction.ts"
+		},
+		{
+			"id": "api:POST /api/v1/cables/buy",
+			"kind": "api",
+			"role": "user",
+			"feature": "API: POST /api/v1/cables/buy",
+			"route": "/api/v1/cables/buy",
+			"ui": "src/client/store/Actions/GeneralAction.ts",
+			"hint": "client: src/client/store/Actions/GeneralAction.ts"
+		},
+		{
+			"id": "api:POST /api/v1/cables/validate",
+			"kind": "api",
+			"role": "user",
+			"feature": "API: POST /api/v1/cables/validate",
+			"route": "/api/v1/cables/validate",
+			"ui": "src/client/store/useFetch.ts",
+			"hint": "client: src/client/store/useFetch.ts"
+		},
+		{
+			"id": "api:POST /api/v1/data",
+			"kind": "api",
+			"role": "agent",
+			"feature": "API: POST /api/v1/data",
+			"route": "/api/v1/data",
+			"ui": "src/client/store/Actions/GeneralAction.ts",
+			"hint": "client: src/client/store/Actions/GeneralAction.ts"
+		},
+		{
+			"id": "api:GET /api/v1/data",
+			"kind": "api",
+			"role": "user",
+			"feature": "API: GET /api/v1/data",
+			"route": "/api/v1/data",
+			"ui": "src/client/store/Actions/GeneralAction.ts",
+			"hint": "client: src/client/store/Actions/GeneralAction.ts"
+		},
+		{
+			"id": "api:POST /api/v1/data/buy",
+			"kind": "api",
+			"role": "user",
+			"feature": "API: POST /api/v1/data/buy",
+			"route": "/api/v1/data/buy",
+			"ui": "src/client/store/Actions/GeneralAction.ts",
+			"hint": "client: src/client/store/Actions/GeneralAction.ts"
+		},
+		{
+			"id": "api:DELETE /api/v1/data/:id",
+			"kind": "api",
+			"role": "agent",
+			"feature": "API: DELETE /api/v1/data/:id",
+			"route": "/api/v1/data/:id",
+			"ui": "src/client/store/Actions/GeneralAction.ts",
+			"hint": "client: src/client/store/Actions/GeneralAction.ts"
+		},
+		{
+			"id": "api:PUT /api/v1/data/:id",
+			"kind": "api",
+			"role": "agent",
+			"feature": "API: PUT /api/v1/data/:id",
+			"route": "/api/v1/data/:id",
+			"ui": "src/client/store/Actions/GeneralAction.ts",
+			"hint": "client: src/client/store/Actions/GeneralAction.ts"
+		},
+		{
+			"id": "api:DELETE /api/v1/dev/email-inbox",
+			"kind": "api",
+			"role": "guest",
+			"feature": "API: DELETE /api/v1/dev/email-inbox",
+			"route": "/api/v1/dev/email-inbox",
+			"ui": "src/client/components/dev/DevEmailInbox.tsx",
+			"hint": "client: src/client/components/dev/DevEmailInbox.tsx"
+		},
+		{
+			"id": "api:GET /api/v1/dev/email-inbox",
+			"kind": "api",
+			"role": "guest",
+			"feature": "API: GET /api/v1/dev/email-inbox",
+			"route": "/api/v1/dev/email-inbox",
+			"ui": "src/client/components/dev/DevEmailInbox.tsx",
+			"hint": "client: src/client/components/dev/DevEmailInbox.tsx"
+		},
+		{
+			"id": "api:GET /api/v1/direct/cables-packages",
+			"kind": "api",
+			"role": "user",
+			"feature": "API: GET /api/v1/direct/cables-packages",
+			"route": "/api/v1/direct/cables-packages",
+			"ui": "src/client/store/Actions/GeneralAction.ts",
+			"hint": "client: src/client/store/Actions/GeneralAction.ts"
+		},
+		{
+			"id": "api:GET /api/v1/direct/cables-types",
+			"kind": "api",
+			"role": "user",
+			"feature": "API: GET /api/v1/direct/cables-types",
+			"route": "/api/v1/direct/cables-types",
+			"ui": "src/client/store/Actions/GeneralAction.ts",
+			"hint": "client: src/client/store/Actions/GeneralAction.ts"
+		},
+		{
+			"id": "api:GET /api/v1/direct/data",
+			"kind": "api",
+			"role": "user",
+			"feature": "API: GET /api/v1/direct/data",
+			"route": "/api/v1/direct/data",
+			"ui": "src/client/store/Actions/GeneralAction.ts",
+			"hint": "client: src/client/store/Actions/GeneralAction.ts"
+		},
+		{
+			"id": "api:GET /api/v1/direct/electricity",
+			"kind": "api",
+			"role": "user",
+			"feature": "API: GET /api/v1/direct/electricity",
+			"route": "/api/v1/direct/electricity",
+			"ui": "src/client/store/Actions/GeneralAction.ts",
+			"hint": "client: src/client/store/Actions/GeneralAction.ts"
+		},
+		{
+			"id": "api:GET /api/v1/direct/education",
+			"kind": "api",
+			"role": "user",
+			"feature": "API: GET /api/v1/direct/education",
+			"route": "/api/v1/direct/education",
+			"ui": "src/client/store/Actions/GeneralAction.ts",
+			"hint": "client: src/client/store/Actions/GeneralAction.ts"
+		},
+		{
+			"id": "api:GET /api/v1/direct/network",
+			"kind": "api",
+			"role": "user",
+			"feature": "API: GET /api/v1/direct/network",
+			"route": "/api/v1/direct/network",
+			"ui": "src/client/store/Actions/GeneralAction.ts",
+			"hint": "client: src/client/store/Actions/GeneralAction.ts"
+		},
+		{
+			"id": "api:POST /api/v1/education",
+			"kind": "api",
+			"role": "agent",
+			"feature": "API: POST /api/v1/education",
+			"route": "/api/v1/education",
+			"ui": "src/client/store/Actions/GeneralAction.ts",
+			"hint": "client: src/client/store/Actions/GeneralAction.ts"
+		},
+		{
+			"id": "api:GET /api/v1/education",
+			"kind": "api",
+			"role": "user",
+			"feature": "API: GET /api/v1/education",
+			"route": "/api/v1/education",
+			"ui": "src/client/store/Actions/GeneralAction.ts",
+			"reason": "No client code calls it: the plans are listed through GET /api/v1/direct/education (getDirectDatas in src/client/store/Actions/GeneralAction.ts); the only client call to /api/v1/education is the POST that creates a plan. (decision: Needs Decision: wire it into a screen or delete the endpoint (WT-028))",
+			"hint": "client: src/client/store/Actions/GeneralAction.ts"
+		},
+		{
+			"id": "api:POST /api/v1/education/buy",
+			"kind": "api",
+			"role": "user",
+			"feature": "API: POST /api/v1/education/buy",
+			"route": "/api/v1/education/buy",
+			"ui": "src/client/store/Actions/GeneralAction.ts",
+			"hint": "client: src/client/store/Actions/GeneralAction.ts"
+		},
+		{
+			"id": "api:POST /api/v1/education/validate",
+			"kind": "api",
+			"role": "user",
+			"feature": "API: POST /api/v1/education/validate",
+			"route": "/api/v1/education/validate",
+			"ui": "src/client/store/Actions/GeneralAction.ts",
+			"hint": "client: src/client/store/Actions/GeneralAction.ts"
+		},
+		{
+			"id": "api:DELETE /api/v1/education/:id",
+			"kind": "api",
+			"role": "agent",
+			"feature": "API: DELETE /api/v1/education/:id",
+			"route": "/api/v1/education/:id",
+			"ui": "src/client/store/Actions/GeneralAction.ts",
+			"hint": "client: src/client/store/Actions/GeneralAction.ts"
+		},
+		{
+			"id": "api:PUT /api/v1/education/:id",
+			"kind": "api",
+			"role": "agent",
+			"feature": "API: PUT /api/v1/education/:id",
+			"route": "/api/v1/education/:id",
+			"ui": "src/client/store/Actions/GeneralAction.ts",
+			"hint": "client: src/client/store/Actions/GeneralAction.ts"
+		},
+		{
+			"id": "api:POST /api/v1/electricity/buy",
+			"kind": "api",
+			"role": "user",
+			"feature": "API: POST /api/v1/electricity/buy",
+			"route": "/api/v1/electricity/buy",
+			"ui": "src/client/store/Actions/GeneralAction.ts",
+			"hint": "client: src/client/store/Actions/GeneralAction.ts"
+		},
+		{
+			"id": "api:POST /api/v1/electricity/validate",
+			"kind": "api",
+			"role": "user",
+			"feature": "API: POST /api/v1/electricity/validate",
+			"route": "/api/v1/electricity/validate",
+			"ui": "src/client/store/useFetch.ts",
+			"hint": "client: src/client/store/useFetch.ts"
+		},
+		{
+			"id": "api:DELETE /api/v1/faqs",
+			"kind": "api",
+			"role": "agent",
+			"feature": "API: DELETE /api/v1/faqs",
+			"route": "/api/v1/faqs",
+			"ui": "src/client/store/Actions/GeneralAction.ts",
+			"hint": "client: src/client/store/Actions/GeneralAction.ts"
+		},
+		{
+			"id": "api:PUT /api/v1/faqs",
+			"kind": "api",
+			"role": "agent",
+			"feature": "API: PUT /api/v1/faqs",
+			"route": "/api/v1/faqs",
+			"ui": "src/client/store/Actions/GeneralAction.ts",
+			"hint": "client: src/client/store/Actions/GeneralAction.ts"
+		},
+		{
+			"id": "api:POST /api/v1/faqs",
+			"kind": "api",
+			"role": "agent",
+			"feature": "API: POST /api/v1/faqs",
+			"route": "/api/v1/faqs",
+			"ui": "src/client/store/Actions/GeneralAction.ts",
+			"hint": "client: src/client/store/Actions/GeneralAction.ts"
+		},
+		{
+			"id": "api:GET /api/v1/faqs",
+			"kind": "api",
+			"role": "guest",
+			"feature": "API: GET /api/v1/faqs",
+			"route": "/api/v1/faqs",
+			"ui": "src/client/store/Actions/GeneralAction.ts",
+			"hint": "client: src/client/store/Actions/GeneralAction.ts"
+		},
+		{
+			"id": "api:POST /api/v1/feedback",
+			"kind": "api",
+			"role": "guest",
+			"feature": "API: POST /api/v1/feedback",
+			"route": "/api/v1/feedback",
+			"ui": "src/client/guest/contact/index.tsx",
+			"hint": "client: src/client/guest/contact/index.tsx"
+		},
+		{
+			"id": "api:GET /api/v1/feedback",
+			"kind": "api",
+			"role": "agent",
+			"feature": "API: GET /api/v1/feedback",
+			"route": "/api/v1/feedback",
+			"ui": "src/client/guest/contact/index.tsx",
+			"reason": "No screen reads feedback: the only caller is the public contact form, which sends POST /api/v1/feedback (src/client/guest/contact/index.tsx:33). (decision: Needs Decision: wire it into a screen or delete the endpoint (WT-028))",
+			"hint": "client: src/client/guest/contact/index.tsx"
+		},
+		{
+			"id": "api:POST /api/v1/file",
+			"kind": "api",
+			"role": "user",
+			"feature": "API: POST /api/v1/file",
+			"route": "/api/v1/file",
+			"ui": "src/client/store/Actions/AuthActions.ts",
+			"hint": "client: src/client/store/Actions/AuthActions.ts"
+		},
+		{
+			"id": "api:POST /api/v1/file/destroy",
+			"kind": "api",
+			"role": "user",
+			"feature": "API: POST /api/v1/file/destroy",
+			"route": "/api/v1/file/destroy",
+			"ui": null,
+			"reason": "No client code calls it (grep for file/destroy in src/client finds nothing). (decision: Needs Decision: wire it into a screen or delete the endpoint (WT-028))",
+			"hint": "no matching URL in the client source"
+		},
+		{
+			"id": "api:GET /api/v1/keys",
+			"kind": "api",
+			"role": "user",
+			"feature": "API: GET /api/v1/keys",
+			"route": "/api/v1/keys",
+			"ui": "src/client/store/Actions/GeneralAction.ts",
+			"hint": "client: src/client/store/Actions/GeneralAction.ts"
+		},
+		{
+			"id": "api:POST /api/v1/keys",
+			"kind": "api",
+			"role": "user",
+			"feature": "API: POST /api/v1/keys",
+			"route": "/api/v1/keys",
+			"ui": "src/client/store/Actions/GeneralAction.ts",
+			"hint": "client: src/client/store/Actions/GeneralAction.ts"
+		},
+		{
+			"id": "api:PUT /api/v1/keys/webhook",
+			"kind": "api",
+			"role": "user",
+			"feature": "API: PUT /api/v1/keys/webhook",
+			"route": "/api/v1/keys/webhook",
+			"ui": null,
+			"reason": "No client code calls /keys/webhook (the client only calls /keys: src/client/store/Reducer/SettingsReducer.ts). (decision: Needs Decision: wire it into a screen or delete the endpoint (WT-028))",
+			"hint": "no matching URL in the client source"
+		},
+		{
+			"id": "api:POST /api/v1/keys/webhook",
+			"kind": "api",
+			"role": "user",
+			"feature": "API: POST /api/v1/keys/webhook",
+			"route": "/api/v1/keys/webhook",
+			"ui": null,
+			"reason": "No client code calls /keys/webhook (the client only calls /keys: src/client/store/Reducer/SettingsReducer.ts). (decision: Needs Decision: wire it into a screen or delete the endpoint (WT-028))",
+			"hint": "no matching URL in the client source"
+		},
+		{
+			"id": "api:POST /api/v1/notification",
+			"kind": "api",
+			"role": "user",
+			"feature": "API: POST /api/v1/notification",
+			"route": "/api/v1/notification",
+			"ui": "src/client/store/Actions/GeneralAction.ts",
+			"hint": "client: src/client/store/Actions/GeneralAction.ts"
+		},
+		{
+			"id": "api:PUT /api/v1/notification",
+			"kind": "api",
+			"role": "user",
+			"feature": "API: PUT /api/v1/notification",
+			"route": "/api/v1/notification",
+			"ui": "src/client/store/Actions/GeneralAction.ts",
+			"reason": "No screen calls them: manageNotify in src/client/store/Actions/UserActions.ts only sends POST /notification, PUT /notification/:id (priority) and DELETE /notification/:id; its 'mark read' branch sends POST /notification/:id, which is not a route. (decision: Needs Decision: wire it into a screen or delete the endpoint (WT-028))",
+			"hint": "client: src/client/store/Actions/GeneralAction.ts"
+		},
+		{
+			"id": "api:GET /api/v1/notification",
+			"kind": "api",
+			"role": "user",
+			"feature": "API: GET /api/v1/notification",
+			"route": "/api/v1/notification",
+			"ui": "src/client/store/Actions/GeneralAction.ts",
+			"hint": "client: src/client/store/Actions/GeneralAction.ts"
+		},
+		{
+			"id": "api:PUT /api/v1/notification/remove-for-me",
+			"kind": "api",
+			"role": "user",
+			"feature": "API: PUT /api/v1/notification/remove-for-me",
+			"route": "/api/v1/notification/remove-for-me",
+			"ui": "src/client/store/Actions/UserActions.ts",
+			"reason": "No screen calls them: manageNotify in src/client/store/Actions/UserActions.ts only sends POST /notification, PUT /notification/:id (priority) and DELETE /notification/:id; its 'mark read' branch sends POST /notification/:id, which is not a route. (decision: Needs Decision: wire it into a screen or delete the endpoint (WT-028))",
+			"hint": "client: src/client/store/Actions/UserActions.ts"
+		},
+		{
+			"id": "api:GET /api/v1/notification/:id",
+			"kind": "api",
+			"role": "agent",
+			"feature": "API: GET /api/v1/notification/:id",
+			"route": "/api/v1/notification/:id",
+			"ui": "src/client/store/Actions/UserActions.ts",
+			"reason": "No screen calls them: manageNotify in src/client/store/Actions/UserActions.ts only sends POST /notification, PUT /notification/:id (priority) and DELETE /notification/:id; its 'mark read' branch sends POST /notification/:id, which is not a route. (decision: Needs Decision: wire it into a screen or delete the endpoint (WT-028))",
+			"hint": "client: src/client/store/Actions/UserActions.ts"
+		},
+		{
+			"id": "api:DELETE /api/v1/notification/:id",
+			"kind": "api",
+			"role": "user",
+			"feature": "API: DELETE /api/v1/notification/:id",
+			"route": "/api/v1/notification/:id",
+			"ui": "src/client/store/Actions/UserActions.ts",
+			"hint": "client: src/client/store/Actions/UserActions.ts"
+		},
+		{
+			"id": "api:PUT /api/v1/notification/:id",
+			"kind": "api",
+			"role": "user",
+			"feature": "API: PUT /api/v1/notification/:id",
+			"route": "/api/v1/notification/:id",
+			"ui": "src/client/store/Actions/UserActions.ts",
+			"hint": "client: src/client/store/Actions/UserActions.ts"
+		},
+		{
+			"id": "api:PATCH /api/v1/notification/:id",
+			"kind": "api",
+			"role": "user",
+			"feature": "API: PATCH /api/v1/notification/:id",
+			"route": "/api/v1/notification/:id",
+			"ui": "src/client/store/Actions/UserActions.ts",
+			"reason": "No screen calls them: manageNotify in src/client/store/Actions/UserActions.ts only sends POST /notification, PUT /notification/:id (priority) and DELETE /notification/:id; its 'mark read' branch sends POST /notification/:id, which is not a route. (decision: Needs Decision: wire it into a screen or delete the endpoint (WT-028))",
+			"hint": "client: src/client/store/Actions/UserActions.ts"
+		},
+		{
+			"id": "api:POST /api/v1/settings",
+			"kind": "api",
+			"role": "agent",
+			"feature": "API: POST /api/v1/settings",
+			"route": "/api/v1/settings",
+			"ui": "src/client/store/Actions/GeneralAction.ts",
+			"hint": "client: src/client/store/Actions/GeneralAction.ts"
+		},
+		{
+			"id": "api:GET /api/v1/settings",
+			"kind": "api",
+			"role": "user",
+			"feature": "API: GET /api/v1/settings",
+			"route": "/api/v1/settings",
+			"ui": "src/client/store/Actions/GeneralAction.ts",
+			"hint": "client: src/client/store/Actions/GeneralAction.ts"
+		},
+		{
+			"id": "api:POST /api/v1/setup",
+			"kind": "api",
+			"role": "guest",
+			"feature": "API: POST /api/v1/setup",
+			"route": "/api/v1/setup",
+			"ui": "src/client/guest/setup.tsx",
+			"hint": "client: src/client/guest/setup.tsx"
+		},
+		{
+			"id": "api:GET /api/v1/setup",
+			"kind": "api",
+			"role": "guest",
+			"feature": "API: GET /api/v1/setup",
+			"route": "/api/v1/setup",
+			"ui": "src/client/guest/setup.tsx",
+			"hint": "client: src/client/guest/setup.tsx"
+		},
+		{
+			"id": "api:POST /api/v1/transactions",
+			"kind": "api",
+			"role": "agent",
+			"feature": "API: POST /api/v1/transactions",
+			"route": "/api/v1/transactions",
+			"ui": "src/client/store/Actions/GeneralAction.ts",
+			"hint": "client: src/client/store/Actions/GeneralAction.ts"
+		},
+		{
+			"id": "api:PUT /api/v1/transactions",
+			"kind": "api",
+			"role": "user",
+			"feature": "API: PUT /api/v1/transactions",
+			"route": "/api/v1/transactions",
+			"ui": "src/client/store/Actions/GeneralAction.ts",
+			"reason": "The client only calls PUT /transactions/mark-delete|mark-success|mark-fail and /transactions/:id/mark-* (manageTransaction in src/client/store/Actions/GeneralAction.ts); the bare routes have no caller. (decision: Needs Decision: wire it into a screen or delete the endpoint (WT-028))",
+			"hint": "client: src/client/store/Actions/GeneralAction.ts"
+		},
+		{
+			"id": "api:GET /api/v1/transactions",
+			"kind": "api",
+			"role": "user",
+			"feature": "API: GET /api/v1/transactions",
+			"route": "/api/v1/transactions",
+			"ui": "src/client/store/Actions/GeneralAction.ts",
+			"hint": "client: src/client/store/Actions/GeneralAction.ts"
+		},
+		{
+			"id": "api:PUT /api/v1/transactions/mark-delete",
+			"kind": "api",
+			"role": "agent",
+			"feature": "API: PUT /api/v1/transactions/mark-delete",
+			"route": "/api/v1/transactions/mark-delete",
+			"ui": "src/client/store/Actions/GeneralAction.ts",
+			"hint": "client: src/client/store/Actions/GeneralAction.ts"
+		},
+		{
+			"id": "api:PUT /api/v1/transactions/mark-success",
+			"kind": "api",
+			"role": "agent",
+			"feature": "API: PUT /api/v1/transactions/mark-success",
+			"route": "/api/v1/transactions/mark-success",
+			"ui": "src/client/store/Actions/GeneralAction.ts",
+			"hint": "client: src/client/store/Actions/GeneralAction.ts"
+		},
+		{
+			"id": "api:PUT /api/v1/transactions/mark-fail",
+			"kind": "api",
+			"role": "agent",
+			"feature": "API: PUT /api/v1/transactions/mark-fail",
+			"route": "/api/v1/transactions/mark-fail",
+			"ui": "src/client/store/Actions/GeneralAction.ts",
+			"hint": "client: src/client/store/Actions/GeneralAction.ts"
+		},
+		{
+			"id": "api:PATCH /api/v1/transactions/data",
+			"kind": "api",
+			"role": "agent",
+			"feature": "API: PATCH /api/v1/transactions/data",
+			"route": "/api/v1/transactions/data",
+			"ui": "src/client/store/Actions/GeneralAction.ts",
+			"hint": "client: src/client/store/Actions/GeneralAction.ts"
+		},
+		{
+			"id": "api:GET /api/v1/transactions/data",
+			"kind": "api",
+			"role": "agent",
+			"feature": "API: GET /api/v1/transactions/data",
+			"route": "/api/v1/transactions/data",
+			"ui": "src/client/store/Actions/GeneralAction.ts",
+			"hint": "client: src/client/store/Actions/GeneralAction.ts"
+		},
+		{
+			"id": "api:POST /api/v1/transactions/manage-transactions",
+			"kind": "api",
+			"role": "agent",
+			"feature": "API: POST /api/v1/transactions/manage-transactions",
+			"route": "/api/v1/transactions/manage-transactions",
+			"ui": "src/client/store/Actions/GeneralAction.ts",
+			"hint": "client: src/client/store/Actions/GeneralAction.ts"
+		},
+		{
+			"id": "api:GET /api/v1/transactions/manage-transactions",
+			"kind": "api",
+			"role": "agent",
+			"feature": "API: GET /api/v1/transactions/manage-transactions",
+			"route": "/api/v1/transactions/manage-transactions",
+			"ui": "src/client/store/Actions/GeneralAction.ts",
+			"hint": "client: src/client/store/Actions/GeneralAction.ts"
+		},
+		{
+			"id": "api:PUT /api/v1/transactions/:id",
+			"kind": "api",
+			"role": "user",
+			"feature": "API: PUT /api/v1/transactions/:id",
+			"route": "/api/v1/transactions/:id",
+			"ui": "src/client/store/Actions/GeneralAction.ts",
+			"reason": "The client only calls PUT /transactions/mark-delete|mark-success|mark-fail and /transactions/:id/mark-* (manageTransaction in src/client/store/Actions/GeneralAction.ts); the bare routes have no caller. (decision: Needs Decision: wire it into a screen or delete the endpoint (WT-028))",
+			"hint": "client: src/client/store/Actions/GeneralAction.ts"
+		},
+		{
+			"id": "api:POST /api/v1/transactions/manage-transaction-webhook",
+			"kind": "api",
+			"role": "guest",
+			"feature": "API: POST /api/v1/transactions/manage-transaction-webhook",
+			"route": "/api/v1/transactions/manage-transaction-webhook",
+			"ui": "src/client/store/Actions/GeneralAction.ts",
+			"reason": "server-to-server webhook called by a payment/VTU provider",
+			"hint": "client: src/client/store/Actions/GeneralAction.ts"
+		},
+		{
+			"id": "api:PUT /api/v1/transactions/:id/mark-delete",
+			"kind": "api",
+			"role": "agent",
+			"feature": "API: PUT /api/v1/transactions/:id/mark-delete",
+			"route": "/api/v1/transactions/:id/mark-delete",
+			"ui": "src/client/store/Actions/GeneralAction.ts",
+			"hint": "client: src/client/store/Actions/GeneralAction.ts"
+		},
+		{
+			"id": "api:PUT /api/v1/transactions/:id/mark-success",
+			"kind": "api",
+			"role": "agent",
+			"feature": "API: PUT /api/v1/transactions/:id/mark-success",
+			"route": "/api/v1/transactions/:id/mark-success",
+			"ui": "src/client/store/Actions/GeneralAction.ts",
+			"hint": "client: src/client/store/Actions/GeneralAction.ts"
+		},
+		{
+			"id": "api:PUT /api/v1/transactions/:id/mark-fail",
+			"kind": "api",
+			"role": "agent",
+			"feature": "API: PUT /api/v1/transactions/:id/mark-fail",
+			"route": "/api/v1/transactions/:id/mark-fail",
+			"ui": "src/client/store/Actions/GeneralAction.ts",
+			"hint": "client: src/client/store/Actions/GeneralAction.ts"
+		},
+		{
+			"id": "api:POST /api/v1/upgrade",
+			"kind": "api",
+			"role": "user",
+			"feature": "API: POST /api/v1/upgrade",
+			"route": "/api/v1/upgrade",
+			"ui": "src/client/store/Actions/GeneralAction.ts",
+			"hint": "client: src/client/store/Actions/GeneralAction.ts"
+		},
+		{
+			"id": "api:GET /api/v1/upgrade",
+			"kind": "api",
+			"role": "agent",
+			"feature": "API: GET /api/v1/upgrade",
+			"route": "/api/v1/upgrade",
+			"ui": "src/client/store/Actions/GeneralAction.ts",
+			"hint": "client: src/client/store/Actions/GeneralAction.ts"
+		},
+		{
+			"id": "api:POST /api/v1/upgrade/:id/approve",
+			"kind": "api",
+			"role": "agent",
+			"feature": "API: POST /api/v1/upgrade/:id/approve",
+			"route": "/api/v1/upgrade/:id/approve",
+			"ui": null,
+			"hint": "no matching URL in the client source"
+		},
+		{
+			"id": "api:POST /api/v1/upgrade/:id/decline",
+			"kind": "api",
+			"role": "agent",
+			"feature": "API: POST /api/v1/upgrade/:id/decline",
+			"route": "/api/v1/upgrade/:id/decline",
+			"ui": null,
+			"hint": "no matching URL in the client source"
+		},
+		{
+			"id": "api:POST /api/v1/usecase",
+			"kind": "api",
+			"role": "agent",
+			"feature": "API: POST /api/v1/usecase",
+			"route": "/api/v1/usecase",
+			"ui": "src/client/store/Actions/GeneralAction.ts",
+			"hint": "client: src/client/store/Actions/GeneralAction.ts"
+		},
+		{
+			"id": "api:GET /api/v1/usecase",
+			"kind": "api",
+			"role": "user",
+			"feature": "API: GET /api/v1/usecase",
+			"route": "/api/v1/usecase",
+			"ui": "src/client/store/Actions/GeneralAction.ts",
+			"hint": "client: src/client/store/Actions/GeneralAction.ts"
+		},
+		{
+			"id": "api:PUT /api/v1/user/register",
+			"kind": "api",
+			"role": "user",
+			"feature": "API: PUT /api/v1/user/register",
+			"route": "/api/v1/user/register",
+			"ui": "src/client/store/Actions/AuthActions.ts",
+			"hint": "client: src/client/store/Actions/AuthActions.ts"
+		},
+		{
+			"id": "api:GET /api/v1/user/register",
+			"kind": "api",
+			"role": "user",
+			"feature": "API: GET /api/v1/user/register",
+			"route": "/api/v1/user/register",
+			"ui": "src/client/store/Actions/AuthActions.ts",
+			"hint": "client: src/client/store/Actions/AuthActions.ts"
+		},
+		{
+			"id": "api:POST /api/v1/user/register",
+			"kind": "api",
+			"role": "user",
+			"feature": "API: POST /api/v1/user/register",
+			"route": "/api/v1/user/register",
+			"ui": "src/client/store/Actions/AuthActions.ts",
+			"hint": "client: src/client/store/Actions/AuthActions.ts"
+		},
+		{
+			"id": "api:PUT /api/v1/user/update-avatar",
+			"kind": "api",
+			"role": "user",
+			"feature": "API: PUT /api/v1/user/update-avatar",
+			"route": "/api/v1/user/update-avatar",
+			"ui": "src/client/store/Actions/AuthActions.ts",
+			"hint": "client: src/client/store/Actions/AuthActions.ts"
+		},
+		{
+			"id": "api:PUT /api/v1/user/update-password",
+			"kind": "api",
+			"role": "user",
+			"feature": "API: PUT /api/v1/user/update-password",
+			"route": "/api/v1/user/update-password",
+			"ui": "src/client/store/Actions/AuthActions.ts",
+			"hint": "client: src/client/store/Actions/AuthActions.ts"
+		},
+		{
+			"id": "api:POST /api/v1/user/reset-password",
+			"kind": "api",
+			"role": "guest",
+			"feature": "API: POST /api/v1/user/reset-password",
+			"route": "/api/v1/user/reset-password",
+			"ui": "src/client/guest/forget-password.tsx",
+			"hint": "client: src/client/guest/forget-password.tsx"
+		},
+		{
+			"id": "api:PUT /api/v1/user/reset-password",
+			"kind": "api",
+			"role": "guest",
+			"feature": "API: PUT /api/v1/user/reset-password",
+			"route": "/api/v1/user/reset-password",
+			"ui": "src/client/guest/forget-password.tsx",
+			"hint": "client: src/client/guest/forget-password.tsx"
+		},
+		{
+			"id": "api:POST /api/v1/user/login",
+			"kind": "api",
+			"role": "user",
+			"feature": "API: POST /api/v1/user/login",
+			"route": "/api/v1/user/login",
+			"ui": "src/client/store/Actions/AuthActions.ts",
+			"hint": "client: src/client/store/Actions/AuthActions.ts"
+		},
+		{
+			"id": "api:PUT /api/v1/user/updateBvn",
+			"kind": "api",
+			"role": "user",
+			"feature": "API: PUT /api/v1/user/updateBvn",
+			"route": "/api/v1/user/updateBvn",
+			"ui": "src/client/components/Settings.tsx",
+			"hint": "client: src/client/components/Settings.tsx"
+		},
+		{
+			"id": "api:POST /api/v1/user/otp",
+			"kind": "api",
+			"role": "guest",
+			"feature": "API: POST /api/v1/user/otp",
+			"route": "/api/v1/user/otp",
+			"ui": "src/client/guest/activate.tsx",
+			"hint": "client: src/client/guest/activate.tsx"
+		},
+		{
+			"id": "api:PATCH /api/v1/user/resend-otp",
+			"kind": "api",
+			"role": "guest",
+			"feature": "API: PATCH /api/v1/user/resend-otp",
+			"route": "/api/v1/user/resend-otp",
+			"ui": null,
+			"reason": "No client code calls it: the activation page has no 'resend' control. (decision: Needs Decision: wire it into a screen or delete the endpoint (WT-028))",
+			"hint": "no matching URL in the client source"
+		},
+		{
+			"id": "api:POST /api/v1/user/register-agent",
+			"kind": "api",
+			"role": "guest",
+			"feature": "API: POST /api/v1/user/register-agent",
+			"route": "/api/v1/user/register-agent",
+			"ui": null,
+			"reason": "developer-only endpoint (DEV_USERNAME/DEV_PASSWORD); replaced in the UI by /setup",
+			"hint": "no matching URL in the client source"
+		},
+		{
+			"id": "api:GET /api/v1/user/manage-users",
+			"kind": "api",
+			"role": "agent",
+			"feature": "API: GET /api/v1/user/manage-users",
+			"route": "/api/v1/user/manage-users",
+			"ui": "src/client/store/Actions/UserActions.ts",
+			"hint": "client: src/client/store/Actions/UserActions.ts"
+		},
+		{
+			"id": "api:GET /api/v1/user/manage-manual-bank",
+			"kind": "api",
+			"role": "user",
+			"feature": "API: GET /api/v1/user/manage-manual-bank",
+			"route": "/api/v1/user/manage-manual-bank",
+			"ui": "src/client/store/Actions/GeneralAction.ts",
+			"hint": "client: src/client/store/Actions/GeneralAction.ts"
+		},
+		{
+			"id": "api:DELETE /api/v1/user/manage-manual-bank",
+			"kind": "api",
+			"role": "agent",
+			"feature": "API: DELETE /api/v1/user/manage-manual-bank",
+			"route": "/api/v1/user/manage-manual-bank",
+			"ui": "src/client/store/Actions/GeneralAction.ts",
+			"hint": "client: src/client/store/Actions/GeneralAction.ts"
+		},
+		{
+			"id": "api:POST /api/v1/user/manage-manual-bank",
+			"kind": "api",
+			"role": "agent",
+			"feature": "API: POST /api/v1/user/manage-manual-bank",
+			"route": "/api/v1/user/manage-manual-bank",
+			"ui": "src/client/store/Actions/GeneralAction.ts",
+			"hint": "client: src/client/store/Actions/GeneralAction.ts"
+		},
+		{
+			"id": "api:PUT /api/v1/user/manage-users/all-users",
+			"kind": "api",
+			"role": "agent",
+			"feature": "API: PUT /api/v1/user/manage-users/all-users",
+			"route": "/api/v1/user/manage-users/all-users",
+			"ui": "src/client/store/Actions/UserActions.ts",
+			"hint": "client: src/client/store/Actions/UserActions.ts"
+		},
+		{
+			"id": "api:GET /api/v1/user/manage-users/all-users",
+			"kind": "api",
+			"role": "agent",
+			"feature": "API: GET /api/v1/user/manage-users/all-users",
+			"route": "/api/v1/user/manage-users/all-users",
+			"ui": "src/client/store/Actions/UserActions.ts",
+			"hint": "client: src/client/store/Actions/UserActions.ts"
+		},
+		{
+			"id": "api:DELETE /api/v1/user/manage-users/:user",
+			"kind": "api",
+			"role": "agent",
+			"feature": "API: DELETE /api/v1/user/manage-users/:user",
+			"route": "/api/v1/user/manage-users/:user",
+			"ui": "src/client/store/Actions/UserActions.ts",
+			"hint": "client: src/client/store/Actions/UserActions.ts"
+		},
+		{
+			"id": "api:PATCH /api/v1/user/manage-users/:user",
+			"kind": "api",
+			"role": "agent",
+			"feature": "API: PATCH /api/v1/user/manage-users/:user",
+			"route": "/api/v1/user/manage-users/:user",
+			"ui": "src/client/store/Actions/UserActions.ts",
+			"hint": "client: src/client/store/Actions/UserActions.ts"
+		},
+		{
+			"id": "api:PUT /api/v1/user/manage-users/:user",
+			"kind": "api",
+			"role": "agent",
+			"feature": "API: PUT /api/v1/user/manage-users/:user",
+			"route": "/api/v1/user/manage-users/:user",
+			"ui": "src/client/store/Actions/UserActions.ts",
+			"hint": "client: src/client/store/Actions/UserActions.ts"
+		},
+		{
+			"id": "api:POST /api/v1/user/manage-users/:user",
+			"kind": "api",
+			"role": "agent",
+			"feature": "API: POST /api/v1/user/manage-users/:user",
+			"route": "/api/v1/user/manage-users/:user",
+			"ui": "src/client/store/Actions/UserActions.ts",
+			"hint": "client: src/client/store/Actions/UserActions.ts"
+		},
+		{
+			"id": "api:GET /api/v1/user/manage-users/:user",
+			"kind": "api",
+			"role": "agent",
+			"feature": "API: GET /api/v1/user/manage-users/:user",
+			"route": "/api/v1/user/manage-users/:user",
+			"ui": "src/client/store/Actions/UserActions.ts",
+			"hint": "client: src/client/store/Actions/UserActions.ts"
+		},
+		{
+			"id": "api:GET /api/v1/user/manage-referral",
+			"kind": "api",
+			"role": "user",
+			"feature": "API: GET /api/v1/user/manage-referral",
+			"route": "/api/v1/user/manage-referral",
+			"ui": "src/client/store/Actions/GeneralAction.ts",
+			"hint": "client: src/client/store/Actions/GeneralAction.ts"
+		},
+		{
+			"id": "api:GET /api/v1/wallet",
+			"kind": "api",
+			"role": "user",
+			"feature": "API: GET /api/v1/wallet",
+			"route": "/api/v1/wallet",
+			"ui": "src/client/store/Actions/GeneralAction.ts",
+			"hint": "client: src/client/store/Actions/GeneralAction.ts"
+		},
+		{
+			"id": "api:POST /api/v1/wallet/manage-wallet-provider",
+			"kind": "api",
+			"role": "agent",
+			"feature": "API: POST /api/v1/wallet/manage-wallet-provider",
+			"route": "/api/v1/wallet/manage-wallet-provider",
+			"ui": "src/client/store/Actions/GeneralAction.ts",
+			"hint": "client: src/client/store/Actions/GeneralAction.ts"
+		},
+		{
+			"id": "api:GET /api/v1/wallet/manage-wallet-provider",
+			"kind": "api",
+			"role": "agent",
+			"feature": "API: GET /api/v1/wallet/manage-wallet-provider",
+			"route": "/api/v1/wallet/manage-wallet-provider",
+			"ui": "src/client/store/Actions/GeneralAction.ts",
+			"reason": "No client code calls it: getProviderStat in src/client/store/Actions/GeneralAction.ts can address it, but no screen passes that route (the funding pages use POST /wallet/manage-wallet-provider). (decision: Needs Decision: wire it into a screen or delete the endpoint (WT-028))",
+			"hint": "client: src/client/store/Actions/GeneralAction.ts"
+		},
+		{
+			"id": "api:POST /api/v1/wallet/manage-paystack",
+			"kind": "api",
+			"role": "user",
+			"feature": "API: POST /api/v1/wallet/manage-paystack",
+			"route": "/api/v1/wallet/manage-paystack",
+			"ui": "src/client/store/Actions/GeneralAction.ts",
+			"reason": "needs a live Paystack/Flutterwave/Monnify/Cebiz sandbox account (payment widget + verification)",
+			"hint": "client: src/client/store/Actions/GeneralAction.ts"
+		},
+		{
+			"id": "api:POST /api/v1/wallet/manage-monnify",
+			"kind": "api",
+			"role": "user",
+			"feature": "API: POST /api/v1/wallet/manage-monnify",
+			"route": "/api/v1/wallet/manage-monnify",
+			"ui": "src/client/store/Actions/GeneralAction.ts",
+			"reason": "needs a live Paystack/Flutterwave/Monnify/Cebiz sandbox account (payment widget + verification)",
+			"hint": "client: src/client/store/Actions/GeneralAction.ts"
+		},
+		{
+			"id": "api:POST /api/v1/wallet/manage-flutterwave",
+			"kind": "api",
+			"role": "user",
+			"feature": "API: POST /api/v1/wallet/manage-flutterwave",
+			"route": "/api/v1/wallet/manage-flutterwave",
+			"ui": "src/client/store/Actions/GeneralAction.ts",
+			"reason": "needs a live Paystack/Flutterwave/Monnify/Cebiz sandbox account (payment widget + verification)",
+			"hint": "client: src/client/store/Actions/GeneralAction.ts"
+		},
+		{
+			"id": "api:GET /api/v1/wallet/manual-funding",
+			"kind": "api",
+			"role": "agent",
+			"feature": "API: GET /api/v1/wallet/manual-funding",
+			"route": "/api/v1/wallet/manual-funding",
+			"ui": null,
+			"hint": "no matching URL in the client source"
+		},
+		{
+			"id": "api:GET /api/v1/wallet/manage-pending-history",
+			"kind": "api",
+			"role": "agent",
+			"feature": "API: GET /api/v1/wallet/manage-pending-history",
+			"route": "/api/v1/wallet/manage-pending-history",
+			"ui": "src/client/store/Actions/GeneralAction.ts",
+			"hint": "client: src/client/store/Actions/GeneralAction.ts"
+		},
+		{
+			"id": "api:PUT /api/v1/wallet/manage-pending-history/:id",
+			"kind": "api",
+			"role": "agent",
+			"feature": "API: PUT /api/v1/wallet/manage-pending-history/:id",
+			"route": "/api/v1/wallet/manage-pending-history/:id",
+			"ui": null,
+			"hint": "no matching URL in the client source"
+		},
+		{
+			"id": "api:GET /api/v1/wallet/manage-bonus",
+			"kind": "api",
+			"role": "agent",
+			"feature": "API: GET /api/v1/wallet/manage-bonus",
+			"route": "/api/v1/wallet/manage-bonus",
+			"ui": "src/client/store/Actions/GeneralAction.ts",
+			"hint": "client: src/client/store/Actions/GeneralAction.ts"
+		},
+		{
+			"id": "api:PUT /api/v1/wallet/manage-bonus",
+			"kind": "api",
+			"role": "user",
+			"feature": "API: PUT /api/v1/wallet/manage-bonus",
+			"route": "/api/v1/wallet/manage-bonus",
+			"ui": "src/client/store/Actions/GeneralAction.ts",
+			"hint": "client: src/client/store/Actions/GeneralAction.ts"
+		},
+		{
+			"id": "api:POST /api/v1/wallet/manage-bonus",
+			"kind": "api",
+			"role": "agent",
+			"feature": "API: POST /api/v1/wallet/manage-bonus",
+			"route": "/api/v1/wallet/manage-bonus",
+			"ui": "src/client/store/Actions/GeneralAction.ts",
+			"hint": "client: src/client/store/Actions/GeneralAction.ts"
+		},
+		{
+			"id": "api:PUT /api/v1/wallet/manage-commission",
+			"kind": "api",
+			"role": "user",
+			"feature": "API: PUT /api/v1/wallet/manage-commission",
+			"route": "/api/v1/wallet/manage-commission",
+			"ui": "src/client/store/Actions/GeneralAction.ts",
+			"hint": "client: src/client/store/Actions/GeneralAction.ts"
+		},
+		{
+			"id": "api:PUT /api/v1/wallet/manage-referral",
+			"kind": "api",
+			"role": "user",
+			"feature": "API: PUT /api/v1/wallet/manage-referral",
+			"route": "/api/v1/wallet/manage-referral",
+			"ui": "src/client/store/Actions/GeneralAction.ts",
+			"hint": "client: src/client/store/Actions/GeneralAction.ts"
+		},
+		{
+			"id": "api:GET /api/v1/wallet/manage-wallet-balance",
+			"kind": "api",
+			"role": "user",
+			"feature": "API: GET /api/v1/wallet/manage-wallet-balance",
+			"route": "/api/v1/wallet/manage-wallet-balance",
+			"ui": "src/client/store/Actions/GeneralAction.ts",
+			"hint": "client: src/client/store/Actions/GeneralAction.ts"
+		},
+		{
+			"id": "api:GET /api/v1/wallet/manage-wallet-stat",
+			"kind": "api",
+			"role": "user",
+			"feature": "API: GET /api/v1/wallet/manage-wallet-stat",
+			"route": "/api/v1/wallet/manage-wallet-stat",
+			"ui": "src/client/store/Actions/GeneralAction.ts",
+			"reason": "No client code calls it (src/client/store/Actions/GeneralAction.ts only issues GET /wallet/manage-wallet and GET /wallet/manage-card). (decision: Needs Decision: wire it into a screen or delete the endpoint (WT-028))",
+			"hint": "client: src/client/store/Actions/GeneralAction.ts"
+		},
+		{
+			"id": "api:POST /api/v1/wallet/manage-wallet-debit-user",
+			"kind": "api",
+			"role": "agent",
+			"feature": "API: POST /api/v1/wallet/manage-wallet-debit-user",
+			"route": "/api/v1/wallet/manage-wallet-debit-user",
+			"ui": "src/client/store/Actions/GeneralAction.ts",
+			"hint": "client: src/client/store/Actions/GeneralAction.ts"
+		},
+		{
+			"id": "api:PUT /api/v1/wallet/manage-wallet-pin",
+			"kind": "api",
+			"role": "user",
+			"feature": "API: PUT /api/v1/wallet/manage-wallet-pin",
+			"route": "/api/v1/wallet/manage-wallet-pin",
+			"ui": "src/client/store/Actions/GeneralAction.ts",
+			"hint": "client: src/client/store/Actions/GeneralAction.ts"
+		},
+		{
+			"id": "api:POST /api/v1/wallet/manage-wallet-pin",
+			"kind": "api",
+			"role": "user",
+			"feature": "API: POST /api/v1/wallet/manage-wallet-pin",
+			"route": "/api/v1/wallet/manage-wallet-pin",
+			"ui": "src/client/store/Actions/GeneralAction.ts",
+			"hint": "client: src/client/store/Actions/GeneralAction.ts"
+		},
+		{
+			"id": "api:PATCH /api/v1/wallet/manage-wallet",
+			"kind": "api",
+			"role": "agent",
+			"feature": "API: PATCH /api/v1/wallet/manage-wallet",
+			"route": "/api/v1/wallet/manage-wallet",
+			"ui": "src/client/store/Actions/GeneralAction.ts",
+			"reason": "No client code calls it (src/client/store/Actions/GeneralAction.ts only issues GET /wallet/manage-wallet and GET /wallet/manage-card). (decision: Needs Decision: wire it into a screen or delete the endpoint (WT-028))",
+			"hint": "client: src/client/store/Actions/GeneralAction.ts"
+		},
+		{
+			"id": "api:POST /api/v1/wallet/manage-wallet",
+			"kind": "api",
+			"role": "agent",
+			"feature": "API: POST /api/v1/wallet/manage-wallet",
+			"route": "/api/v1/wallet/manage-wallet",
+			"ui": "src/client/store/Actions/GeneralAction.ts",
+			"hint": "client: src/client/store/Actions/GeneralAction.ts"
+		},
+		{
+			"id": "api:PUT /api/v1/wallet/manage-wallet",
+			"kind": "api",
+			"role": "user",
+			"feature": "API: PUT /api/v1/wallet/manage-wallet",
+			"route": "/api/v1/wallet/manage-wallet",
+			"ui": "src/client/store/Actions/GeneralAction.ts",
+			"hint": "client: src/client/store/Actions/GeneralAction.ts"
+		},
+		{
+			"id": "api:GET /api/v1/wallet/manage-wallet",
+			"kind": "api",
+			"role": "user",
+			"feature": "API: GET /api/v1/wallet/manage-wallet",
+			"route": "/api/v1/wallet/manage-wallet",
+			"ui": "src/client/store/Actions/GeneralAction.ts",
+			"hint": "client: src/client/store/Actions/GeneralAction.ts"
+		},
+		{
+			"id": "api:DELETE /api/v1/wallet/manage-card",
+			"kind": "api",
+			"role": "user",
+			"feature": "API: DELETE /api/v1/wallet/manage-card",
+			"route": "/api/v1/wallet/manage-card",
+			"ui": "src/client/store/Actions/GeneralAction.ts",
+			"reason": "No client code calls it (src/client/store/Actions/GeneralAction.ts only issues GET /wallet/manage-wallet and GET /wallet/manage-card). (decision: Needs Decision: wire it into a screen or delete the endpoint (WT-028))",
+			"hint": "client: src/client/store/Actions/GeneralAction.ts"
+		},
+		{
+			"id": "api:GET /api/v1/wallet/manage-card",
+			"kind": "api",
+			"role": "user",
+			"feature": "API: GET /api/v1/wallet/manage-card",
+			"route": "/api/v1/wallet/manage-card",
+			"ui": "src/client/store/Actions/GeneralAction.ts",
+			"reason": "Only the card-payment flows call them (getCards, and the three funding forms in src/client/components/Wallets/index.tsx:688,1175,1359); those flows end in the provider's hosted checkout (Paystack, Flutterwave, Monnify), which needs the provider's script and account. (decision: Needs Decision: stand in for the hosted checkout in the walkthrough, or accept)",
+			"hint": "client: src/client/store/Actions/GeneralAction.ts"
+		},
+		{
+			"id": "api:POST /api/v1/wallet/generate-virtual-account",
+			"kind": "api",
+			"role": "user",
+			"feature": "API: POST /api/v1/wallet/generate-virtual-account",
+			"route": "/api/v1/wallet/generate-virtual-account",
+			"ui": "src/client/store/Actions/GeneralAction.ts",
+			"reason": "needs a live Paystack/Flutterwave/Monnify/Cebiz sandbox account (payment widget + verification)",
+			"hint": "client: src/client/store/Actions/GeneralAction.ts"
+		},
+		{
+			"id": "api:POST /api/v1/wallet/generate-virtual-account-cebiz",
+			"kind": "api",
+			"role": "user",
+			"feature": "API: POST /api/v1/wallet/generate-virtual-account-cebiz",
+			"route": "/api/v1/wallet/generate-virtual-account-cebiz",
+			"ui": "src/client/store/Actions/GeneralAction.ts",
+			"reason": "needs a live Paystack/Flutterwave/Monnify/Cebiz sandbox account (payment widget + verification)",
+			"hint": "client: src/client/store/Actions/GeneralAction.ts"
+		},
+		{
+			"id": "api:POST /api/v1/wallet/manage-webhook",
+			"kind": "api",
+			"role": "guest",
+			"feature": "API: POST /api/v1/wallet/manage-webhook",
+			"route": "/api/v1/wallet/manage-webhook",
+			"ui": "src/client/store/Actions/GeneralAction.ts",
+			"reason": "server-to-server webhook called by a payment/VTU provider",
+			"hint": "client: src/client/store/Actions/GeneralAction.ts"
+		},
+		{
+			"id": "api:POST /api/v1/wallet/manage-webhook-monnify",
+			"kind": "api",
+			"role": "guest",
+			"feature": "API: POST /api/v1/wallet/manage-webhook-monnify",
+			"route": "/api/v1/wallet/manage-webhook-monnify",
+			"ui": "src/client/store/Actions/GeneralAction.ts",
+			"reason": "server-to-server webhook called by a payment/VTU provider",
+			"hint": "client: src/client/store/Actions/GeneralAction.ts"
+		},
+		{
+			"id": "api:POST /api/v1/wallet/manage-webhook-flutterwave",
+			"kind": "api",
+			"role": "guest",
+			"feature": "API: POST /api/v1/wallet/manage-webhook-flutterwave",
+			"route": "/api/v1/wallet/manage-webhook-flutterwave",
+			"ui": "src/client/store/Actions/GeneralAction.ts",
+			"reason": "server-to-server webhook called by a payment/VTU provider",
+			"hint": "client: src/client/store/Actions/GeneralAction.ts"
+		},
+		{
+			"id": "api:POST /api/v1/wallet/manage-webhook-cebiz",
+			"kind": "api",
+			"role": "guest",
+			"feature": "API: POST /api/v1/wallet/manage-webhook-cebiz",
+			"route": "/api/v1/wallet/manage-webhook-cebiz",
+			"ui": "src/client/store/Actions/GeneralAction.ts",
+			"reason": "server-to-server webhook called by a payment/VTU provider",
+			"hint": "client: src/client/store/Actions/GeneralAction.ts"
+		},
+		{
+			"id": "api:GET /api/v1/wallet/get-provider-balance",
+			"kind": "api",
+			"role": "agent",
+			"feature": "API: GET /api/v1/wallet/get-provider-balance",
+			"route": "/api/v1/wallet/get-provider-balance",
+			"ui": "src/client/store/Actions/UserActions.ts",
+			"hint": "client: src/client/store/Actions/UserActions.ts"
+		},
+		{
+			"id": "api:GET /api/v1/wallet/generate-wallet-reference",
+			"kind": "api",
+			"role": "user",
+			"feature": "API: GET /api/v1/wallet/generate-wallet-reference",
+			"route": "/api/v1/wallet/generate-wallet-reference",
+			"ui": "src/client/components/Wallets/index.tsx",
+			"reason": "Only the card-payment flows call them (getCards, and the three funding forms in src/client/components/Wallets/index.tsx:688,1175,1359); those flows end in the provider's hosted checkout (Paystack, Flutterwave, Monnify), which needs the provider's script and account. (decision: Needs Decision: stand in for the hosted checkout in the walkthrough, or accept)",
+			"hint": "client: src/client/components/Wallets/index.tsx"
+		}
+	]
+}

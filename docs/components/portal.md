@@ -6,7 +6,6 @@ Signed-in user pages; most are one-line wrappers around `components/`.
 
 | File                                               | Lines |
 | -------------------------------------------------- | ----- |
-| `src/client/portal/bundles.tsx`                    | 9     |
 | `src/client/portal/converter.tsx`                  | 9     |
 | `src/client/portal/dashboard.tsx`                  | 60    |
 | `src/client/portal/documentation.tsx`              | 7     |
@@ -15,7 +14,6 @@ Signed-in user pages; most are one-line wrappers around `components/`.
 | `src/client/portal/notifications.tsx`              | 15    |
 | `src/client/portal/products/airtime_pin.tsx`       | 9     |
 | `src/client/portal/products/airtime.tsx`           | 9     |
-| `src/client/portal/products/data-pin.tsx`          | 9     |
 | `src/client/portal/products/data.tsx`              | 9     |
 | `src/client/portal/products/education.tsx`         | 9     |
 | `src/client/portal/products/electricity-bills.tsx` | 9     |

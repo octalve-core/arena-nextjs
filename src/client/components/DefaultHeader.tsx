@@ -1,4 +1,5 @@
 import { useContext, useEffect, useState } from "react";
+import { IconButton } from "./icon-button";
 import { BiArrowBack } from "react-icons/bi";
 import { Link, useLocation, useNavigate, useParams } from "@/client/lib/router";
 import { GlobalState } from "../store/Context";
@@ -46,14 +47,15 @@ const DefaultHeader = () => {
 							</h3>
 						)}
 
-						<h3 className="ms-2 fs-5 fw-bold text-capitalize my-0">
-							{param.pathname === "/dashboard" &&
-								salutation +
+						{param.pathname === "/dashboard" && (
+							<h3 className="ms-2 fs-5 fw-bold text-capitalize my-0">
+								{salutation +
 									", " +
 									auth?.user?.firstName +
 									" " +
 									auth?.user?.lastName}
-						</h3>
+							</h3>
+						)}
 					</div>
 				</div>
 				<header className="d-flex align-items-center my-auto justify-content-end container">
@@ -130,7 +132,11 @@ export const ModalComponents = ({
 						success ? success : ""
 					} text-capitalize Lexend textColor2`}
 				>
-					{back && <BiArrowBack className="me-3 myCursor" onClick={back} />}
+					{back && (
+						<IconButton label="Go back" onClick={back} className="me-3">
+							<BiArrowBack aria-hidden="true" />
+						</IconButton>
+					)}
 					{title}
 				</ModalHeader>
 			)}

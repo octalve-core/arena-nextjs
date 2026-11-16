@@ -91,7 +91,6 @@ test.describe("portal user", () => {
 		await login(page, USER);
 		await tour(page, [
 			"/dashboard",
-			"/bundles",
 			"/converter",
 			"/faqs",
 			"/notifications",

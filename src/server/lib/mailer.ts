@@ -5,6 +5,7 @@ import nodemailer from "nodemailer";
 import { devToolsEnabled } from "../../shared/dev-tools";
 import { recordDevEmail } from "./dev-inbox";
 import { htmlToText } from "./html-text";
+import { brandName } from "./brand";
 
 // Templates live in src/server/views/mail (traced into the build via next.config.ts)
 const viewsDir = path.join(process.cwd(), "src/server/views/mail");
@@ -36,6 +37,8 @@ export function mailTransport(
 	if (env.MAIL_USER && env.MAIL_PASS) return "gmail";
 	return devToolsEnabled(env) ? "inbox" : "gmail";
 }
+
+export { brandName };
 
 const templateFor = (type?: string) =>
 	type === "login"
@@ -76,12 +79,12 @@ export let EmailGmail = async (details: any): Promise<any> => {
 		title: details?.title,
 		message: details?.message,
 		password: details.password,
-		account: process?.env.AGENT_ACCOUNT_NAME
-			? process?.env.AGENT_ACCOUNT_NAME
-			: "HonourWorld",
+		account: brandName(),
 	});
 
-	const recipients: string[] = ([] as string[]).concat(details.email ?? []);
+	const listed = ([] as string[]).concat(details.email ?? []).filter(Boolean);
+	// no recipient configured (e.g. MAIL_USER unset for the feedback mail): say so instead of a nameless mailbox
+	const recipients = listed.length > 0 ? listed : ["(no recipient configured)"];
 
 	if (transport === "inbox") {
 		// One line, recipient and subject only: a PIN or reset link must not land in a log.
@@ -105,11 +108,7 @@ export let EmailGmail = async (details: any): Promise<any> => {
 
 	// send mail with defined transport object
 	await transporter.sendMail({
-		from: `${
-			process?.env.AGENT_ACCOUNT_NAME
-				? process?.env.AGENT_ACCOUNT_NAME
-				: "HonourWorld"
-		}: ${process.env.MAIL_USER}`, // sender address
+		from: `${brandName()}: ${process.env.MAIL_USER}`, // sender address
 		to: recipients, // list of receivers
 		subject: details.subject, // Subject line
 		html: htmlToSend, // html body

@@ -1,6 +1,6 @@
 # ISS-0014 — Settings toasts pass `{ auth: 10000 }` instead of `autoClose`
 
-Severity: Low · Status: Open (preserved from legacy)
+Severity: Low · Status: Fixed
 Affects: profile settings (client)
 Where: `src/client/components/Settings.tsx:54` and `:60`
 
@@ -12,9 +12,9 @@ Where: `src/client/components/Settings.tsx:54` and `:60`
 
 The toasts use the default auto-close time instead of 10 s.
 
-## Suggested fix
+## Fix
 
-Use `autoClose: 10000`.
+`{ autoClose: 10000 }`; the `as any` casts that hid the typo are gone, so the compiler would catch it.
 
 ## How it was found
 

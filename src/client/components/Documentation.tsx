@@ -44,9 +44,7 @@ const Documentation = () => {
 									</div>
 								</>
 							) : (
-								<p>
-									You have not genetated an API KEY yet, Generate api key below
-								</p>
+								<p>You have not generated an API key yet. Generate one below</p>
 							)}
 							<Buttons
 								title={

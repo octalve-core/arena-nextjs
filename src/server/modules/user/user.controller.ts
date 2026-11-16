@@ -1,3 +1,4 @@
+import { isProtectedAccount, seesAllRecords } from "../../../shared/roles";
 import type { ApiRequest, ApiResponse } from "../../http/types";
 import bcrypt from "bcryptjs";
 import moment from "moment";
@@ -14,19 +15,21 @@ import jwt from "jsonwebtoken";
 import ContentModel from "../../models/content.model";
 import { removeGeneral } from "../file/file.routes";
 import { EmailGmail } from "../../lib/mailer";
+import { excludedAdminEmails } from "../../lib/admin-notify";
 import { randomBytes } from "node:crypto";
-import WalletModel from "../../models/wallet.model";
+import { walletRepository } from "../../repositories/wallet.repository";
+import { openWallet } from "../wallet/wallet.service";
 import axios from "axios";
 import TransactionModel from "../../models/transaction.model";
 import WalletHistory from "../../models/wallet-history.model";
 import { isValidObjectId } from "../../middleware/auth";
 import UseCaseModel from "../../models/use-case.model";
 import JwtToken from "../../models/jwt-token.model";
-import { getSerialNo } from "../data/data.controller";
 import ManualAccountModel from "../../models/manual-account.model";
 import ReferralModel from "../../models/referral.model";
 import { client } from "../../lib/cache";
 import ActivityModel from "../../models/activity.model";
+import { paystackBaseUrl } from "../../lib/paystack";
 
 const getMonnifyAccessToken = async () => {
 	if (
@@ -158,7 +161,8 @@ export const RegisterUser = async (req: ApiRequest, res: ApiResponse) => {
 
 		if (errArr?.length > 0) return ErrorResponse(res, 400, null, null, errArr);
 
-		const monnifyAccessToken = await getMonnifyAccessToken();
+		// `var`: the catch below needs the token to delete the reserved account it may have created (ISS-0009)
+		var monnifyAccessToken = await getMonnifyAccessToken();
 
 		if (monnifyAccessToken && process.env.NODE_ENV === "production") {
 			try {
@@ -250,7 +254,7 @@ export const RegisterUser = async (req: ApiRequest, res: ApiResponse) => {
 		};
 
 		newUser = new UserModel(
-			usecase?.[0]?.otpRegistration !== "enable"
+			usecase?.otpRegistration !== "enable"
 				? {
 						...datumm,
 						isEmailVerified: true,
@@ -262,7 +266,7 @@ export const RegisterUser = async (req: ApiRequest, res: ApiResponse) => {
 		);
 
 		await newUser.save();
-		if (usecase?.[0]?.otpRegistration === "enable") {
+		if (usecase?.otpRegistration === "enable") {
 			try {
 				let mailSend = await mailProcessUser({
 					...newUser?._doc,
@@ -273,34 +277,18 @@ export const RegisterUser = async (req: ApiRequest, res: ApiResponse) => {
 					return ErrorResponse(res, 400, "Technical issue with mailing system");
 			} catch (error) {
 				await UserModel.findByIdAndDelete(newUser?._id);
-				await WalletModel.findByIdAndDelete(newWallet?._id);
+				await walletRepository.remove(newWallet?._id);
 
 				console.log({ error: error.message });
 				if (error) return ErrorResponse(res, 400, error.message, "mail");
 			}
 		}
-		if (usecase?.[0]?.otpRegistration !== "enable") {
+		if (usecase?.otpRegistration !== "enable") {
 			try {
-				var levelCheck = 1;
-				do {
-					var wallet_id =
-						levelCheck === 1
-							? telephone
-									?.replace(/" "/g, "")
-									?.slice(telephone?.replace(/" "/g, "")?.length - 10)
-							: getUniquePasscode(10);
-
-					var checkWalletId = await WalletModel.findOne({ wallet_id });
-					levelCheck = levelCheck + 1;
-				} while (checkWalletId);
-
-				var newWallet = new WalletModel({
-					user: newUser?._id,
-					wallet_id,
-				});
-				await newWallet.save();
+				var newWallet = await openWallet(newUser?._id, telephone);
+				var wallet_id = newWallet?.wallet_id;
 			} catch (error) {
-				await WalletModel.findByIdAndDelete(newWallet?._id);
+				await walletRepository.remove(newWallet?._id);
 				await UserModel.findByIdAndDelete(newUser?._id, { new: true });
 				console.log({ error: error.message });
 				if (error) return ErrorResponse(res, 400, error.message, "wallet");
@@ -394,7 +382,7 @@ export const RegisterUser = async (req: ApiRequest, res: ApiResponse) => {
 
 		let findAdmin = await UserModel.find({
 			isAdmin: true,
-			email: { $nin: ["ifeoluwabk4ever@gmail.com"] },
+			email: { $nin: excludedAdminEmails() },
 		});
 
 		let sendEmails = findAdmin?.map(item => item?.email);
@@ -416,14 +404,14 @@ export const RegisterUser = async (req: ApiRequest, res: ApiResponse) => {
 		res.status(201).json({
 			status: "Okay",
 			msg: `Welcome ${lastName} ${firstName} ${
-				usecase?.[0]?.otpRegistration !== "enable"
+				usecase?.otpRegistration !== "enable"
 					? "please login to continue"
 					: ", please visit your mail to verify your account"
 			}`,
-			data: usecase?.[0]?.otpRegistration,
+			data: usecase?.otpRegistration,
 		});
 	} catch (error) {
-		if (usecase?.[0]?.otpRegistration !== "enable") {
+		if (usecase?.otpRegistration !== "enable") {
 			if (process.env?.MONNIFY_SECRET_KEY) {
 				if (resMon?.data?.responseBody) {
 					await axios.delete(
@@ -431,7 +419,6 @@ export const RegisterUser = async (req: ApiRequest, res: ApiResponse) => {
 						{
 							baseURL: process?.env?.MONNIFY_API_ENDPOINT,
 							headers: {
-								// @ts-expect-error LEGACY BUG: variable is undefined/uninitialised here; throws ReferenceError at runtime (see docs/issues)
 								Authorization: `Bearer ${monnifyAccessToken}`,
 							},
 						}
@@ -711,88 +698,6 @@ export const createUserToken = (user, length?) => {
 	});
 };
 
-// @route GET /api/v1.1/user/activate/:email/:id
-// @desc Confirm User Mail Account
-// @access Public User
-export const confirmEmail = async (req: ApiRequest, res: ApiResponse) => {
-	try {
-		let errors = validationResult(req);
-		if (!errors.isEmpty())
-			return res.status(400).json({
-				error: errors.array(),
-			});
-
-		let { otp } = req.body;
-
-		var otpCheck = await UserModel.findOne({
-			token: otp,
-		});
-
-		if (!otpCheck) return ErrorResponse(res, 404, "Invalid otp", "otp");
-
-		let getP = getUniquePasscode(),
-			password = `@Pass${getP}`;
-
-		// Create salt && hash
-		// Encrypt password
-		let salt = await bcrypt.genSalt(12);
-		// Save password
-		let savePassword = await bcrypt.hash(password, salt);
-		// Save data in database
-		console.log({ password, email: otpCheck?.email });
-		await UserModel.findByIdAndUpdate(
-			otpCheck?._id,
-			{
-				password: savePassword,
-				isEmailVerified: true,
-				token: "",
-			},
-			{ new: true }
-		);
-
-		try {
-			let mailSend = await mailProcessUser({
-				// @ts-expect-error LEGACY BUG: variable is undefined/uninitialised here; throws ReferenceError at runtime (see docs/issues)
-				...newUser?._doc,
-				password,
-				type: "login",
-				subject: "Your login details",
-			});
-
-			if (!mailSend && typeof mailSend !== "undefined")
-				return ErrorResponse(res, 400, "Technical issue with mailing system");
-		} catch (error) {
-			await UserModel.findByIdAndUpdate(
-				otpCheck?._id,
-				{
-					isEmailVerified: false,
-					token: otpCheck?.token,
-				},
-				{ new: true }
-			);
-			console.log({ error: error.message });
-			if (error) return ErrorResponse(res, 400, error.message);
-		}
-
-		res.json({
-			msg: "Account has been activated!, visit your mail for your login details",
-		});
-	} catch (error) {
-		await UserModel.findByIdAndUpdate(
-			otpCheck?._id,
-			{
-				isEmailVerified: false,
-				token: otpCheck?.token,
-			},
-			{ new: true }
-		);
-		console.log(error.message);
-		return res.status(500).json({
-			error: [{ msg: `Server Error: ${error.message}`, param: "server" }],
-		});
-	}
-};
-
 export const confirmEmail2 = async (req: ApiRequest, res: ApiResponse) => {
 	try {
 		let errors = validationResult(req);
@@ -862,41 +767,34 @@ export const confirmEmail2 = async (req: ApiRequest, res: ApiResponse) => {
 			}
 		}
 
-		try {
-			var levelCheck = 1;
-			do {
-				var wallet_id =
-					levelCheck === 1 && otpCheck?.telephone
-						? otpCheck?.telephone?.slice(otpCheck?.telephone?.length - 10)
-						: getUniquePasscode(10);
+		// An agent made by the setup wizard (or register-agent) already has its wallet, and its Monnify account.
+		// Creating a second wallet broke the unique `user` index, so activation always failed (ISS-0020).
+		var newWallet: any = await walletRepository.findByUser(otpCheck?._id);
+		const walletExisted = !!newWallet;
+		var wallet_id: any = newWallet?.wallet_id;
 
-				var checkWalletId = await WalletModel.findOne({ wallet_id });
-				levelCheck = levelCheck + 1;
-			} while (checkWalletId);
+		if (!walletExisted)
+			try {
+				newWallet = await openWallet(otpCheck?._id, otpCheck?.telephone);
+				wallet_id = newWallet?.wallet_id;
+			} catch (error) {
+				await walletRepository.remove(newWallet?._id);
+				await UserModel.findByIdAndUpdate(
+					otpCheck?._id,
+					{
+						isEmailVerified: false,
+						token: otpCheck?.token,
+						status: false,
+						statusText: "pending",
+						password: otpCheck?.password,
+					},
+					{ new: true }
+				);
+				console.log({ error: error.message });
+				if (error) return ErrorResponse(res, 400, error.message, "wallet");
+			}
 
-			var newWallet = new WalletModel({
-				user: otpCheck?._id,
-				wallet_id,
-			});
-			await newWallet.save();
-		} catch (error) {
-			await WalletModel.findByIdAndDelete(newWallet?._id);
-			await UserModel.findByIdAndUpdate(
-				otpCheck?._id,
-				{
-					isEmailVerified: false,
-					token: otpCheck?.token,
-					status: false,
-					statusText: "pending",
-					password: otpCheck?.password,
-				},
-				{ new: true }
-			);
-			console.log({ error: error.message });
-			if (error) return ErrorResponse(res, 400, error.message, "wallet");
-		}
-
-		if (process.env?.MONNIFY_SECRET_KEY) {
+		if (process.env?.MONNIFY_SECRET_KEY && !walletExisted) {
 			try {
 				var resAuth = await axios.post(
 					`/api/v1/auth/login`,
@@ -915,7 +813,7 @@ export const confirmEmail2 = async (req: ApiRequest, res: ApiResponse) => {
 			}
 		}
 
-		if (process.env?.MONNIFY_SECRET_KEY) {
+		if (process.env?.MONNIFY_SECRET_KEY && !walletExisted) {
 			try {
 				let data: any = {
 					accountReference: wallet_id,
@@ -997,68 +895,49 @@ export const updateBvn = async (req: ApiRequest, res: ApiResponse) => {
 				"This service not available for api channel",
 				"domain"
 			);
-		let { bvn } = req.body;
+		// this endpoint answers `{ msg, param }` (the settings form shows `msg`), not the usual `{ error: [...] }`
+		const bvn = String(req.body?.bvn ?? "").replace(/\s+/g, "");
+		if (!/^\d{11}$/.test(bvn))
+			return res
+				.status(400)
+				.json({ msg: "BVN must be 11 digits", param: "bvn" });
 
-		const checkBvn = await UserModel.findOne({ bvn: bvn?.replace(/\s+/g, "") });
+		// somebody ELSE having this BVN is the conflict: saving your own again is fine
+		const checkBvn = await UserModel.findOne({
+			bvn,
+			_id: { $ne: req?.user?._id },
+		});
 		if (checkBvn) {
 			return res.status(400).json({ msg: "Bvn already exist", param: "bvn" });
 		}
-		let user = await UserModel.findOne({ _id: req.user._id }).populate({
-			path: "wallet",
-			model: "Wallet",
-		});
 
-		let newWallet = await WalletModel.findOne({ _id: user.wallet._id });
-
-		if (newWallet?.monnifyAccount) {
-			if (process.env?.MONNIFY_SECRET_KEY) {
-				try {
-					var resAuth = await axios.post(
-						`/api/v1/auth/login`,
-						{},
-						{
-							baseURL: process?.env?.MONNIFY_API_ENDPOINT,
-							auth: {
-								username: process?.env?.MONNIFY_API_KEY,
-								password: process?.env?.MONNIFY_SECRET_KEY,
-							},
-						}
-					);
-				} catch (error) {
-					console.log({ error: error.message });
-					console.log({ errorAPIMonnify: error.response?.data });
-				}
-
-				if (resAuth?.data?.responseBody?.accessToken) {
-					try {
-						await axios.put(
-							`/api/v1/bank-transfer/reserved-accounts/${newWallet?.wallet_id}/kyc-info`,
-							{ bvn },
-							{
-								baseURL: process?.env?.MONNIFY_API_ENDPOINT,
-								headers: {
-									Authorization: `Bearer ${resAuth?.data?.responseBody?.accessToken}`,
-								},
-							}
-						);
-
-						await UserModel.findByIdAndUpdate({ _id: req.user._id }, { bvn });
-
-						res.status(200).json({
-							msg: `updated successfully`,
-						});
-					} catch (error) {
-						console.log(
-							"Error verifying BVN:",
-							error.response ? error.response.data : error.message
-						);
-						res.status(500).json({ msg: "BVN Verification Failed" });
+		// With a Monnify reserved account the BVN is verified with Monnify first; without one there is nothing
+		// to verify against and it is recorded as given. Every path answers (ISS-0033).
+		const wallet = await walletRepository.findByUser(req.user._id);
+		if (wallet?.monnifyAccount && process.env?.MONNIFY_SECRET_KEY) {
+			const accessToken = await getMonnifyAccessToken();
+			if (!accessToken)
+				return res.status(500).json({ msg: "BVN Verification Failed" });
+			try {
+				await axios.put(
+					`/api/v1/bank-transfer/reserved-accounts/${wallet?.wallet_id}/kyc-info`,
+					{ bvn },
+					{
+						baseURL: process?.env?.MONNIFY_API_ENDPOINT,
+						headers: { Authorization: `Bearer ${accessToken}` },
 					}
-				}
+				);
+			} catch (error) {
+				console.log(
+					"Error verifying BVN:",
+					error.response ? error.response.data : error.message
+				);
+				return res.status(500).json({ msg: "BVN Verification Failed" });
 			}
 		}
 
-		//await WalletHistory.findByIdAndUpdate(newWallet?._id);
+		await UserModel.findByIdAndUpdate(req.user._id, { bvn });
+		return res.status(200).json({ msg: `updated successfully` });
 	} catch (error) {
 		console.log(error.message);
 		res.status(500).json({
@@ -1074,7 +953,9 @@ export let mailProcessUser = async (newDev: any): Promise<any> => {
 
 	let details: any = {
 		subject: newDev?.subject ? newDev?.subject : "Account Verification Link",
-		fullname: newDev?.fullname,
+		fullname:
+			newDev?.fullname ||
+			[newDev?.firstName, newDev?.lastName].filter(Boolean).join(" "),
 		email: newDev?.email,
 		url: mailT,
 		// image: `${process.env.BACKEND_ENDPOINT}/Images/logo.png`,
@@ -1535,7 +1416,7 @@ export const getReferrals = async (req: ApiRequest, res: ApiResponse) => {
 
 		let find: any = { referee: req?.user?._id };
 
-		if (req?.user?.isAdmin && req?.query?.allCases) delete find.referee;
+		if (seesAllRecords(req?.user) && req?.query?.allCases) delete find.referee;
 
 		let features = new APIfeatures(
 			ReferralModel.find(find),
@@ -1878,24 +1759,10 @@ export const RegisterAgent = async (req: ApiRequest, res: ApiResponse) => {
 		await newUser.save();
 
 		try {
-			var levelCheck = 1;
-			do {
-				var wallet_id =
-					levelCheck === 1
-						? telephone?.slice(telephone?.length - 10)
-						: getUniquePasscode(10);
-
-				var checkWalletId = await WalletModel.findOne({ wallet_id });
-				levelCheck = levelCheck + 1;
-			} while (checkWalletId);
-
-			var newWallet = new WalletModel({
-				user: newUser?._id,
-				wallet_id,
-			});
-			await newWallet.save();
+			var newWallet = await openWallet(newUser?._id, telephone);
+			var wallet_id = newWallet?.wallet_id;
 		} catch (error) {
-			await WalletModel.findByIdAndDelete(newWallet?._id);
+			await walletRepository.remove(newWallet?._id);
 			await UserModel.findByIdAndDelete(newUser?._id);
 			console.log({ error: error.message });
 			if (error) return ErrorResponse(res, 400, error.message);
@@ -1915,7 +1782,7 @@ export const RegisterAgent = async (req: ApiRequest, res: ApiResponse) => {
 					}
 				);
 			} catch (error) {
-				await WalletModel.findByIdAndDelete(newWallet?._id);
+				await walletRepository.remove(newWallet?._id);
 				await UserModel.findByIdAndDelete(newUser?._id);
 				console.log({ error: error.message });
 				console.log({ errorAPIMonnify: error.response?.data });
@@ -1950,7 +1817,7 @@ export const RegisterAgent = async (req: ApiRequest, res: ApiResponse) => {
 					}
 				);
 			} catch (error) {
-				await WalletModel.findByIdAndDelete(newWallet?._id);
+				await walletRepository.remove(newWallet?._id);
 				await UserModel.findByIdAndDelete(newUser?._id);
 				console.log({ error: error.message });
 				console.log({ errorAPIMonnify: error.response?.data });
@@ -1987,7 +1854,7 @@ export const RegisterAgent = async (req: ApiRequest, res: ApiResponse) => {
 		// 			}
 		// 		);
 		// 	} catch (error) {
-		// 		await WalletModel.findByIdAndDelete(newWallet?._id);
+		// 		await walletRepository.remove(newWallet?._id);
 		// 		await UserModel.findByIdAndDelete(newUser?._id);
 		// 		console.log({ error: error.message });
 		// 		console.log({ errorAPIPaystack: error.response?.data });
@@ -2012,7 +1879,7 @@ export const RegisterAgent = async (req: ApiRequest, res: ApiResponse) => {
 				return ErrorResponse(res, 400, "Technical issue with mailing system");
 		} catch (error) {
 			await UserModel.findByIdAndDelete(newUser?._id);
-			await WalletModel.findByIdAndDelete(newWallet?._id);
+			await walletRepository.remove(newWallet?._id);
 
 			if (process.env?.MONNIFY_SECRET_KEY) {
 				await axios.delete(
@@ -2083,7 +1950,7 @@ export const RegisterAgent = async (req: ApiRequest, res: ApiResponse) => {
 	} catch (error) {
 		console.log(error.message);
 		await UserModel.findByIdAndDelete(newUser?._id);
-		await WalletModel.findByIdAndDelete(newWallet?._id);
+		await walletRepository.remove(newWallet?._id);
 
 		if (process.env?.MONNIFY_SECRET_KEY) {
 			if (resMon?.data?.responseBody) {
@@ -2497,7 +2364,7 @@ export const addBankManual = async (req: ApiRequest, res: ApiResponse) => {
 			var res1 = await axios.get(
 				`/bank/resolve?account_number=${account_number}&bank_code=${bank_code}`,
 				{
-					baseURL: "https://api.paystack.co",
+					baseURL: paystackBaseUrl(),
 					headers: { Authorization: `Bearer ${process.env.TEMP_PAYSTACK_KEY}` },
 				}
 			);
@@ -2635,7 +2502,7 @@ export const resetActivities = async (req: ApiRequest, res: ApiResponse) => {
 		}
 
 		if (type?.toLowerCase() === "wallet") {
-			await WalletModel.findOneAndUpdate({ user }, { wallet_pin: "" });
+			await walletRepository.clearPin(user);
 			message = "Wallet pin deactivation";
 		}
 
@@ -2776,19 +2643,15 @@ export const deleteUser = async (req: ApiRequest, res: ApiResponse) => {
 		let findUser = await UserModel.findById(user);
 		if (!findUser) return ErrorResponse(res, 400, "User not found", "user");
 
-		if (findUser?.isAdmin)
-			if (
-				findUser?.privilege === "superadmin" ||
-				findUser?.privilege === "agent"
-			)
-				return ErrorResponse(
-					res,
-					400,
-					"Admins' cannot be deleted, please contact the developer",
-					"user"
-				);
+		if (isProtectedAccount(findUser))
+			return ErrorResponse(
+				res,
+				400,
+				"Admins' cannot be deleted, please contact the developer",
+				"user"
+			);
 
-		let newWallet = await WalletModel.findOne({ user });
+		let newWallet = await walletRepository.findByUser(user);
 		if (newWallet?.monnifyAccount) {
 			if (process.env?.MONNIFY_SECRET_KEY) {
 				try {
@@ -2822,7 +2685,7 @@ export const deleteUser = async (req: ApiRequest, res: ApiResponse) => {
 			}
 		}
 
-		await WalletModel.findByIdAndDelete(newWallet?._id);
+		await walletRepository.remove(newWallet?._id);
 
 		await UserModel.findByIdAndDelete(user);
 

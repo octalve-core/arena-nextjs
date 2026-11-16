@@ -47,7 +47,7 @@ export const SuccessReducer = (state = initialState2, action?) => {
 		case SET_SUCCESS_FAIL:
 			return { msg: "" };
 		case LOGOUT:
-			return initialState;
+			return initialState2;
 		default:
 			return state;
 	}

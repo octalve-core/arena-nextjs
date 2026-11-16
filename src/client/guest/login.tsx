@@ -3,9 +3,11 @@ import { GlobalState } from "../store/Context";
 import { useNavigate, Link } from "@/client/lib/router";
 import { Buttons, EyeToggle } from "../utils";
 import { DefaultAuthComponent } from "./register";
+import { useSetupStatus } from "../lib/useSetupStatus";
 
 const Login = () => {
 	const { loginUser, auth } = useContext(GlobalState);
+	const setupStatus = useSetupStatus();
 
 	useEffect(() => {
 		window.scrollTo(0, 0);
@@ -54,6 +56,7 @@ const Login = () => {
 					<div className="mb-3">
 						<label htmlFor="email">Email</label>
 						<input
+							id="email"
 							type="email"
 							required
 							name="email"
@@ -65,6 +68,7 @@ const Login = () => {
 					<div className="mb-3 show-hide2 show-hide position-relative">
 						<label htmlFor="Password">Password</label>
 						<input
+							id="Password"
 							type={typePass ? "text" : "password"}
 							required
 							name="password"
@@ -101,6 +105,17 @@ const Login = () => {
 						By continuing you accept our standard terms and conditions and our
 						privacy policy.
 					</p>
+					{setupStatus?.needed && (
+						<p className="text-center">
+							First time here?{" "}
+							<Link
+								to={`/setup`}
+								className="textColor text-decoration-none fw-600"
+							>
+								Set up this site
+							</Link>
+						</p>
+					)}
 					<div className="d-flex justify-content-end py-3">
 						<Link
 							to={`/activate`}

@@ -1,3 +1,4 @@
+import { seesAllRecords } from "../../shared/roles";
 import React, { useContext, useEffect, useState } from "react";
 import { GlobalState } from "../store/Context";
 import { Container } from "reactstrap";
@@ -65,7 +66,7 @@ const MainReferral = () => {
 						</span>
 					</p>
 				</small>
-				{auth?.user?.isAdmin && (
+				{seesAllRecords(auth?.user) && (
 					<Buttons
 						title={"All Referred User"}
 						css="btn-primary1 text-capitalize py-3 px-4 px-lg-5 my-3 ms-auto"

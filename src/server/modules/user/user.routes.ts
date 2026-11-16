@@ -111,19 +111,10 @@ router.route("/login").post(
 	LoginUser
 );
 
-router.put(
-	"/updateBvn",
-	UserAuth,
-	[
-		(check("bvn", "bvn required").notEmpty(),
-		check("bvn", "bvn must be upto 11 digit").isLength({
-			min: 11,
-			max: 11,
-		})),
-		param("user", "Valid user is required").isMongoId(),
-	],
-	updateBvn
-);
+// The handler checks the BVN itself and answers in this endpoint's own `{ msg }` shape. (The validators that
+// were listed here never ran: the handler did not read their result, and one asked for a `:user` parameter
+// this route does not have.)
+router.put("/updateBvn", UserAuth, updateBvn);
 
 router.post("/otp", [check("otp", "Otp required").notEmpty()], confirmEmail2);
 

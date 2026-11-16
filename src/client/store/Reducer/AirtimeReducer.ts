@@ -319,7 +319,7 @@ export const AirtimePinReducer = (state = initialStatePin, action?) => {
 				isLoading: true,
 			};
 		case LOGOUT:
-			return initialState;
+			return initialStatePin;
 		default:
 			return state;
 	}

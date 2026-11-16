@@ -6,7 +6,6 @@ Rendered for signed-in non-agent accounts. Source: `src/client/portal/` (thin wr
 
 | URL                           | Source                                         |
 | ----------------------------- | ---------------------------------------------- |
-| `/bundles`                    | `src/client/portal/bundles`                    |
 | `/converter`                  | `src/client/portal/converter`                  |
 | `/dashboard`                  | `src/client/portal/dashboard`                  |
 | `/documentation`              | `src/client/portal/documentation`              |
@@ -17,7 +16,6 @@ Rendered for signed-in non-agent accounts. Source: `src/client/portal/` (thin wr
 | `/products/airtime`           | `src/client/portal/products/airtime`           |
 | `/products/airtime_pin`       | `src/client/portal/products/airtime_pin`       |
 | `/products/data`              | `src/client/portal/products/data`              |
-| `/products/data-pin`          | `src/client/portal/products/data-pin`          |
 | `/products/education`         | `src/client/portal/products/education`         |
 | `/products/electricity-bills` | `src/client/portal/products/electricity-bills` |
 | `/products/tv-subscriptions`  | `src/client/portal/products/tv-subscriptions`  |

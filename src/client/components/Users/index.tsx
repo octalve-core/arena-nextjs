@@ -1,8 +1,9 @@
 import React, { useContext, useEffect, useState } from "react";
+import { IconButton } from "../icon-button";
 const user = "/Assets/avatar3.png";
 import moment from "moment";
 import { BiCog } from "react-icons/bi";
-import { useNavigate, useParams } from "@/client/lib/router";
+import { Link, useNavigate, useParams } from "@/client/lib/router";
 import { GlobalState } from "../../store/Context";
 import { ModalComponents } from "../DefaultHeader";
 import { Buttons, EmptyComponent } from "../../utils";
@@ -35,21 +36,28 @@ export const ThreeBoxBar = ({ list, setSubActive }: any) => {
 						className="col-6 col-md-4 productCard"
 						key={index}
 					>
-						<div
-							className="row mx-0 p-3 eachProduct rounded20 text-white h-100"
-							onClick={() => (item?.link ? navigate(item?.link) : {})}
-							style={{
-								background: item?.color,
-							}}
-						>
-							<div className="col my-auto d-none d-md-flex">
-								<img src={item?.icon} className="img-fluid" alt="Icon" />
-							</div>
-							<div className="col my-auto">
-								<p className="text2 m-0">{item?.number}</p>
-								<h6 className="text-capitalize fontReduce2">{item?.name}</h6>
-							</div>
-						</div>
+						{(() => {
+							const Card: any = item?.link ? Link : "div";
+							return (
+								<Card
+									{...(item?.link ? { to: item.link } : {})}
+									className="row mx-0 p-3 eachProduct rounded20 text-white h-100 text-decoration-none"
+									style={{
+										background: item?.color,
+									}}
+								>
+									<div className="col my-auto d-none d-md-flex">
+										<img src={item?.icon} className="img-fluid" alt="Icon" />
+									</div>
+									<div className="col my-auto">
+										<p className="text2 m-0">{item?.number}</p>
+										<h6 className="text-capitalize fontReduce2">
+											{item?.name}
+										</h6>
+									</div>
+								</Card>
+							);
+						})()}
 					</div>
 				))}
 			</div>
@@ -114,6 +122,9 @@ export const UserListOne = () => {
 
 	useEffect(() => {
 		getReload();
+		// The list is loaded once, when the agent signs in. Opening Users fetches it again, so the balances and
+		// statuses shown are the ones after what the agent has done since (the dashboard keeps what it has).
+		if (page !== "dashboard") loadAllUser();
 		// eslint-disable-next-line react-hooks/exhaustive-deps
 	}, []);
 
@@ -340,14 +351,16 @@ export const UserListOne = () => {
 							<div className="col fontReduce2 textTrunc my-auto d-none d-md-flex">
 								{item?.wallet?.wallet_id}
 							</div>
-							<div
-								className="col fontReduce2 textTrunc my-auto myCursor text-center"
-								onClick={() => {
-									setMainUser(item);
-									toggle();
-								}}
-							>
-								<BiCog className="iconDash" />
+							<div className="col fontReduce2 textTrunc my-auto text-center">
+								<IconButton
+									label={`Manage ${item?.lastName} ${item?.firstName}`}
+									onClick={() => {
+										setMainUser(item);
+										toggle();
+									}}
+								>
+									<BiCog className="iconDash" aria-hidden="true" />
+								</IconButton>
 							</div>
 						</div>
 					))

@@ -2,7 +2,12 @@ import React, { createContext, useState } from "react";
 import { numberWithCommas as sharedNumberWithCommas } from "@/shared/format";
 import { connect, useSelector } from "react-redux";
 import { BiHomeAlt } from "react-icons/bi";
-import { TbUsers } from "react-icons/tb";
+import {
+	TbAdjustmentsHorizontal,
+	TbReportAnalytics,
+	TbUsers,
+} from "react-icons/tb";
+import { MdOutlineAdminPanelSettings } from "react-icons/md";
 import { VscBellDot } from "react-icons/vsc";
 import { AiOutlineSwap } from "react-icons/ai";
 import {
@@ -210,6 +215,21 @@ const DataProvider = ({
 			name: "Wallet",
 			url: "/wallets",
 			icon: <GiWallet className="icon" size={24} />,
+		},
+		{
+			name: "Controls",
+			url: "/controls",
+			icon: <TbAdjustmentsHorizontal className="icon" size={24} />,
+		},
+		{
+			name: "Administration",
+			url: "/administration",
+			icon: <MdOutlineAdminPanelSettings className="icon" size={24} />,
+		},
+		{
+			name: "Reports",
+			url: "/reports",
+			icon: <TbReportAnalytics className="icon" size={24} />,
 		},
 		{
 			name: "Faqs",

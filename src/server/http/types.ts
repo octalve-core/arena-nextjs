@@ -26,6 +26,8 @@ export interface ApiRequest {
 	originalUrl: string;
 	ip: string;
 	body: any;
+	/** The request body exactly as received (JSON requests only): webhook signatures are over these bytes. */
+	rawBody?: string;
 	query: Record<string, any>;
 	params: Record<string, string>;
 	headers: Record<string, string>;

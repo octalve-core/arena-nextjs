@@ -74,6 +74,9 @@ let DailyReport = ({ active }: any) => {
 					<select
 						name="day"
 						id="day"
+						aria-label={
+							active === 2 ? "Year" : active === 1 ? "Month" : "Day of the week"
+						}
 						value={
 							active === 2
 								? moment().format("YYYY")

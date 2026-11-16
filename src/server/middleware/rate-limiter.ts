@@ -1,4 +1,5 @@
 import type { ApiRequest, ApiResponse, NextFn } from "../http/types";
+import { rateLimitKey } from "../lib/rate-limit-key";
 
 interface Options {
 	windowMs: number;
@@ -6,11 +7,11 @@ interface Options {
 }
 
 /**
- * Fixed-window, in-memory limiter keyed by client IP. Mirrors the legacy
- * express-rate-limit settings (draft-6 `RateLimit-*` headers). State is per
+ * Fixed-window, in-memory limiter. The legacy limits and `RateLimit-*` headers (draft-6) are kept; what a request
+ * counts against is the signed-in person, or the address for everyone else (see rate-limit-key.ts). State is per
  * server instance; use a shared store (Redis) if you scale horizontally.
  */
-const rateLimit = ({ windowMs, max }: Options) => {
+export const rateLimit = ({ windowMs, max }: Options) => {
 	const hits = new Map<string, { count: number; resetAt: number }>();
 
 	return (req: ApiRequest, res: ApiResponse, next: NextFn) => {
@@ -21,10 +22,11 @@ const rateLimit = ({ windowMs, max }: Options) => {
 				if (value.resetAt <= now) hits.delete(key);
 		}
 
-		let entry = hits.get(req.ip);
+		const key = rateLimitKey(req);
+		let entry = hits.get(key);
 		if (!entry || entry.resetAt <= now) {
 			entry = { count: 0, resetAt: now + windowMs };
-			hits.set(req.ip, entry);
+			hits.set(key, entry);
 		}
 		entry.count += 1;
 

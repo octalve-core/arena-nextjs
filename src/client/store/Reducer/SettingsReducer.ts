@@ -39,8 +39,8 @@ export default SettingsReducer;
 export const getSettings = (data?) => async (dispatch?) => {
 	try {
 		let res;
-		if (!data) res = await axios.get(`api/v1/settings`);
-		else res = await axios.post(`api/v1/settings`, { ...data });
+		if (!data) res = await axios.get(`/api/v1/settings`);
+		else res = await axios.post(`/api/v1/settings`, { ...data });
 		// console.log({ data: res?.data });
 		dispatch({
 			type: !data ? GET_SETTINGS : UPDATE_SETTINGS,
@@ -66,9 +66,10 @@ export const docReducer = (state = initialDoc, { type, payload }: any) => {
 	let data = payload?.data || payload;
 	switch (type) {
 		case GET_DOC:
+			// `data: null` means "no key yet"; `payload?.data || payload` would turn it into the whole response
 			return {
 				...state,
-				doc: data,
+				doc: payload && "data" in payload ? payload.data : data,
 			};
 		case GENERATE_DOC:
 			return { ...state, doc: data, isGen: true };

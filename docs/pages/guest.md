@@ -22,3 +22,4 @@ Rendered for visitors with no session. Source: `src/client/guest/`.
 | `/login`           | `src/client/guest/login`           |
 | `/register`        | `src/client/guest/register`        |
 | `/services`        | `src/client/guest/services`        |
+| `/setup`           | `src/client/guest/setup`           |

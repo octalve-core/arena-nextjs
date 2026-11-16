@@ -106,10 +106,6 @@ const UsecaseSchema = new mongoose.Schema(
 			type: Number,
 			default: 1000,
 		},
-		referralBonus: {
-			type: Number,
-			default: 0,
-		},
 		mtnSme: {
 			type: String,
 			default: "enable",
@@ -170,7 +166,7 @@ const UsecaseSchema = new mongoose.Schema(
 			type: String,
 			default: "enable",
 		},
-		// @ts-expect-error LEGACY BUG: duplicate key, only the last one takes effect (see docs/issues)
+		// "enable" | "disable" (an earlier Number definition was silently overridden by this one)
 		referralBonus: {
 			type: String,
 			default: "enable",

@@ -5,7 +5,7 @@ const dataarena1 = "/Assets/dataarena1.png";
 
 const AppLogo = ({ height, type }: any) => {
 	return (
-		<Link to="/" className="">
+		<Link to="/" className="" aria-label="Data Arena home">
 			{type === "dark" ? (
 				<img src={dataarena1} alt="" style={{ height: height }} />
 			) : (

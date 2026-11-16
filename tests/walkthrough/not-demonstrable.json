@@ -1,0 +1,154 @@
+{
+	"nav:guest:Home": {
+		"reason": "A menu of the legacy site header, which this deployment does not render (the landing page has its own navigation).",
+		"decision": "Needs Decision: same as WT-009"
+	},
+	"nav:guest:About us": {
+		"reason": "A menu of the legacy site header, which this deployment does not render (the landing page has its own navigation).",
+		"decision": "Needs Decision: same as WT-009"
+	},
+	"nav:guest:Services": {
+		"reason": "A menu of the legacy site header, which this deployment does not render (the landing page has its own navigation).",
+		"decision": "Needs Decision: same as WT-009"
+	},
+	"nav:guest:Contact us": {
+		"reason": "A menu of the legacy site header, which this deployment does not render (the landing page has its own navigation).",
+		"decision": "Needs Decision: same as WT-009"
+	},
+	"page:agent:/home": {
+		"reason": "A redirect to /dashboard that nothing links to.",
+		"decision": "Needs Decision: delete it (WT-010)"
+	},
+	"page:guest:/about": {
+		"reason": "No link leads here in the DataArena deployment: the site header that links it is not rendered, and the landing page has no link to it. Reachable only by typing the address.",
+		"decision": "Needs Decision: link it from the landing page, or delete the page (WT-009)"
+	},
+	"page:guest:/blogs": {
+		"reason": "No link leads here in the DataArena deployment: the site header that links it is not rendered, and the landing page has no link to it. Reachable only by typing the address.",
+		"decision": "Needs Decision: link it from the landing page, or delete the page (WT-009)"
+	},
+	"page:guest:/home": {
+		"reason": "Alternative landing design for other brands, or a redirect; no link leads here in the DataArena deployment, reachable only by typing the address.",
+		"decision": "Needs Decision: link it from the landing page, or delete the page (WT-009)"
+	},
+	"page:guest:/home-five": {
+		"reason": "Alternative landing design for other brands, or a redirect; no link leads here in the DataArena deployment, reachable only by typing the address.",
+		"decision": "Needs Decision: link it from the landing page, or delete the page (WT-009)"
+	},
+	"page:guest:/home-four": {
+		"reason": "Alternative landing design for other brands, or a redirect; no link leads here in the DataArena deployment, reachable only by typing the address.",
+		"decision": "Needs Decision: link it from the landing page, or delete the page (WT-009)"
+	},
+	"page:guest:/home-one": {
+		"reason": "Alternative landing design for other brands, or a redirect; no link leads here in the DataArena deployment, reachable only by typing the address.",
+		"decision": "Needs Decision: link it from the landing page, or delete the page (WT-009)"
+	},
+	"page:guest:/home-seven": {
+		"reason": "Alternative landing design for other brands, or a redirect; no link leads here in the DataArena deployment, reachable only by typing the address.",
+		"decision": "Needs Decision: link it from the landing page, or delete the page (WT-009)"
+	},
+	"page:guest:/home-six": {
+		"reason": "Alternative landing design for other brands, or a redirect; no link leads here in the DataArena deployment, reachable only by typing the address.",
+		"decision": "Needs Decision: link it from the landing page, or delete the page (WT-009)"
+	},
+	"page:guest:/home-three": {
+		"reason": "Alternative landing design for other brands, or a redirect; no link leads here in the DataArena deployment, reachable only by typing the address.",
+		"decision": "Needs Decision: link it from the landing page, or delete the page (WT-009)"
+	},
+	"page:guest:/home-two": {
+		"reason": "Alternative landing design for other brands, or a redirect; no link leads here in the DataArena deployment, reachable only by typing the address.",
+		"decision": "Needs Decision: link it from the landing page, or delete the page (WT-009)"
+	},
+	"page:guest:/services": {
+		"reason": "No link leads here in the DataArena deployment: the site header that links it is not rendered, and the landing page has no link to it. Reachable only by typing the address.",
+		"decision": "Needs Decision: link it from the landing page, or delete the page (WT-009)"
+	},
+	"page:user:/home": {
+		"reason": "A redirect to /dashboard that nothing links to.",
+		"decision": "Needs Decision: delete it (WT-010)"
+	},
+	"page:agent:/products/airtime_pin": {
+		"reason": "The 'Recharge Cards' tile is drawn only when NEXT_PUBLIC_PROVIDER_NAME is 'Spike Mobile' or 'Teetop Digital' (src/client/components/Products/index.tsx). That name is fixed at build time and also changes the branding and layout of the whole app, so the DataArena walkthrough cannot show it without becoming a different deployment.",
+		"decision": "Decided 2026-11-16: it stays provider-gated by design. Show it with a walkthrough build for one of those providers if wanted."
+	},
+	"page:user:/products/airtime_pin": {
+		"reason": "The 'Recharge Cards' tile is drawn only when NEXT_PUBLIC_PROVIDER_NAME is 'Spike Mobile' or 'Teetop Digital' (src/client/components/Products/index.tsx). That name is fixed at build time and also changes the branding and layout of the whole app, so the DataArena walkthrough cannot show it without becoming a different deployment.",
+		"decision": "Decided 2026-11-16: it stays provider-gated by design. Show it with a walkthrough build for one of those providers if wanted."
+	},
+	"api:POST /api/v1/airtime_pin/buy": {
+		"reason": "Only the recharge-card page calls it (see page:*:/products/airtime_pin).",
+		"decision": "Decided 2026-11-16: provider-gated by design"
+	},
+	"api:GET /api/v1/feedback": {
+		"reason": "No screen reads feedback: the only caller is the public contact form, which sends POST /api/v1/feedback (src/client/guest/contact/index.tsx:33).",
+		"decision": "Needs Decision: wire it into a screen or delete the endpoint (WT-028)"
+	},
+	"api:POST /api/v1/file/destroy": {
+		"reason": "No client code calls it (grep for file/destroy in src/client finds nothing).",
+		"decision": "Needs Decision: wire it into a screen or delete the endpoint (WT-028)"
+	},
+	"api:POST /api/v1/keys/webhook": {
+		"reason": "No client code calls /keys/webhook (the client only calls /keys: src/client/store/Reducer/SettingsReducer.ts).",
+		"decision": "Needs Decision: wire it into a screen or delete the endpoint (WT-028)"
+	},
+	"api:PUT /api/v1/keys/webhook": {
+		"reason": "No client code calls /keys/webhook (the client only calls /keys: src/client/store/Reducer/SettingsReducer.ts).",
+		"decision": "Needs Decision: wire it into a screen or delete the endpoint (WT-028)"
+	},
+	"api:PUT /api/v1/transactions": {
+		"reason": "The client only calls PUT /transactions/mark-delete|mark-success|mark-fail and /transactions/:id/mark-* (manageTransaction in src/client/store/Actions/GeneralAction.ts); the bare routes have no caller.",
+		"decision": "Needs Decision: wire it into a screen or delete the endpoint (WT-028)"
+	},
+	"api:PUT /api/v1/transactions/:id": {
+		"reason": "The client only calls PUT /transactions/mark-delete|mark-success|mark-fail and /transactions/:id/mark-* (manageTransaction in src/client/store/Actions/GeneralAction.ts); the bare routes have no caller.",
+		"decision": "Needs Decision: wire it into a screen or delete the endpoint (WT-028)"
+	},
+	"api:PUT /api/v1/notification": {
+		"reason": "No screen calls them: manageNotify in src/client/store/Actions/UserActions.ts only sends POST /notification, PUT /notification/:id (priority) and DELETE /notification/:id; its 'mark read' branch sends POST /notification/:id, which is not a route.",
+		"decision": "Needs Decision: wire it into a screen or delete the endpoint (WT-028)"
+	},
+	"api:PUT /api/v1/notification/remove-for-me": {
+		"reason": "No screen calls them: manageNotify in src/client/store/Actions/UserActions.ts only sends POST /notification, PUT /notification/:id (priority) and DELETE /notification/:id; its 'mark read' branch sends POST /notification/:id, which is not a route.",
+		"decision": "Needs Decision: wire it into a screen or delete the endpoint (WT-028)"
+	},
+	"api:GET /api/v1/notification/:id": {
+		"reason": "No screen calls them: manageNotify in src/client/store/Actions/UserActions.ts only sends POST /notification, PUT /notification/:id (priority) and DELETE /notification/:id; its 'mark read' branch sends POST /notification/:id, which is not a route.",
+		"decision": "Needs Decision: wire it into a screen or delete the endpoint (WT-028)"
+	},
+	"api:PATCH /api/v1/notification/:id": {
+		"reason": "No screen calls them: manageNotify in src/client/store/Actions/UserActions.ts only sends POST /notification, PUT /notification/:id (priority) and DELETE /notification/:id; its 'mark read' branch sends POST /notification/:id, which is not a route.",
+		"decision": "Needs Decision: wire it into a screen or delete the endpoint (WT-028)"
+	},
+	"api:PATCH /api/v1/user/resend-otp": {
+		"reason": "No client code calls it: the activation page has no 'resend' control.",
+		"decision": "Needs Decision: wire it into a screen or delete the endpoint (WT-028)"
+	},
+	"api:PATCH /api/v1/wallet/manage-wallet": {
+		"reason": "No client code calls it (src/client/store/Actions/GeneralAction.ts only issues GET /wallet/manage-wallet and GET /wallet/manage-card).",
+		"decision": "Needs Decision: wire it into a screen or delete the endpoint (WT-028)"
+	},
+	"api:DELETE /api/v1/wallet/manage-card": {
+		"reason": "No client code calls it (src/client/store/Actions/GeneralAction.ts only issues GET /wallet/manage-wallet and GET /wallet/manage-card).",
+		"decision": "Needs Decision: wire it into a screen or delete the endpoint (WT-028)"
+	},
+	"api:GET /api/v1/wallet/manage-wallet-stat": {
+		"reason": "No client code calls it (src/client/store/Actions/GeneralAction.ts only issues GET /wallet/manage-wallet and GET /wallet/manage-card).",
+		"decision": "Needs Decision: wire it into a screen or delete the endpoint (WT-028)"
+	},
+	"api:GET /api/v1/wallet/manage-card": {
+		"reason": "Only the card-payment flows call them (getCards, and the three funding forms in src/client/components/Wallets/index.tsx:688,1175,1359); those flows end in the provider's hosted checkout (Paystack, Flutterwave, Monnify), which needs the provider's script and account.",
+		"decision": "Needs Decision: stand in for the hosted checkout in the walkthrough, or accept"
+	},
+	"api:GET /api/v1/wallet/generate-wallet-reference": {
+		"reason": "Only the card-payment flows call them (getCards, and the three funding forms in src/client/components/Wallets/index.tsx:688,1175,1359); those flows end in the provider's hosted checkout (Paystack, Flutterwave, Monnify), which needs the provider's script and account.",
+		"decision": "Needs Decision: stand in for the hosted checkout in the walkthrough, or accept"
+	},
+	"api:GET /api/v1/wallet/manage-wallet-provider": {
+		"reason": "No client code calls it: getProviderStat in src/client/store/Actions/GeneralAction.ts can address it, but no screen passes that route (the funding pages use POST /wallet/manage-wallet-provider).",
+		"decision": "Needs Decision: wire it into a screen or delete the endpoint (WT-028)"
+	},
+	"api:GET /api/v1/education": {
+		"reason": "No client code calls it: the plans are listed through GET /api/v1/direct/education (getDirectDatas in src/client/store/Actions/GeneralAction.ts); the only client call to /api/v1/education is the POST that creates a plan.",
+		"decision": "Needs Decision: wire it into a screen or delete the endpoint (WT-028)"
+	}
+}

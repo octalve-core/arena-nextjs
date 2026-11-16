@@ -1,7 +1,7 @@
 # 0004 — The app shell is client-rendered and lives in the root layout
 
-Status: Proposed
-Decided by: implementation (pending owner review) · Date: 2026-11-15
+Status: Accepted
+Decided by: project owner (answered question by question, 2026-11-15) · Date: 2026-11-15
 Recorded: 2026-11-15
 
 ## Context
@@ -11,6 +11,10 @@ The legacy SPA touches `window`, `localStorage` and jQuery at module scope and r
 ## Decision
 
 `AppHost` (`src/client/shell/AppHost.tsx`) is rendered by the **root layout**, which persists across navigations. It dynamically imports the app with `ssr: false` and mounts it once; the app then follows the URL itself (`shell/Routes.tsx`, `shell/PageRender.tsx`). `/` is the one server-rendered page (`app/page.tsx` → `Landing`) for signed-out visitors on `DataArena`/`Spike Mobile` deployments, so crawlers and link previews get real HTML; returning signed-in visitors are handed to the app after hydration. The `#app-preloader` node is React-owned and is hidden with CSS, never removed by hand.
+
+## Owner decision
+
+Accepted as is. Revisit trigger: marketing pages beyond `/` need search visibility.
 
 ## Alternatives Considered
 

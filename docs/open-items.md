@@ -2,6 +2,27 @@
 
 What is **not** done or **not** verified, most important first. Defects inherited from the legacy code are in [issues/](issues/README.md) and are not repeated here.
 
+## Decided next steps (owner, 2026-11-15)
+
+In this order. Each links to the ADR that records the decision.
+
+1. ~~**Fix the open issue register** (ISS-0001 to ISS-0015)~~ **Done** (also ISS-0022 to ISS-0024), each with tests that fail when the fix is undone ([ADR 0007](adr/0007-legacy-bugs-are-preserved-and-marked-not-silently-fixed.md)).
+2. **Separate services from controllers**, module by module with tests; shared logic in `src/server/services/`, all database access behind `src/server/repositories/` ([ADR 0006](adr/0006-source-layout-feature-modules-on-the-server-role-folders-on-the-client.md)). **Money flows done** ([task 0009](tasks/0009-services-and-repositories-money-flows.md)): every purchase, the wallet module, the agent's transaction tools, the upgrade fee and the airtime-to-cash payout run through services and `walletRepository`, which closes [ISS-0025](issues/ISS-0025-wallet-balance-updates-are-read-then-write.md) (a guard test keeps it closed). **Still to move**, none of them touch a balance: the rest of `user.controller` (registration, login, profile, reset), the reads and non-money writes left in `wallet.controller` and `transactions.controller`, `education`, `notification`, `keys`, `feedback`, `data` (plan CRUD), `direct`, and the airtime-to-cash decline and settings.
+3. **Postgres spike** on wallet transactions once the repository boundary exists; decide with evidence. Mongoose 8 / express-validator 7 happen at that boundary ([ADR 0003](adr/0003-mongoose-6-and-express-validator-6-are-kept-for-now.md)).
+4. **Finish the full walkthrough** to one green run (`pnpm walkthrough`): remaining journey for the user role, guest pages, actions and modals, and the label/heading accessibility findings. It is also the regression check for the older React-19 libraries on each promotion ([ADR 0010](adr/0010-react-19-is-the-runtime.md)).
+5. **Native route handlers**, low-risk modules first (faqs, notification, feedback), after services and contract tests exist ([ADR 0002](adr/0002-express-compatible-adapter-keeps-the-controllers-unchanged.md)).
+6. **Remove the `REACT_APP_*` fallback** once the legacy deployments have migrated; the build already warns ([ADR 0008](adr/0008-environment-variables-next-public-with-react-app-fallback.md)).
+
+## Owner decisions, 2026-11-16 (to do, in this order)
+
+The final walkthrough is green with every required row ticked (181 of 181). These came out of it; each is also in `tests/walkthrough/findings-ledger.json`.
+
+1. ~~**Pending purchases (WT-020, ISS-0029):** store a pending provider answer as pending and charge once; confirm and the callback change state only.~~ **Done** ([ISS-0036](issues/ISS-0036-pending-purchases-were-called-successful-and-charged-again.md)).
+2. ~~**Rate limit (WT-017)**~~ **Done** ([ISS-0038](issues/ISS-0038-the-rate-limit-counted-by-address-so-people-sharing-one-were-locked-out.md)).
+3. ~~**Agent is an administrator everywhere (WT-032)**~~ **Done** ([ISS-0037](issues/ISS-0037-the-first-agent-is-not-an-administrator-so-agent-checks-disagree.md)).
+4. ~~**Entry points for every unreachable page (WT-028)**~~ **Done** ([ISS-0039](issues/ISS-0039-unreachable-pages-stubs-and-an-education-product-with-no-way-in.md)): Education linked, four stubs deleted; recharge cards stay provider-gated; the endpoints nothing calls stay in `not-demonstrable.json`.
+5. **Postgres spike (decided: start now):** prototype the wallet and transaction repositories on Postgres (transactions and row locks in place of the conditional-update claim) and measure the effort. It touches the same code as items 1 and 2, so do them in small, separate branches.
+
 ## Test coverage (biggest gap)
 
 - **No automated tests for business logic.** ~22k lines of server code (wallet, transactions, provider calls, webhooks) are covered only indirectly by the adapter tests and the login/page-tour e2e. Purchases and payment callbacks need provider sandboxes or recorded fixtures. Until then, treat every change in `src/server/modules/*` as unverified.
@@ -11,7 +32,7 @@ What is **not** done or **not** verified, most important first. Defects inherite
 ## Types and lint
 
 - TypeScript `strict` is **off** (`tsconfig.json`). `any` is pervasive; 8 `@ts-expect-error typing debt` markers remain where types did not line up (`grep -rn "typing debt" src`). Tighten incrementally: per-folder `strict`, then `noImplicitAny`.
-- 17 `@ts-expect-error LEGACY BUG` markers (see issues/).
+- No `@ts-expect-error LEGACY BUG` markers remain: the register (ISS-0001 to ISS-0015) is fixed, plus ISS-0018 to ISS-0024 found along the way.
 - ESLint: 0 errors, 85 warnings (`@typescript-eslint/no-unused-vars` 35, `no-redeclare` 32). Purely stylistic legacy rules (`prefer-const`, `no-var`) are switched off in `eslint.config.mjs`.
 - Client files keep the legacy mixed naming (PascalCase and kebab-case).
 

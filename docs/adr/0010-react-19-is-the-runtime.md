@@ -1,7 +1,7 @@
 # 0010 — React 19 is the runtime
 
-Status: Proposed
-Decided by: implementation (pending owner review) · Date: 2026-11-15
+Status: Accepted
+Decided by: project owner (answered question by question, 2026-11-15) · Date: 2026-11-15
 Recorded: 2026-11-15
 
 ## Context
@@ -11,6 +11,10 @@ The first scaffold pinned React 18 (the legacy version). The Next.js 16 App Rout
 ## Decision
 
 Depend on `react@19`/`react-dom@19` and `@types/react@19`, and upgrade the libraries that need it: `react-toastify@11`, `framer-motion@12`. Replace the removed global `JSX` namespace augmentation with `React.JSX`, give `useRef` explicit initial values.
+
+## Owner decision
+
+Accepted. The four watch-list libraries stay. The full walkthrough (`pnpm walkthrough`) is the regression check for them on each dev to main promotion ([ADR 0013](0013-branches-dev-main-prod-promote-one-way.md)); each is upgraded when its code is next touched, or if it breaks.
 
 ## Alternatives Considered
 

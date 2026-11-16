@@ -116,3 +116,37 @@ describe("multipart uploads", () => {
 		await expect(cleanupUploads(req.files)).resolves.toBeUndefined();
 	});
 });
+
+describe("raw body (ISS-0015: webhook signatures are over the bytes the provider sent)", () => {
+	it("keeps a JSON body's text exactly as received, next to the parsed body", async () => {
+		const raw = '{ "event":  "charge.success",\n  "data": { "b": 2, "a": 1 } }';
+		const req = await buildRequest(
+			make({
+				method: "POST",
+				headers: { "content-type": "application/json" },
+				body: raw,
+			}),
+			"/api/v1/wallet",
+			"/manage-webhook"
+		);
+		expect(req.rawBody).toBe(raw);
+		expect(req.body).toEqual({ event: "charge.success", data: { b: 2, a: 1 } });
+		expect(JSON.stringify(req.body)).not.toBe(raw); // exactly why re-serialising cannot be trusted
+	});
+
+	it("has no raw body for GETs or non-JSON bodies", async () => {
+		const get = await buildRequest(make(), "/api/v1/user", "/x");
+		expect(get.rawBody).toBeUndefined();
+		const form = await buildRequest(
+			make({
+				method: "POST",
+				headers: { "content-type": "application/x-www-form-urlencoded" },
+				body: "a=1",
+			}),
+			"/api/v1/user",
+			"/x"
+		);
+		expect(form.rawBody).toBeUndefined();
+		expect(form.body).toEqual({ a: "1" });
+	});
+});

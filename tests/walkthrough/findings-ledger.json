@@ -1,0 +1,282 @@
+[
+	{
+		"id": "WT-001",
+		"title": "Agent has no menu on any page except /dashboard (the sidebar only rendered when pathname === \"/dashboard\")",
+		"where": "agent, every page but /dashboard",
+		"status": "Fixed",
+		"resolution": "ISS-0021: dashboard layout for every signed-in page; unit test tests/unit/dashboard-layout.test.ts",
+		"match": "^$"
+	},
+	{
+		"id": "WT-002",
+		"title": "Dev inbox reopened inside the last message instead of the list, hiding the mailbox filter",
+		"where": "dev inbox widget",
+		"status": "Fixed",
+		"resolution": "Closing resets to the list (DevEmailInbox.tsx)",
+		"match": "^$"
+	},
+	{
+		"id": "WT-003",
+		"title": "First agent cannot be created on an empty database (bvn required, never supplied)",
+		"where": "POST /api/v1/user/register-agent",
+		"status": "Fixed",
+		"resolution": "ISS-0018; setup wizard (ADR 0012); tests/integration/first-run.test.ts",
+		"match": "^$"
+	},
+	{
+		"id": "WT-004",
+		"title": "Activating the first agent always failed (duplicate wallet) after mailing a dead password",
+		"where": "POST /api/v1/user/otp",
+		"status": "Fixed",
+		"resolution": "ISS-0020; tests/integration/first-run.test.ts",
+		"match": "^$"
+	},
+	{
+		"id": "WT-005",
+		"title": "Guessable placeholder password, generated password written to the server log, PINs from Math.random",
+		"where": "user.controller.ts, api-helpers.ts",
+		"status": "Fixed",
+		"resolution": "ISS-0019; tests/unit/setup.test.ts",
+		"match": "^$"
+	},
+	{
+		"id": "WT-006",
+		"title": "Mail wording: blank greeting (\"Hey!,\"), legacy \"HonourWorld\" brand, \"Here is your login details\", missing space",
+		"where": "mail templates, mailer",
+		"status": "Fixed",
+		"resolution": "Templates and brandName() fixed; tests/unit/dev-inbox.test.ts (mail wording)",
+		"match": "^$"
+	},
+	{
+		"id": "WT-007",
+		"title": "Landing page has no \"Log in\" link; its two \"Get Started\" buttons go to different pages (header: /register, hero: /login)",
+		"where": "guest /",
+		"status": "Fixed",
+		"resolution": "Owner approved: header \"Log in\" (/login) + \"Get started\" (/register); hero \"Get started\" (/register); real links; e2e updated",
+		"match": "^$"
+	},
+	{
+		"id": "WT-008",
+		"title": "GET /api/v1/keys answered 404 when a user has no key yet, shown as a failed request on every visit to the documentation page",
+		"where": "agent /documentation",
+		"status": "Fixed",
+		"resolution": "Owner approved: 200 with data: null; reducer treats null as no key; tests/unit/keys-no-key.test.ts, doc-reducer.test.ts",
+		"match": "^$"
+	},
+	{
+		"id": "WT-009",
+		"title": "Guest pages /about, /services, /blogs, /home and six alternative landing designs (/home-one..seven) are not linked from anywhere in the DataArena deployment (the header that links them is not rendered)",
+		"where": "guest",
+		"status": "Needs Decision",
+		"resolution": "Link them from the landing page or delete them. Left as is: deleting pages is a product decision.",
+		"match": "^$"
+	},
+	{
+		"id": "WT-010",
+		"title": "/home (agent and user) only redirects to /dashboard and nothing links to it",
+		"where": "agent, user /home",
+		"status": "Needs Decision",
+		"resolution": "Delete the page. Left as is.",
+		"match": "^$"
+	},
+	{
+		"id": "WT-011",
+		"title": "The contact form (and its feedback API) was unreachable: the landing's \"Contact Us\" scrolled to the top of the same page",
+		"where": "guest /",
+		"status": "Fixed",
+		"resolution": "\"Contact Us\" now links to /contact",
+		"match": "^$"
+	},
+	{
+		"id": "WT-012",
+		"title": "Public pages (login, register, contact...) had no way back to the landing page",
+		"where": "guest",
+		"status": "Fixed",
+		"resolution": "A logo that links home on every public page except the landing page",
+		"match": "^$"
+	},
+	{
+		"id": "WT-013",
+		"title": "/controls, /administration and /reports existed but nothing linked to them (in the legacy app too)",
+		"where": "agent",
+		"status": "Fixed",
+		"resolution": "Added to the agent menu; navigation test pins it (tests/unit/navigation.test.ts)",
+		"match": "^$"
+	},
+	{
+		"id": "WT-014",
+		"title": "Dashboard, controls and wallet hub cards navigated from clickable divs/spans: not reachable by keyboard, not real links",
+		"where": "agent, user dashboards and hubs",
+		"status": "Fixed",
+		"resolution": "Converted to links (same look)",
+		"match": "^$"
+	},
+	{
+		"id": "WT-015",
+		"title": "Registration says the password needs an uppercase and a lowercase letter but only checks for a digit, a special character and 8 characters; the date of birth input has the invalid type \"dob\"",
+		"where": "guest /register",
+		"status": "Needs Decision",
+		"resolution": "Either enforce what the text says or change the text; use type=text with a date pattern. Left as is: it changes who can register.",
+		"match": "^$"
+	},
+	{
+		"id": "WT-016",
+		"title": "Signing out reset the notification, FAQ, upgrade, success-message and airtime-PIN slices of the store to another reducer's initial state, and kept the previous visit's token: after the next sign-in sending a notification (or adding an FAQ) threw inside the reducer, the send was accepted by the server but the page showed no Success dialog and the Send button stayed disabled",
+		"where": "agent, Users > Manage User > notification (after signing in again)",
+		"status": "Fixed",
+		"resolution": "ISS-0031: each reducer resets to its own initial state, the add is tolerant of a missing list, the signed-out token is null; tests/unit/logout-reset.test.ts",
+		"match": "^$"
+	},
+	{
+		"id": "WT-017",
+		"title": "The API answers 429 above 120 calls per minute per address, one bucket shared by several mounts, and ordinary pages make 8 to 25 calls each (a sign-in 23): a person moving between pages every few seconds hits it and the page shows 'Too many requests'. The walkthrough therefore waits between pages (it reports 'Pacing needed') and lists the chattiest pages ('Chatty page')",
+		"where": "every signed-in page; most visibly the agent's Products, Transactions and Wallet pages",
+		"status": "Fixed",
+		"resolution": "ISS-0038: the limit counts per signed-in person (address for visitors), the Products hub no longer preloads seven histories; tests/unit/rate-limiter.test.ts. The walkthrough still paces itself because one person browsing this fast uses a lot of one person's allowance, and it now reports duplicate fetches",
+		"match": "^(other (Pacing needed|Chatty page|Duplicate fetch)|failed-request .* answered 429)"
+	},
+	{
+		"id": "WT-018",
+		"title": "The agent's manual airtime, data, cable and electricity forms asked for a \"Honour World Reference\" (the legacy provider brand) in a field whose placeholder was a phone number, and the label was not linked to its input",
+		"where": "agent, Transactions > Add transaction (every category)",
+		"status": "Fixed",
+		"resolution": "Labelled \"Provider reference\" with its own placeholder, and linked to the input (agent/transactions/add.tsx)",
+		"match": "^$"
+	},
+	{
+		"id": "WT-019",
+		"title": "The Transaction details dialog stayed open after the second and later actions (fail, validate, delete): it closed through two flags that stay true after the first action, and was left showing stale details over the list",
+		"where": "agent, Transactions > a transaction",
+		"status": "Fixed",
+		"resolution": "ISS-0032: manageTransaction reports whether it worked and the dialog closes only then; tests/unit/manage-transaction.test.ts",
+		"match": "^$"
+	},
+	{
+		"id": "WT-020",
+		"title": "A purchase the provider accepted but left pending (answer code 400) is stored with status true: the customer's history and the agent's list call it \"successful\", while only the agent's detail dialog still offers validate and fail; the bulk actions need status false, so they only ever reach refused \"retry later\" purchases (labelled \"pending\"). The legacy API stores it the same way",
+		"where": "customer and agent Transactions lists; agent transaction details",
+		"status": "Fixed",
+		"resolution": "ISS-0036: a pending provider answer is stored pending (status false, charged true) and charged once; validate and the success callback change state only; fail and the failure callback refund; tests/unit/transactions-service.test.ts, airtime-buy.test.ts",
+		"match": "^$"
+	},
+	{
+		"id": "WT-021",
+		"title": "\"Update BVN\" in Settings span forever (the server never answered without a Monnify account) and accepted anything as a BVN",
+		"where": "user, Settings > Update BVN",
+		"status": "Fixed",
+		"resolution": "ISS-0033: every path answers, the BVN must be 11 digits; tests/unit/update-bvn.test.ts",
+		"match": "^$"
+	},
+	{
+		"id": "WT-022",
+		"title": "Saving the profile in Settings always answered \"Route not found\" (the client sent it to a route that does not exist)",
+		"where": "user and agent, Settings > save",
+		"status": "Fixed",
+		"resolution": "ISS-0034 (1); tests/unit/update-profile.test.ts",
+		"match": "^$"
+	},
+	{
+		"id": "WT-023",
+		"title": "The agent's upgrade requests list never loaded (a relative API address resolved against /users/), approve stayed disabled after the first approval, and the list did not say which upgrade was requested",
+		"where": "agent, Users > upgrade request",
+		"status": "Fixed",
+		"resolution": "ISS-0034 (2, 5, 6); tests/unit/client-api-urls.test.ts",
+		"match": "^$"
+	},
+	{
+		"id": "WT-024",
+		"title": "A customer who set a transaction PIN could not make a wallet transfer: the dialog had no PIN field",
+		"where": "user, Wallet > wallet transfer",
+		"status": "Fixed",
+		"resolution": "ISS-0034 (3); tests/unit/client-rules.test.ts",
+		"match": "^$"
+	},
+	{
+		"id": "WT-025",
+		"title": "One customer's waiting upgrade request blocked every other customer from asking",
+		"where": "user, Settings > become a reseller",
+		"status": "Fixed",
+		"resolution": "ISS-0034 (4); tests/unit/upgrade-and-converter.test.ts",
+		"match": "^$"
+	},
+	{
+		"id": "WT-026",
+		"title": "The \"Be informed\" pop-up kept the previous person's notices after signing out and remembered \"closed\" for the tab instead of the person",
+		"where": "every signed-in page",
+		"status": "Fixed",
+		"resolution": "ISS-0034 (7); tests/unit/client-rules.test.ts",
+		"match": "^$"
+	},
+	{
+		"id": "WT-027",
+		"title": "On the agent's Settings and Enabler tabs every label pointed at the first field (one shared id)",
+		"where": "agent, Settings > settings / enabler",
+		"status": "Fixed",
+		"resolution": "ISS-0034 (8); tests/unit/setting-field.test.ts",
+		"match": "^$"
+	},
+	{
+		"id": "WT-028",
+		"title": "Pages and endpoints nothing leads to: Education had no tile, four pages were unfinished stubs (/bundles, data-pin, broadcasts, controls tv-subscriptions), and about a dozen endpoints have no caller",
+		"where": "agent and customer, products and controls; API",
+		"status": "Fixed",
+		"resolution": "ISS-0039: Education pins tile added and demonstrated (plans and purchase); the four stubs deleted; recharge cards stay provider-gated by design; the endpoints nothing calls stay listed with evidence in tests/walkthrough/not-demonstrable.json",
+		"match": "^$"
+	},
+	{
+		"id": "WT-029",
+		"title": "Wallet transfers held for approval (automatic wallet funding off) could not be approved or declined: the agent's pending history tab was commented out, its Approve and Decline buttons were clipped to zero height, and the dialog showed the sender's first name for the receiver",
+		"where": "agent, Wallet > my wallet > pending history",
+		"status": "Fixed",
+		"resolution": "ISS-0035 (1, 2); tests/unit/person-name.test.ts",
+		"match": "^$"
+	},
+	{
+		"id": "WT-030",
+		"title": "A customer's airtime-to-cash request notified nobody (it looked for isAdmin users; the first agent is not one) and the agent could not open the list of referred users",
+		"where": "agent, Converter notices and Wallet > Referral",
+		"status": "Fixed",
+		"resolution": "ISS-0035 (3, 4); tests/unit/notify-agents.test.ts, tests/unit/roles.test.ts",
+		"match": "^$"
+	},
+	{
+		"id": "WT-031",
+		"title": "The converter, manual accounts, find transactions and the wallet forms had labels that pointed at nothing, icon-only buttons without names, and rows a keyboard could not reach; a saved-number message read 'add successfully'",
+		"where": "customer and agent, Converter; agent, Wallet",
+		"status": "Fixed",
+		"resolution": "ISS-0035 (5, 6)",
+		"match": "^$"
+	},
+	{
+		"id": "WT-032",
+		"title": "The first agent is isAdmin: false and a few places still ask isAdmin only: the wallet dashboard's 'today' figures count the whole site for administrators and only the caller's own transactions otherwise; education and direct-data prices skip the reseller and top-user discount for administrators only",
+		"where": "agent, wallet dashboard; price lists",
+		"status": "Fixed",
+		"resolution": "ISS-0037: seesAllRecords, isProtectedAccount (another agent could delete the owner) and todaysSalesFilter in src/shared/roles.ts; tests/unit/roles.test.ts",
+		"match": "^$"
+	},
+	{
+		"id": "WT-033",
+		"title": "Bank lists and account-name lookups always reached the real Paystack, even in a test or demo (the address was written into eight call sites)",
+		"where": "server, converter and manual bank accounts",
+		"status": "Fixed",
+		"resolution": "ISS-0035 (7); PAYSTACK_API_ENDPOINT; tests/unit/paystack-base.test.ts",
+		"match": "^$"
+	},
+	{
+		"id": "WT-034",
+		"title": "The agent's Users list showed the balances and statuses from sign-in: it was fetched once at login and not again when Users was opened, so a refund, charge or top-up the agent had just made did not show",
+		"where": "agent, Users",
+		"status": "Fixed",
+		"resolution": "ISS-0036 (4); opening Users fetches the list again; covered by the balance checks in the walkthrough's transactions chapter",
+		"match": "^$"
+	},
+	{
+		"id": "WT-035",
+		"title": "Saving your own BVN again in Settings was refused as 'Bvn already exist'",
+		"where": "user, Settings > Update BVN",
+		"status": "Fixed",
+		"resolution": "ISS-0039 (3); tests/unit/update-bvn.test.ts",
+		"match": "^$"
+	}
+]
