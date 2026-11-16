@@ -115,7 +115,9 @@ export const becomeAnAgentTopUser = async (
 				"privilege"
 			);
 
+		// the person's own unanswered request (it used to be anybody's, so one waiting customer blocked everyone)
 		let findRequest = await BecomeAgentModel.findOne({
+			user: req?.user?._id,
 			status: false,
 			privilege,
 		});

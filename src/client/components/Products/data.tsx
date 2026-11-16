@@ -1518,6 +1518,13 @@ let UserDataRecurrence = ({
 		useContext(GlobalState);
 
 	let [mainPrice, setMainPrice] = useState<any>(0);
+	// what the plan is called on the provider's list ("500MB"), for the names of the row's edit and delete buttons
+	const planLabel =
+		data?.data_direct?.find(
+			list =>
+				list?.network?.toLowerCase() === item?.network?.toLowerCase() &&
+				Number(list?.planId) === Number(item?.planId)
+		)?.allowance ?? "";
 
 	useEffect(() => {
 		let price = item?.price;
@@ -1682,16 +1689,22 @@ let UserDataRecurrence = ({
 			{auth?.user?.privilege === "agent" && (
 				<div className="col textTrunc my-auto myCursor fontReduce2 text-uppercase text-primary1 btn-group w-100">
 					<button
+						type="button"
+						aria-label={`Edit ${item?.network} ${planLabel} plan`}
+						title={`Edit ${item?.network} ${planLabel} plan`}
 						onClick={() => setIsEdit(item)}
 						className="btn  btn-success2 text-capitalize p-1 p-md-2 w-100 fontReduce2"
 					>
-						<BiEditAlt />
+						<BiEditAlt aria-hidden="true" />
 					</button>
 					<button
+						type="button"
+						aria-label={`Delete ${item?.network} ${planLabel} plan`}
+						title={`Delete ${item?.network} ${planLabel} plan`}
 						onClick={() => setIsDelete(item)}
 						className="btn  btn-danger2 text-capitalize p-1 p-md-2 w-100 fontReduce2"
 					>
-						<BiTrashAlt />
+						<BiTrashAlt aria-hidden="true" />
 					</button>
 				</div>
 			)}

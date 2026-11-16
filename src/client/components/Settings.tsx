@@ -1,6 +1,7 @@
 import React, { useContext, useEffect, useState } from "react";
 import { Container } from "reactstrap";
 import { GlobalState } from "../store/Context";
+import { GenCheck } from "./setting-field";
 const user = "/Assets/avatar3.png";
 import { toast } from "react-toastify";
 import { BsImage } from "react-icons/bs";
@@ -2012,74 +2013,6 @@ export const EnablerSettings = () => {
 	);
 };
 
-let GenCheck = ({
-	state,
-	setState,
-	type,
-	loading,
-	loadingType,
-	label,
-	handleSubmit,
-	input,
-	percentage,
-	arr,
-}: any) => {
-	return (
-		<div className="mb-3 d-flex justify-content-center col-md-6">
-			<div className="w-75 w75">
-				<label
-					htmlFor="Price"
-					className="mb-3 textColor2 text-capitalize fontReduce"
-				>
-					{label}
-				</label>
-				{input ? (
-					<input
-						id="Price"
-						type="number"
-						name="Price"
-						className="form-control w-100 py-3 borderColor"
-						placeholder={percentage ? "2%" : "2,000"}
-						value={state}
-						onChange={(e?) => setState(e.target.value)}
-						min={0}
-					/>
-				) : (
-					<select
-						type="number"
-						name="Price"
-						className="form-control w-100 py-3 borderColor form-select"
-						placeholder="Enable"
-						value={state}
-						onChange={(e?) => setState(e.target.value)}
-					>
-						<option value="">Select one</option>
-						{arr ? (
-							arr?.map((item, i) => (
-								<option value={item?.value} key={i}>
-									{item?.title}
-								</option>
-							))
-						) : (
-							<>
-								<option value="enable">Enabled</option>
-								<option value="disable">Disabled</option>
-							</>
-						)}
-					</select>
-				)}
-				<Buttons
-					loading={loadingType === type && loading}
-					title="update"
-					css="btn btn-primary1 text-capitalize py-3 w-75 w75 d-block mx-auto my-4"
-					width={"w-75 w75"}
-					onClick={handleSubmit(type)}
-				/>
-			</div>
-		</div>
-	);
-};
-
 export const ProfileForm = ({ state, textChange }: any) => {
 	let params = useParams();
 	return (
@@ -2165,17 +2098,13 @@ export const BVNAddForm = () => {
 		try {
 			setLoading(true);
 			const res = await axios.put(`/api/v1/user/updateBvn`, { bvn });
-			if (res?.data?.msg) {
-				setSuccessMessage(res?.data?.msg);
-			}
+			setSuccessMessage(res?.data?.msg || "BVN updated");
 			setBVN("");
 			setErrorMessage("");
 		} catch (err) {
-			if (err.response && err.response.status === 400) {
-				setErrorMessage(err.response.data.msg); // Set error message from server response
-			} else {
-				setErrorMessage("An error occurred."); // Set a generic error message for other errors
-			}
+			// the server's own words when it gave any (a refusal, or "BVN Verification Failed")
+			setErrorMessage(err?.response?.data?.msg || "An error occurred.");
+			setSuccessMessage("");
 		} finally {
 			setLoading(false);
 		}

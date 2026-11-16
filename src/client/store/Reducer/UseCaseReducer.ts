@@ -42,8 +42,8 @@ export default UseCaseReducer;
 export const getUseCase = (data?) => async (dispatch?) => {
 	try {
 		let res;
-		if (!data) res = await axios.get(`api/v1/usecase`);
-		else res = await axios.post(`api/v1/usecase`, { ...data });
+		if (!data) res = await axios.get(`/api/v1/usecase`);
+		else res = await axios.post(`/api/v1/usecase`, { ...data });
 		// console.log({ data: res?.data });
 		dispatch({
 			type: !data ? GET_USECASE : UPDATE_USECASE,
@@ -91,10 +91,10 @@ export const UpgradeReducer = (state = initialState2, action?) => {
 export const manageUpgrade = (data?, id?) => async (dispatch?) => {
 	try {
 		let res;
-		if (!data) res = await axios.get(`api/v1/upgrade`);
+		if (!data) res = await axios.get(`/api/v1/upgrade`);
 		else
 			res = await axios.post(
-				`api/v1/upgrade${data?._id ? `/${data?._id}` : ""}${
+				`/api/v1/upgrade${data?._id ? `/${data?._id}` : ""}${
 					id ? `/${id}` : ""
 				}`,
 				{ ...data }

@@ -198,7 +198,9 @@ export const updateUser = (userData?, type?) => async (dispatch?) => {
 				avatar,
 			});
 		} else {
-			res = await axios.put(`/api/v1/user`, { ...userData });
+			// the profile lives at /user/register (GET reads it, PUT updates it); `PUT /user` is not a route, so
+			// saving the profile always answered "Route not found" (ISS-0034)
+			res = await axios.put(`/api/v1/user/register`, { ...userData });
 		}
 
 		dispatch({

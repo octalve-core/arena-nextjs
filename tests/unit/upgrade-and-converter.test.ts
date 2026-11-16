@@ -41,13 +41,15 @@ const query = (doc: any) => ({
 const collection = (
 	store: () => any[],
 	prefix: string,
-	fails?: () => boolean
+	fails?: () => boolean,
+	/** what the schema fills in when a new document does not say */
+	defaults: object = {}
 ) =>
 	Object.assign(
 		class {
 			_id: string;
 			constructor(d: any) {
-				Object.assign(this, d);
+				Object.assign(this, defaults, d);
 				this._id = `${prefix}${++s.seq}`;
 			}
 			save() {
@@ -109,7 +111,10 @@ vi.mock("@/server/models/wallet-history.model", () => ({
 	),
 }));
 vi.mock("@/server/models/become-agent.model", () => ({
-	default: collection(() => s.requests, "r"),
+	default: collection(() => s.requests, "r", undefined, {
+		status: false,
+		statusText: "pending",
+	}),
 }));
 vi.mock("@/server/models/airtime-converter.model", () => ({
 	default: collection(() => s.conversions, "c"),
@@ -127,6 +132,8 @@ vi.mock("@/server/models/notification.model", () => ({
 vi.mock("@/server/models/user.model", () => ({
 	default: {
 		findById: (id: string) => query(s.users[id] ?? null),
+		find: async (q: any = {}) =>
+			Object.values(s.users).filter(u => matches(u, q)),
 		findByIdAndUpdate: async (id: string, update: any) => {
 			if (s.failUserUpdate) throw new Error("user update failed");
 			if (s.users[id]) Object.assign(s.users[id], update);
@@ -147,7 +154,8 @@ const call = async (
 	handler: string,
 	params: object,
 	body: object = {},
-	userDomain = "live"
+	userDomain = "live",
+	as = "ada"
 ) => {
 	const controller: Record<string, any> =
 		module === "upgrade/upgrade"
@@ -159,7 +167,7 @@ const call = async (
 			body,
 			params,
 			query: {},
-			user: s.users.ada,
+			user: s.users[as],
 			userAuth: "web",
 			userDomain,
 			deviceInfo: {},
@@ -176,6 +184,15 @@ const decline = (id: string, reason = "Not yet") =>
 	call("upgrade/upgrade", "declineBecomeAnAgentTopUser", { id }, { reason });
 const complete = (id: string, domain = "live") =>
 	call("airtime/airtime-converter", "successUpdate", { id }, {}, domain);
+const ask = (as: string, privilege: string, businessName = `${as} ventures`) =>
+	call(
+		"upgrade/upgrade",
+		"becomeAnAgentTopUser",
+		{},
+		{ privilege, businessName, stateOfResidence: "Lagos" },
+		"live",
+		as
+	);
 const error = (r: { body: any }) => r.body?.error?.[0];
 const wallet = (id: string) => s.wallets[id];
 const request = (id: string) => s.requests.find(r => r._id === id);
@@ -502,5 +519,59 @@ describe("completing an airtime-to-cash conversion", () => {
 		expect(error(r).msg).toBe("User wallet not found");
 		expect(conversion("cWallet")).toMatchObject({ status: false });
 		expect((await complete("cWallet", "test")).status).toBe(400);
+	});
+});
+
+describe("asking to become a reseller or top user", () => {
+	beforeEach(() => {
+		s.requests = [];
+		s.users.bola = {
+			_id: "bola",
+			firstName: "Bola",
+			lastName: "Ade",
+			privilege: "user",
+		};
+		s.wallets.bola = { user: "bola", available: 20_000 };
+		s.usecase = [
+			{
+				resellerUpgrade: "enable",
+				resellerUpgradeFee: 5000,
+				topuserUpgrade: "enable",
+				topuserUpgradeFee: 12_000,
+			},
+		];
+	});
+
+	it("is recorded for that person and the agents are told", async () => {
+		const r = await ask("tunde", "reseller");
+		expect(r).toMatchObject({
+			status: 201,
+			body: { msg: "Request to be a reseller submitted for processing" },
+		});
+		expect(s.requests).toHaveLength(1);
+		expect(s.requests[0]).toMatchObject({
+			user: "tunde",
+			privilege: "reseller",
+		});
+		expect(s.notifications[0]).toMatchObject({
+			recipients: ["ada"],
+			priority: true,
+		});
+	});
+
+	it("one person's waiting request does not stop another person asking (it used to block everyone)", async () => {
+		await ask("tunde", "reseller");
+		const other = await ask("bola", "reseller");
+		expect(other.status).toBe(201);
+		expect(s.requests.map(r => r.user)).toEqual(["tunde", "bola"]);
+	});
+
+	it("the same person cannot ask twice for the same thing while waiting, but can ask for the other", async () => {
+		await ask("tunde", "reseller");
+		const again = await ask("tunde", "reseller", "another name");
+		expect(again.status).toBe(400);
+		expect(error(again).param).toBe("request");
+		expect((await ask("tunde", "topuser")).status).toBe(201);
+		expect(s.requests).toHaveLength(2);
 	});
 });

@@ -345,6 +345,25 @@ export class Walkthrough {
 		await this.pause(60);
 	}
 
+	/**
+	 * The next browser confirm box ("Do you want to delete this?") is read and answered OK, as a person would.
+	 * Call it just before the click that raises the box. A box whose text is not the expected one is dismissed
+	 * and reported, so an unexpected question is never agreed to.
+	 */
+	confirmNext(expected: RegExp): void {
+		this.page.once("dialog", dialog => {
+			const text = dialog.message();
+			if (dialog.type() === "confirm" && expected.test(text))
+				return void dialog.accept();
+			this.record(
+				"other",
+				"High",
+				`Unexpected browser ${dialog.type()} box: "${text.slice(0, 120)}"`
+			);
+			void dialog.dismiss();
+		});
+	}
+
 	/** Declares that a failing request/console error in THIS step is the point of it (e.g. a wrong password). */
 	expectFailure(urlPattern: RegExp, why: string): void {
 		this.allowed.push({ re: urlPattern, why });

@@ -38,5 +38,7 @@ Severity is a first estimate from reading the code. Items found by static analys
 | [ISS-0030](ISS-0030-upgrade-approval-and-airtime-to-cash-completion-pay-twice.md)       | High     | Upgrade approval and airtime-to-cash completion charge or pay twice; a decline can overwrite an approval    | Fixed (1 decision open)                  |
 | [ISS-0031](ISS-0031-signing-out-resets-several-store-slices-to-the-wrong-state.md)      | Medium   | Signing out resets several store slices to another reducer's state: next notification or FAQ fails silently | Fixed                                    |
 | [ISS-0032](ISS-0032-transaction-details-dialog-stays-open-after-the-second-action.md)   | Low      | The transaction details dialog stays open after the second and later actions                                | Fixed                                    |
+| [ISS-0033](ISS-0033-update-bvn-never-answers-and-is-not-validated.md)                   | Medium   | "Update BVN" never answers without Monnify for that person, and accepts anything as a BVN                   | Fixed                                    |
+| [ISS-0034](ISS-0034-customer-account-flows-broken-by-small-client-defects.md)           | High     | Profile save, PIN transfers, upgrade requests, the notice pop-up and settings labels could not be used      | Fixed                                    |
 
 New issue: copy [`template.md`](template.md).

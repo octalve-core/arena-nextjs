@@ -6,6 +6,14 @@ import {
 	agentProducts,
 	agentFundsCustomer,
 	agentManagesUsers,
+	agentAnswersUpgrades,
+	beInformed,
+	userAsksForUpgrades,
+	userChangesPassword,
+	userMovesEarnings,
+	userNotifications,
+	userSettings,
+	userTransfersWithPin,
 	agentAddsTransactions,
 	agentManagesTransactions,
 	userBuysAirtime,
@@ -43,6 +51,7 @@ const USER = {
 	bvn: "22334455667",
 	password: "Passw0rd!2026",
 	newPassword: "Fresh#Pass2027",
+	finalPassword: "Third#Pass2028",
 };
 
 test("Data Arena: full walkthrough", async ({ wt }) => {
@@ -393,8 +402,95 @@ test("Data Arena: full walkthrough", async ({ wt }) => {
 	await agentAddsTransactions(wt);
 	await agentManagesTransactions(wt);
 	await wt.step(
+		"Sign out: the agent leaves after looking after the customer",
+		"The agent logs out",
+		async () => {
+			await signOut(wt);
+		}
+	);
+
+	// =========================================================================================================
+	// 8. The customer looks after the account: earnings, settings, a transfer, upgrade requests, notifications
+	// =========================================================================================================
+	wt.as("user");
+	await wt.step(
+		"Login: the customer returns to look after the account",
+		"The customer signs in to move earnings, set a PIN and ask for an upgrade",
+		async () => {
+			await wt.click(page.getByRole("link", { name: "Log in" }));
+			await expect(page).toHaveURL(/\/login/);
+			await signIn(wt, USER.email, USER.newPassword);
+		}
+	);
+	await userMovesEarnings(wt);
+	await userSettings(wt);
+	await userTransfersWithPin(wt);
+	await userAsksForUpgrades(wt);
+	await userNotifications(wt);
+	await userChangesPassword(wt, USER.newPassword, USER.finalPassword);
+	await wt.step(
+		"Sign out: the customer leaves with requests waiting",
+		"The customer logs out",
+		async () => {
+			await signOut(wt);
+		}
+	);
+
+	// =========================================================================================================
+	// 9. The agent answers the upgrade requests
+	// =========================================================================================================
+	wt.as("agent");
+	await wt.step(
+		"Login: the agent comes back to requests",
+		"The owner signs in; the customer's requests are waiting",
+		async () => {
+			await wt.click(page.getByRole("link", { name: "Log in" }));
+			await expect(page).toHaveURL(/\/login/);
+			await signIn(wt, OWNER.email, agentPassword);
+		}
+	);
+	await agentAnswersUpgrades(wt);
+	await wt.step(
 		"Sign out: the agent leaves for the last time",
 		"The agent logs out",
+		async () => {
+			await signOut(wt);
+		}
+	);
+
+	// =========================================================================================================
+	// 10. The customer learns the outcome
+	// =========================================================================================================
+	wt.as("user");
+	await wt.step(
+		"Login: the customer signs in with the changed password",
+		"The password changed in Settings is the one that works now",
+		async () => {
+			await wt.click(page.getByRole("link", { name: "Log in" }));
+			await expect(page).toHaveURL(/\/login/);
+			await signIn(wt, USER.email, USER.finalPassword);
+		}
+	);
+	await beInformed(
+		wt,
+		"the customer",
+		/request to be a reseller has been approved/i
+	);
+	await wt.step(
+		"Upgrade: the customer is now a reseller",
+		"Settings shows the new privilege",
+		async () => {
+			await wt.click(
+				page.getByRole("link", { name: "Settings", exact: true }).first()
+			);
+			await expect(
+				page.getByText("reseller", { exact: true }).first()
+			).toBeVisible();
+		}
+	);
+	await wt.step(
+		"Sign out: the customer leaves for the last time",
+		"The customer logs out",
 		async () => {
 			await signOut(wt);
 		}

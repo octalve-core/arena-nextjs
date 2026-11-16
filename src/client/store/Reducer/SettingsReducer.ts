@@ -39,8 +39,8 @@ export default SettingsReducer;
 export const getSettings = (data?) => async (dispatch?) => {
 	try {
 		let res;
-		if (!data) res = await axios.get(`api/v1/settings`);
-		else res = await axios.post(`api/v1/settings`, { ...data });
+		if (!data) res = await axios.get(`/api/v1/settings`);
+		else res = await axios.post(`/api/v1/settings`, { ...data });
 		// console.log({ data: res?.data });
 		dispatch({
 			type: !data ? GET_SETTINGS : UPDATE_SETTINGS,

@@ -893,68 +893,45 @@ export const updateBvn = async (req: ApiRequest, res: ApiResponse) => {
 				"This service not available for api channel",
 				"domain"
 			);
-		let { bvn } = req.body;
+		// this endpoint answers `{ msg, param }` (the settings form shows `msg`), not the usual `{ error: [...] }`
+		const bvn = String(req.body?.bvn ?? "").replace(/\s+/g, "");
+		if (!/^\d{11}$/.test(bvn))
+			return res
+				.status(400)
+				.json({ msg: "BVN must be 11 digits", param: "bvn" });
 
-		const checkBvn = await UserModel.findOne({ bvn: bvn?.replace(/\s+/g, "") });
+		const checkBvn = await UserModel.findOne({ bvn });
 		if (checkBvn) {
 			return res.status(400).json({ msg: "Bvn already exist", param: "bvn" });
 		}
-		let user = await UserModel.findOne({ _id: req.user._id }).populate({
-			path: "wallet",
-			model: "Wallet",
-		});
 
-		let newWallet = await walletRepository.findById(user.wallet._id);
-
-		if (newWallet?.monnifyAccount) {
-			if (process.env?.MONNIFY_SECRET_KEY) {
-				try {
-					var resAuth = await axios.post(
-						`/api/v1/auth/login`,
-						{},
-						{
-							baseURL: process?.env?.MONNIFY_API_ENDPOINT,
-							auth: {
-								username: process?.env?.MONNIFY_API_KEY,
-								password: process?.env?.MONNIFY_SECRET_KEY,
-							},
-						}
-					);
-				} catch (error) {
-					console.log({ error: error.message });
-					console.log({ errorAPIMonnify: error.response?.data });
-				}
-
-				if (resAuth?.data?.responseBody?.accessToken) {
-					try {
-						await axios.put(
-							`/api/v1/bank-transfer/reserved-accounts/${newWallet?.wallet_id}/kyc-info`,
-							{ bvn },
-							{
-								baseURL: process?.env?.MONNIFY_API_ENDPOINT,
-								headers: {
-									Authorization: `Bearer ${resAuth?.data?.responseBody?.accessToken}`,
-								},
-							}
-						);
-
-						await UserModel.findByIdAndUpdate({ _id: req.user._id }, { bvn });
-
-						res.status(200).json({
-							msg: `updated successfully`,
-						});
-					} catch (error) {
-						console.log(
-							"Error verifying BVN:",
-							error.response ? error.response.data : error.message
-						);
-						res.status(500).json({ msg: "BVN Verification Failed" });
+		// With a Monnify reserved account the BVN is verified with Monnify first; without one there is nothing
+		// to verify against and it is recorded as given. Every path answers (ISS-0033).
+		const wallet = await walletRepository.findByUser(req.user._id);
+		if (wallet?.monnifyAccount && process.env?.MONNIFY_SECRET_KEY) {
+			const accessToken = await getMonnifyAccessToken();
+			if (!accessToken)
+				return res.status(500).json({ msg: "BVN Verification Failed" });
+			try {
+				await axios.put(
+					`/api/v1/bank-transfer/reserved-accounts/${wallet?.wallet_id}/kyc-info`,
+					{ bvn },
+					{
+						baseURL: process?.env?.MONNIFY_API_ENDPOINT,
+						headers: { Authorization: `Bearer ${accessToken}` },
 					}
-				}
+				);
+			} catch (error) {
+				console.log(
+					"Error verifying BVN:",
+					error.response ? error.response.data : error.message
+				);
+				return res.status(500).json({ msg: "BVN Verification Failed" });
 			}
 		}
 
-		//await WalletHistory.findByIdAndUpdate(newWallet?._id);
+		await UserModel.findByIdAndUpdate(req.user._id, { bvn });
+		return res.status(200).json({ msg: `updated successfully` });
 	} catch (error) {
 		console.log(error.message);
 		res.status(500).json({

@@ -18,6 +18,7 @@ import { usePaystackPayment } from "react-paystack";
 import { useValidation } from "../../store/useFetch";
 import Monnify from "monnify-js";
 import { MainPaginate, MainRanger } from "../Transactions";
+import { transferProblem } from "../../lib/transfer";
 
 let colorArr = ["#E9F9F9", "#C0938E", "#000000", "#B3CEDE"];
 
@@ -1812,7 +1813,9 @@ const MakeTransfer = ({ isOpen, back }: any) => {
 			type: "wallet",
 			user: "",
 			amount: "",
+			pin: "",
 		},
+		hasPin = !!wallet?.balance?.wallet_pin,
 		[state, setState] = useState<any>(init),
 		[loading, setLoading] = useState<any>(false),
 		[submit, setSubmit] = useState<any>(false),
@@ -1823,15 +1826,8 @@ const MakeTransfer = ({ isOpen, back }: any) => {
 			},
 		handleSubmit = async (e?) => {
 			e?.preventDefault();
-			if (Number(state?.amount) <= 0)
-				return returnErrors({
-					error: [
-						{
-							msg: "Amount cannot be less than or equal to NGN 0",
-							param: "amount",
-						},
-					],
-				});
+			const problem = transferProblem(state, hasPin);
+			if (problem) return returnErrors({ error: [problem] });
 			setLoading(true);
 			await manageWallet("wallet", state);
 			setLoading(false);
@@ -1842,6 +1838,7 @@ const MakeTransfer = ({ isOpen, back }: any) => {
 		if (wallet?.isTransfer && submit) {
 			back();
 			setSubmit(false);
+			setState(init);
 		}
 		// eslint-disable-next-line react-hooks/exhaustive-deps
 	}, [wallet?.isTransfer, submit]);
@@ -1850,6 +1847,22 @@ const MakeTransfer = ({ isOpen, back }: any) => {
 		<>
 			<ModalComponents isOpen={isOpen} back={back} title="Transfer">
 				<WalletForm state={state} textChange={textChange} />
+				{hasPin && (
+					<div className="form mb-3 px-3">
+						<label htmlFor="transfer-pin">Transaction pin</label>
+						<input
+							id="transfer-pin"
+							type="password"
+							inputMode="numeric"
+							autoComplete="off"
+							maxLength={4}
+							value={state?.pin}
+							onChange={textChange("pin")}
+							className="form-control rounded10 py-3"
+							placeholder="4 digits"
+						/>
+					</div>
+				)}
 				<Buttons
 					title={"transfer"}
 					css="btn-primary1 text-capitalize py-3 w-50 my-4 mx-auto"

@@ -296,8 +296,9 @@ export const WalletForm = ({ state, textChange }: any) => {
 	return (
 		<form className="row mx-0">
 			<div className="form mb-3">
-				<label htmlFor="type">Type</label>
+				<label htmlFor="wallet-form-type">Type</label>
 				<select
+					id="wallet-form-type"
 					value={state?.type}
 					onChange={textChange("type")}
 					className="form-control rounded10 py-3 form-select"
@@ -309,8 +310,9 @@ export const WalletForm = ({ state, textChange }: any) => {
 				</select>
 			</div>
 			<div className="form mb-3">
-				<label htmlFor="id">ID</label>
+				<label htmlFor="wallet-form-id">ID</label>
 				<input
+					id="wallet-form-id"
 					type={
 						state?.type === "email"
 							? "email"
@@ -325,8 +327,9 @@ export const WalletForm = ({ state, textChange }: any) => {
 				/>
 			</div>
 			<div className="form mb-3">
-				<label htmlFor="wallet">Amount</label>
+				<label htmlFor="wallet-form-amount">Amount</label>
 				<input
+					id="wallet-form-amount"
 					type="number"
 					value={state?.amount}
 					onChange={textChange("amount")}

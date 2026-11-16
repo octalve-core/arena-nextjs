@@ -694,3 +694,608 @@ export async function agentManagesTransactions(wt: Walkthrough): Promise<void> {
 			}
 		);
 }
+
+/** The customer moves what was earned (the agent's bonus, purchase commission) into the spendable balance. */
+export async function userMovesEarnings(wt: Walkthrough): Promise<void> {
+	const { page } = wt;
+	const figure = (name: string) =>
+		page.locator(".walletDiv small", { hasText: new RegExp(`^${name}$`) });
+	const move = () =>
+		page.getByRole("dialog").filter({ hasText: /move .* wallet/i });
+
+	await wt.step(
+		"Wallet: open my wallet",
+		"The customer opens Wallet and sees the balance, the bonus the agent sent and the commission earned by buying",
+		async () => {
+			await wt.click(
+				page.getByRole("link", { name: "Wallet", exact: true }).first()
+			);
+			await expect(page.getByText("Wallet balance")).toBeVisible();
+			await expect(figure("Bonus")).toBeVisible();
+		}
+	);
+
+	for (const pocket of ["bonus", "commission"])
+		await wt.step(
+			`Wallet: move the ${pocket} to the main wallet`,
+			`The customer clicks the ${pocket} figure and confirms moving it to the main wallet`,
+			async () => {
+				await wt.click(figure(pocket[0].toUpperCase() + pocket.slice(1)));
+				await expect(move()).toContainText(
+					`Do you want to move ${pocket} to main wallet?`
+				);
+				await wt.click(move().getByRole("button", { name: "yes" }));
+				await closeSuccess(wt, new RegExp(`${pocket} moved`, "i"));
+				await expect(page.getByRole("dialog")).toBeHidden();
+			}
+		);
+
+	await wt.step(
+		"Wallet: nothing to move from referral",
+		"There is no referral earning yet, so moving it is refused with a message",
+		async () => {
+			wt.expectFailure(
+				/\/api\/v1\/wallet\/manage-referral/,
+				"nothing to move: refused on purpose"
+			);
+			await wt.click(figure("Referral"));
+			await wt.click(move().getByRole("button", { name: "yes" }));
+			await closeError(wt, /do not have any referral/i);
+			await wt.click(move().getByRole("button", { name: "no" }));
+			await expect(page.getByRole("dialog")).toBeHidden();
+		}
+	);
+}
+
+export const CUSTOMER_PIN = "4321"; // the transaction PIN the customer ends up with
+
+/** The customer's own settings: profile, a transaction PIN (set, then changed) and the BVN. */
+export async function userSettings(wt: Walkthrough): Promise<void> {
+	const { page } = wt;
+	const pinForm = page.locator("form", { hasText: /manage transaction pin/i });
+	const toast = page.locator(".Toastify__toast").last();
+
+	await wt.step(
+		"Settings: open my account settings",
+		"The customer opens Settings from the menu",
+		async () => {
+			await wt.click(
+				page.getByRole("link", { name: "Settings", exact: true }).first()
+			);
+			await expect(page.getByText("My Account settings")).toBeVisible();
+		}
+	);
+
+	await wt.step(
+		"Settings: fill in the profile",
+		"The customer adds a gender and a short bio and saves",
+		async () => {
+			await wt.type(page.getByLabel("Gender"), "Male", { replace: true });
+			await wt.type(page.getByLabel("Bio"), "I buy data for my shop.", {
+				replace: true,
+			});
+			await wt.click(
+				page.getByRole("button", { name: "save", exact: true }).first()
+			);
+			await expect(toast).toContainText("Profile updated successfully");
+		}
+	);
+
+	await wt.step(
+		"Settings: set a transaction PIN",
+		"The customer protects the wallet with a 4 digit transaction PIN",
+		async () => {
+			await wt.type(pinForm.getByPlaceholder("Pin", { exact: true }), "1234");
+			await wt.click(
+				pinForm.getByRole("button", { name: "save", exact: true })
+			);
+			await closeSuccess(wt, /pin/i);
+			await expect(pinForm.getByPlaceholder("Old pin")).toBeVisible();
+		}
+	);
+
+	await wt.step(
+		"Settings: change the transaction PIN",
+		"Changing the PIN asks for the old one first",
+		async () => {
+			await wt.type(pinForm.getByPlaceholder("Old pin"), "1234");
+			await wt.type(
+				pinForm.getByPlaceholder("Pin", { exact: true }),
+				CUSTOMER_PIN
+			);
+			await wt.click(
+				pinForm.getByRole("button", { name: "save", exact: true })
+			);
+			await closeSuccess(wt, /pin/i);
+		}
+	);
+
+	await wt.step(
+		"Settings: update the BVN",
+		"The customer corrects the BVN; it must be 11 digits",
+		async () => {
+			wt.expectFailure(
+				/\/api\/v1\/user\/updateBvn/,
+				"a BVN that is too short is refused on purpose"
+			);
+			const bvn = page.getByPlaceholder("Enter Bvn");
+			const update = page.getByRole("button", { name: "Update Bvn" });
+			await wt.type(bvn, "12345");
+			await wt.click(update);
+			await expect(page.getByText("BVN must be 11 digits")).toBeVisible();
+			// a different BVN on each development run: the same one twice is refused as already taken
+			await wt.type(bvn, process.env.WT_BVN ?? "33445566778", {
+				replace: true,
+			});
+			await wt.click(update);
+			await expect(page.getByText("updated successfully")).toBeVisible();
+		}
+	);
+}
+
+/** With a PIN set, a wallet-to-wallet transfer asks for it. The customer sends N500 to the agent by e-mail. */
+export async function userTransfersWithPin(wt: Walkthrough): Promise<void> {
+	const { page } = wt;
+	const dialog = page
+		.getByRole("dialog")
+		.filter({ hasText: "Transfer" })
+		.first();
+
+	await wt.step(
+		"Transfer: fill in a wallet transfer",
+		"The customer opens Wallet, chooses wallet transfer and enters who gets the money and how much",
+		async () => {
+			await wt.click(
+				page.getByRole("link", { name: "Wallet", exact: true }).first()
+			);
+			await wt.click(page.getByRole("button", { name: "wallet transfer" }));
+			await wt.choose(dialog.getByLabel("Type"), { label: "User Email" });
+			await wt.type(dialog.getByLabel("ID"), "ada.owner@example.test");
+			await wt.type(dialog.getByLabel("Amount"), "500");
+		}
+	);
+
+	await wt.step(
+		"Transfer: the PIN is required",
+		"Without the transaction PIN the transfer is not sent",
+		async () => {
+			await wt.click(
+				dialog.getByRole("button", { name: "transfer", exact: true })
+			);
+			await closeError(wt, /4 digit transaction pin/i);
+		}
+	);
+
+	await wt.step(
+		"Transfer: send it with the PIN",
+		"With the PIN the N500 goes to the agent's wallet",
+		async () => {
+			await wt.type(dialog.getByLabel("Transaction pin"), CUSTOMER_PIN);
+			await wt.click(
+				dialog.getByRole("button", { name: "transfer", exact: true })
+			);
+			await closeSuccess(wt);
+			await expect(page.getByRole("dialog")).toBeHidden();
+		}
+	);
+}
+
+/** The customer asks to become a reseller and, separately, a top user. Each costs a fee the agent set. */
+export async function userAsksForUpgrades(wt: Walkthrough): Promise<void> {
+	const { page } = wt;
+
+	await wt.step(
+		"Upgrade: open Settings",
+		"The upgrade buttons are on the customer's Settings page",
+		async () => {
+			await wt.click(
+				page.getByRole("link", { name: "Settings", exact: true }).first()
+			);
+			await expect(
+				page.getByRole("button", { name: "become a reseller" })
+			).toBeVisible();
+		}
+	);
+
+	for (const [privilege, business] of [
+		["reseller", "Bello Data Shop"],
+		["topuser", "Bello Telecoms"],
+	])
+		await wt.step(
+			`Upgrade: ask to become a ${privilege}`,
+			`The customer fills in the business details and sends the request to become a ${privilege}`,
+			async () => {
+				await wt.click(
+					page.getByRole("button", { name: `become a ${privilege}` })
+				);
+				const dialog = page.getByRole("dialog");
+				await expect(dialog).toContainText(`Become a ${privilege}`);
+				await wt.type(dialog.getByLabel("Business name"), business);
+				await wt.type(dialog.getByLabel("State of Residence"), "Lagos");
+				await wt.click(dialog.getByRole("button", { name: /proceed/i }));
+				await closeSuccess(wt, new RegExp(`request to be a ${privilege}`, "i"));
+				await expect(page.getByRole("dialog")).toBeHidden();
+			}
+		);
+}
+
+/** The customer changes the password from Settings (the old one is asked first). */
+export async function userChangesPassword(
+	wt: Walkthrough,
+	from = "Fresh#Pass2027",
+	to = "Third#Pass2028"
+): Promise<void> {
+	const { page } = wt;
+	const toast = page.locator(".Toastify__toast").last();
+
+	await wt.step(
+		"Settings: change the password",
+		"The customer enters the current password and a new one",
+		async () => {
+			await wt.click(
+				page.getByRole("link", { name: "Settings", exact: true }).first()
+			);
+			await wt.type(page.getByPlaceholder("Old Password"), from);
+			await wt.type(page.getByPlaceholder("New Password"), to);
+			await wt.click(
+				page.getByRole("button", { name: "save", exact: true }).last()
+			);
+			await expect(toast).toContainText(/password updated/i);
+		}
+	);
+}
+
+/**
+ * A priority notification is shown as a "Be informed" pop-up a few seconds after signing in. The person reads
+ * it and closes it (which marks it as seen, so it does not come back).
+ */
+export async function beInformed(
+	wt: Walkthrough,
+	who: string,
+	expected: RegExp
+): Promise<void> {
+	const dialog = wt.page.getByRole("dialog").filter({ hasText: "Be informed" });
+	await wt.step(
+		`Notices: ${who} is told what happened`,
+		`A few seconds after signing in, ${who} is shown what needs attention and closes it`,
+		async () => {
+			await expect(dialog).toBeVisible({ timeout: 20_000 });
+			await expect(dialog).toContainText(expected);
+			await wt.click(
+				dialog.getByRole("button", { name: "close", exact: true })
+			);
+			await expect(dialog).toBeHidden();
+		}
+	);
+}
+
+/** The agent answers the customer's two upgrade requests: approves the reseller one (a fee), declines the other. */
+export async function agentAnswersUpgrades(wt: Walkthrough): Promise<void> {
+	const { page } = wt;
+	const answer = (privilege: string) =>
+		page.getByRole("button", {
+			name: `Answer ${CUSTOMER_NAME}'s ${privilege} request`,
+		});
+
+	await beInformed(
+		wt,
+		"the agent",
+		/submitted a request to become a reseller/i
+	);
+
+	await wt.step(
+		"Upgrades: open the requests",
+		"From Users the agent opens the upgrade requests and sees what each one asks for",
+		async () => {
+			await wt.click(
+				page.getByRole("link", { name: "Users", exact: true }).first()
+			);
+			await wt.click(page.getByRole("link", { name: "upgrade request" }));
+			await expect(page).toHaveURL(/\/users\/upgrade/);
+			await expect(answer("reseller")).toBeVisible();
+			await expect(answer("topuser")).toBeVisible();
+		}
+	);
+
+	await wt.step(
+		"Upgrades: approve the reseller request",
+		"Approving takes the upgrade fee from the customer's wallet and makes them a reseller",
+		async () => {
+			await wt.click(answer("reseller"));
+			const dialog = page.getByRole("dialog");
+			await expect(dialog).toContainText(/request to become a reseller/i);
+			await wt.click(dialog.getByRole("button", { name: "approve" }));
+			await closeSuccess(wt, /upgraded to reseller/i);
+			await expect(answer("reseller")).toBeHidden();
+		}
+	);
+
+	await wt.step(
+		"Upgrades: decline the top user request",
+		"The agent declines the other request and says why",
+		async () => {
+			await wt.click(answer("topuser"));
+			const dialog = page.getByRole("dialog");
+			await expect(dialog).toContainText(/request to become a topuser/i);
+			// approve stayed disabled after the first approval until the page was reloaded
+			await expect(
+				dialog.getByRole("button", { name: "approve" })
+			).toBeEnabled();
+			await wt.type(
+				dialog.getByLabel("If decline, Give reason"),
+				"One upgrade at a time."
+			);
+			await wt.click(dialog.getByRole("button", { name: "decline" }));
+			await closeSuccess(wt, /declined/i);
+			await expect(answer("topuser")).toBeHidden();
+		}
+	);
+}
+
+/** The customer reads what the agent wrote, answers it, and tidies up. */
+export async function userNotifications(wt: Walkthrough): Promise<void> {
+	const { page } = wt;
+
+	await wt.step(
+		"Notifications: read what the agent wrote",
+		"The customer opens Notification and finds the agent's message",
+		async () => {
+			await wt.click(
+				page.getByRole("link", { name: "Notification", exact: true }).first()
+			);
+			await expect(
+				page.getByText(
+					"Your account is ready. Fund your wallet to start buying."
+				)
+			).toBeVisible();
+		}
+	);
+
+	await wt.step(
+		"Notifications: answer the agent",
+		"The customer presses notify on the message and writes back",
+		async () => {
+			await wt.click(page.getByRole("button", { name: "notify" }).first());
+			const dialog = page.getByRole("dialog");
+			await wt.type(
+				dialog.locator("textarea"),
+				"Thank you. I have funded my wallet and bought data."
+			);
+			await wt.click(dialog.getByRole("button", { name: "send", exact: true }));
+			await closeSuccess(wt, /notification sent/i);
+			await expect(page.getByRole("dialog")).toBeHidden();
+		}
+	);
+
+	await wt.step(
+		"Notifications: delete what was sent",
+		"Under outgoing notifications the customer deletes the reply",
+		async () => {
+			await wt.click(
+				page.getByRole("button", { name: "outgoing notifications" })
+			);
+			await expect(
+				page.getByText("Thank you. I have funded my wallet and bought data.")
+			).toBeVisible();
+			await wt.click(
+				page.getByRole("button", { name: "Delete notification" }).first()
+			);
+			const dialog = page.getByRole("dialog");
+			await expect(dialog).toContainText(/do you want to delete/i);
+			await wt.click(
+				dialog.getByRole("button", { name: "delete", exact: true })
+			);
+			await closeSuccess(wt);
+			await expect(
+				page.getByText("Thank you. I have funded my wallet and bought data.")
+			).toBeHidden();
+		}
+	);
+}
+
+/** The agent keeps the FAQ page: adds a question, corrects it, removes it. */
+export async function agentFaqs(wt: Walkthrough): Promise<void> {
+	const { page } = wt;
+	const question = "How do I fund my wallet?";
+
+	await wt.step(
+		"FAQs: add a question",
+		"The agent opens Faqs and adds a question with its answer",
+		async () => {
+			await wt.click(
+				page.getByRole("link", { name: "Faqs", exact: true }).first()
+			);
+			await wt.click(page.getByRole("button", { name: "add faq" }));
+			const dialog = page.getByRole("dialog");
+			await wt.type(dialog.getByLabel("Title"), question);
+			await wt.type(
+				dialog.getByLabel("Explanation"),
+				"Ask the agent for a top up, or pay into the manual account."
+			);
+			await wt.click(dialog.getByRole("button", { name: "add", exact: true }));
+			await closeSuccess(wt);
+			await expect(page.getByText(question)).toBeVisible();
+		}
+	);
+
+	await wt.step(
+		"FAQs: correct the answer",
+		"The agent opens the question and edits its answer",
+		async () => {
+			await wt.click(page.getByText(question));
+			await wt.click(page.getByRole("button", { name: "Edit FAQ" }).first());
+			const dialog = page.getByRole("dialog");
+			await expect(dialog).toContainText(/edit faq/i);
+			await wt.type(
+				dialog.getByLabel("Explanation"),
+				"Open Wallet and choose manual account, or ask the agent for a top up.",
+				{ replace: true }
+			);
+			await wt.click(dialog.getByRole("button", { name: "update" }));
+			await closeSuccess(wt);
+			await expect(
+				page.getByText("Open Wallet and choose manual account")
+			).toBeVisible();
+		}
+	);
+
+	await wt.step(
+		"FAQs: delete the question",
+		"The agent deletes it; the browser asks to confirm first",
+		async () => {
+			wt.confirmNext(/do you want to delete this/i);
+			await wt.click(page.getByRole("button", { name: "Delete FAQ" }).first());
+			await closeSuccess(wt);
+			await expect(page.getByText(question)).toBeHidden();
+		}
+	);
+}
+
+/** The agent creates an API key for developers (Api Documentation). */
+export async function agentApiKey(wt: Walkthrough): Promise<void> {
+	const { page } = wt;
+	await wt.step(
+		"API key: generate one",
+		"On Api Documentation the agent generates an API key",
+		async () => {
+			await wt.click(
+				page
+					.getByRole("link", { name: "Api Documentation", exact: true })
+					.first()
+			);
+			await wt.click(page.getByRole("button", { name: /generate api key/i }));
+			await closeSuccess(wt);
+			await expect(
+				page.getByRole("button", { name: /generate new api key/i })
+			).toBeVisible();
+		}
+	);
+}
+
+/** The agent takes money out of a customer's wallet directly (a correction). */
+export async function agentDirectDebit(wt: Walkthrough): Promise<void> {
+	const { page } = wt;
+	await wt.step(
+		"Wallet: debit the customer directly",
+		"From Wallet the agent chooses direct debit and takes N200 from the customer, found by e-mail",
+		async () => {
+			await wt.click(
+				page.getByRole("link", { name: "Wallet", exact: true }).first()
+			);
+			await wt.click(page.getByRole("button", { name: "direct debit" }));
+			const dialog = page.getByRole("dialog");
+			await expect(dialog).toContainText(/debit user wallet/i);
+			await wt.choose(dialog.getByLabel("Type"), { label: "User Email" });
+			await wt.type(dialog.getByLabel("ID"), "tunde.bello@example.test");
+			await wt.type(dialog.getByLabel("Amount"), "200");
+			await wt.click(dialog.getByRole("button", { name: "debit user" }));
+			await closeSuccess(wt, /debitted/i);
+		}
+	);
+}
+
+/** The agent's own settings: a commission rate, and a limit on the Enabler tab. */
+export async function agentSettings(wt: Walkthrough): Promise<void> {
+	const { page } = wt;
+	const field = (label: string) =>
+		page
+			.locator("div.col-md-6")
+			.filter({ has: page.getByLabel(label, { exact: true }) });
+
+	await wt.step(
+		"Settings: change a commission rate",
+		"On Settings > settings the agent sets what customers earn on MTN airtime",
+		async () => {
+			await wt.click(
+				page.getByRole("link", { name: "Settings", exact: true }).first()
+			);
+			await wt.click(
+				page.getByRole("button", { name: "settings", exact: true })
+			);
+			await wt.type(page.getByLabel("MTN commission", { exact: true }), "2.5", {
+				replace: true,
+			});
+			await wt.click(
+				field("MTN commission").getByRole("button", { name: "update" })
+			);
+			await closeSuccess(wt);
+			await expect(page.getByText("MTN commission: 2.5%")).toBeVisible();
+		}
+	);
+
+	await wt.step(
+		"Settings: change a limit",
+		"On the enabler tab the agent lowers the smallest airtime purchase to N50",
+		async () => {
+			await wt.click(
+				page.getByRole("button", { name: "enabler", exact: true })
+			);
+			await wt.type(
+				page.getByLabel("Minimum Airtime purchase", { exact: true }),
+				"50",
+				{ replace: true }
+			);
+			await wt.click(
+				field("Minimum Airtime purchase").getByRole("button", {
+					name: "update",
+				})
+			);
+			await closeSuccess(wt);
+		}
+	);
+}
+
+/** The agent reprices one of the site's data plans and withdraws another. */
+export async function agentEditsPlans(wt: Walkthrough): Promise<void> {
+	const { page } = wt;
+
+	await wt.step(
+		"Plans: open the site's data list",
+		"The agent opens Products, Data, then the site's own data list",
+		async () => {
+			await openProduct(wt, "Data", /data/i);
+			await wt.click(
+				page.getByRole("button", { name: "data list", exact: true })
+			);
+			await expect(
+				page.getByRole("button", { name: /^Edit GLO .*plan$/ }).first()
+			).toBeVisible();
+		}
+	);
+
+	await wt.step(
+		"Plans: reprice the GLO plan",
+		"The agent edits the GLO plan and raises its price",
+		async () => {
+			await wt.click(
+				page.getByRole("button", { name: /^Edit GLO .*plan$/ }).first()
+			);
+			const dialog = page.getByRole("dialog");
+			await expect(dialog).toContainText(/edit data type/i);
+			await wt.type(dialog.getByPlaceholder("500").nth(1), "330", {
+				replace: true,
+			});
+			await wt.click(dialog.getByRole("button", { name: "update" }));
+			await closeSuccess(wt);
+		}
+	);
+
+	await wt.step(
+		"Plans: withdraw the AIRTEL plan",
+		"The agent deletes the AIRTEL plan after confirming",
+		async () => {
+			await wt.click(
+				page.getByRole("button", { name: /^Delete AIRTEL .*plan$/ }).first()
+			);
+			const dialog = page.getByRole("dialog");
+			await expect(dialog).toContainText(
+				"Do you want to delete this AIRTEL data plan?"
+			);
+			await wt.click(dialog.getByRole("button", { name: "confirm" }));
+			await closeSuccess(wt);
+			await expect(
+				page.getByRole("button", { name: /^Delete AIRTEL .*plan$/ })
+			).toBeHidden();
+		}
+	);
+}

@@ -158,5 +158,61 @@
 		"status": "Needs Decision",
 		"resolution": "Decide whether a pending provider answer should be stored as status false with a \"pending\" label (so customers are not told it succeeded, and the bulk actions reach it). Not changed: it alters what every customer sees for such purchases and interacts with the pending double-charge question in ISS-0029",
 		"match": "^$"
+	},
+	{
+		"id": "WT-021",
+		"title": "\"Update BVN\" in Settings span forever (the server never answered without a Monnify account) and accepted anything as a BVN",
+		"where": "user, Settings > Update BVN",
+		"status": "Fixed",
+		"resolution": "ISS-0033: every path answers, the BVN must be 11 digits; tests/unit/update-bvn.test.ts",
+		"match": "^$"
+	},
+	{
+		"id": "WT-022",
+		"title": "Saving the profile in Settings always answered \"Route not found\" (the client sent it to a route that does not exist)",
+		"where": "user and agent, Settings > save",
+		"status": "Fixed",
+		"resolution": "ISS-0034 (1); tests/unit/update-profile.test.ts",
+		"match": "^$"
+	},
+	{
+		"id": "WT-023",
+		"title": "The agent's upgrade requests list never loaded (a relative API address resolved against /users/), approve stayed disabled after the first approval, and the list did not say which upgrade was requested",
+		"where": "agent, Users > upgrade request",
+		"status": "Fixed",
+		"resolution": "ISS-0034 (2, 5, 6); tests/unit/client-api-urls.test.ts",
+		"match": "^$"
+	},
+	{
+		"id": "WT-024",
+		"title": "A customer who set a transaction PIN could not make a wallet transfer: the dialog had no PIN field",
+		"where": "user, Wallet > wallet transfer",
+		"status": "Fixed",
+		"resolution": "ISS-0034 (3); tests/unit/client-rules.test.ts",
+		"match": "^$"
+	},
+	{
+		"id": "WT-025",
+		"title": "One customer's waiting upgrade request blocked every other customer from asking",
+		"where": "user, Settings > become a reseller",
+		"status": "Fixed",
+		"resolution": "ISS-0034 (4); tests/unit/upgrade-and-converter.test.ts",
+		"match": "^$"
+	},
+	{
+		"id": "WT-026",
+		"title": "The \"Be informed\" pop-up kept the previous person's notices after signing out and remembered \"closed\" for the tab instead of the person",
+		"where": "every signed-in page",
+		"status": "Fixed",
+		"resolution": "ISS-0034 (7); tests/unit/client-rules.test.ts",
+		"match": "^$"
+	},
+	{
+		"id": "WT-027",
+		"title": "On the agent's Settings and Enabler tabs every label pointed at the first field (one shared id)",
+		"where": "agent, Settings > settings / enabler",
+		"status": "Fixed",
+		"resolution": "ISS-0034 (8); tests/unit/setting-field.test.ts",
+		"match": "^$"
 	}
 ]

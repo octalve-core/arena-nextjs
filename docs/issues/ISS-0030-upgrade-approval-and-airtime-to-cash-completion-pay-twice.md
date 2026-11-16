@@ -1,7 +1,7 @@
 # ISS-0030 — Approving an upgrade charges the fee twice if it runs twice, and completing an airtime-to-cash conversion pays out twice
 
 Severity: High · Status: Fixed (one behaviour needs the owner's decision, below)
-Affects: `PUT /upgrade/approve/:id`, `PUT /upgrade/decline/:id`, `PUT /airtime/converter/success/:id`
+Affects: `POST /upgrade/:id/approve`, `POST /upgrade/:id/decline`, `PUT /airtime/converter/:id` (mark completed)
 Where: `src/server/modules/upgrade/upgrade.controller.ts` and `src/server/modules/airtime/airtime-converter.controller.ts`, now `upgrade.service.ts`, `airtime-converter.service.ts`, `become-agent.repository.ts`, `airtime-converter.repository.ts`
 
 ## What is wrong

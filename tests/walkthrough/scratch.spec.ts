@@ -11,7 +11,8 @@ import { resetPassword, signIn } from "./flows/auth";
 const CHAPTER = process.env.CHAPTER ?? "";
 const OWNER_EMAIL = "ada.owner@example.test";
 const USER_EMAIL = "tunde.bello@example.test";
-const USER_PASSWORD = "Fresh#Pass2027";
+// the settings chapter changes the customer's password: WT_USER_PASSWORD says what it is now
+const USER_PASSWORD = process.env.WT_USER_PASSWORD ?? "Fresh#Pass2027";
 
 test(`scratch: ${CHAPTER}`, async ({ wt }) => {
 	const { page } = wt;

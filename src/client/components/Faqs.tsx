@@ -143,8 +143,9 @@ let AddNewFaq = ({ isOpen, toggle, datum }: any) => {
 			>
 				<div>
 					<div className="mb-3">
-						<label htmlFor="Summary">Title</label>
+						<label htmlFor="faq-summary">Title</label>
 						<input
+							id="faq-summary"
 							type="text"
 							className="py-3 form-control"
 							value={state?.summary}
@@ -154,8 +155,9 @@ let AddNewFaq = ({ isOpen, toggle, datum }: any) => {
 				</div>
 				<div>
 					<div className="mb-3">
-						<label htmlFor="Details">Explanation</label>
+						<label htmlFor="faq-details">Explanation</label>
 						<textarea
+							id="faq-details"
 							style={{
 								resize: "none",
 								height: "10rem",
