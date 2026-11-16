@@ -1,3 +1,4 @@
+import { seesAllRecords } from "../../../shared/roles";
 import type { ApiRequest, ApiResponse } from "../../http/types";
 import bcrypt from "bcryptjs";
 import moment from "moment";
@@ -28,6 +29,7 @@ import ManualAccountModel from "../../models/manual-account.model";
 import ReferralModel from "../../models/referral.model";
 import { client } from "../../lib/cache";
 import ActivityModel from "../../models/activity.model";
+import { paystackBaseUrl } from "../../lib/paystack";
 
 const getMonnifyAccessToken = async () => {
 	if (
@@ -1410,7 +1412,7 @@ export const getReferrals = async (req: ApiRequest, res: ApiResponse) => {
 
 		let find: any = { referee: req?.user?._id };
 
-		if (req?.user?.isAdmin && req?.query?.allCases) delete find.referee;
+		if (seesAllRecords(req?.user) && req?.query?.allCases) delete find.referee;
 
 		let features = new APIfeatures(
 			ReferralModel.find(find),
@@ -2358,7 +2360,7 @@ export const addBankManual = async (req: ApiRequest, res: ApiResponse) => {
 			var res1 = await axios.get(
 				`/bank/resolve?account_number=${account_number}&bank_code=${bank_code}`,
 				{
-					baseURL: "https://api.paystack.co",
+					baseURL: paystackBaseUrl(),
 					headers: { Authorization: `Bearer ${process.env.TEMP_PAYSTACK_KEY}` },
 				}
 			);

@@ -3,13 +3,12 @@ import { validationResult } from "express-validator";
 import { isValidObjectId } from "../../middleware/auth";
 import { ErrorResponse, numberWithCommas } from "../../lib/api-helpers";
 import BecomeAgentModel from "../../models/become-agent.model";
-import NotificationModel from "../../models/notification.model";
 import UseCaseModel from "../../models/use-case.model";
-import UserModel from "../../models/user.model";
 import { walletRepository } from "../../repositories/wallet.repository";
 import { ServiceError, respondServiceError } from "../../lib/service-error";
 import { purchaseContextOf } from "../../lib/request-context";
 import { approveUpgrade, declineUpgrade } from "./upgrade.service";
+import { notifyAgents } from "../notification/notify-agents";
 
 export const becomeAnAgentTopUser = async (
 	req: ApiRequest,
@@ -173,21 +172,11 @@ export const becomeAnAgentTopUser = async (
 
 		await newAgent?.save();
 
-		let findAllAgent = await UserModel.find({ privilege: "agent" }),
-			allArr = [];
-
-		for (let a = 0; a < findAllAgent.length; a++) {
-			allArr?.push(findAllAgent?.[a]?._id);
-		}
-
 		try {
-			var newNotification = new NotificationModel({
-				user: req?.user?._id,
-				recipients: [...allArr?.reverse()],
+			await notifyAgents({
+				from: req?.user?._id,
 				message: `${req?.user?.lastName} ${req?.user?.firstName} of privilege:${req?.user?.privilege} submitted a request to become a ${privilege}`,
-				priority: true,
 			});
-			await newNotification.save();
 		} catch (error) {
 			console.log({ error: error.message });
 			return ErrorResponse(res, 400, error.message);

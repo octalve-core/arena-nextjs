@@ -13,6 +13,16 @@ In this order. Each links to the ADR that records the decision.
 5. **Native route handlers**, low-risk modules first (faqs, notification, feedback), after services and contract tests exist ([ADR 0002](adr/0002-express-compatible-adapter-keeps-the-controllers-unchanged.md)).
 6. **Remove the `REACT_APP_*` fallback** once the legacy deployments have migrated; the build already warns ([ADR 0008](adr/0008-environment-variables-next-public-with-react-app-fallback.md)).
 
+## Owner decisions, 2026-11-16 (to do, in this order)
+
+The final walkthrough is green with every required row ticked (181 of 181). These came out of it; each is also in `tests/walkthrough/findings-ledger.json`.
+
+1. **Pending purchases (WT-020, ISS-0029):** store a pending provider answer as pending and charge once; confirm and the callback change state only.
+2. **Rate limit (WT-017):** count per signed-in user, keep 120 a minute, remove duplicate page fetches.
+3. **Agent is an administrator everywhere (WT-032):** use `seesAllRecords` for the dashboard figures and price rules.
+4. **Entry points for every unreachable page (WT-028):** restore them, demonstrate them in the walkthrough, empty `not-demonstrable.json`.
+5. **Postgres spike (decided: start now):** prototype the wallet and transaction repositories on Postgres (transactions and row locks in place of the conditional-update claim) and measure the effort. It touches the same code as items 1 and 2, so do them in small, separate branches.
+
 ## Test coverage (biggest gap)
 
 - **No automated tests for business logic.** ~22k lines of server code (wallet, transactions, provider calls, webhooks) are covered only indirectly by the adapter tests and the login/page-tour e2e. Purchases and payment callbacks need provider sandboxes or recorded fixtures. Until then, treat every change in `src/server/modules/*` as unverified.

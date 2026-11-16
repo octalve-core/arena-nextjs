@@ -14,11 +14,12 @@ import { getSerialNo } from "../data/data.controller";
 import { ServiceError, respondServiceError } from "../../lib/service-error";
 import { purchaseContextOf } from "../../lib/request-context";
 import { completeConversion } from "./airtime-converter.service";
+import { notifyAgents } from "../notification/notify-agents";
 import ConversionNumber from "../../models/conversion-number.model";
 import UseCaseModel from "../../models/use-case.model";
 import { client } from "../../lib/cache";
 import moment from "moment";
-import NotificationModel from "../../models/notification.model";
+import { paystackBaseUrl } from "../../lib/paystack";
 
 export const getBankAccountName = async (req: ApiRequest, res: ApiResponse) => {
 	try {
@@ -33,7 +34,7 @@ export const getBankAccountName = async (req: ApiRequest, res: ApiResponse) => {
 			res1 = await axios.get(
 				`/bank/resolve?account_number=${account_number}&bank_code=${bank_code}`,
 				{
-					baseURL: "https://api.paystack.co",
+					baseURL: paystackBaseUrl(),
 					headers: {
 						Authorization: `Bearer ${
 							process.env.PAYSTACK_KEY
@@ -127,7 +128,7 @@ export const getListOfBanks = async (req: ApiRequest, res: ApiResponse) => {
 	try {
 		try {
 			var res1 = await axios.get(`/bank?currency=NGN`, {
-				baseURL: "https://api.paystack.co",
+				baseURL: paystackBaseUrl(),
 
 				headers: {
 					Authorization: `Bearer ${
@@ -360,25 +361,15 @@ export const addConversion = async (req: ApiRequest, res: ApiResponse) => {
 
 		await newConvert?.save();
 
-		let findAllAgent = await UserModel.find({ isAdmin: true }),
-			allArr = [];
-
-		for (let a = 0; a < findAllAgent.length; a++) {
-			allArr?.push(findAllAgent?.[a]?._id);
-		}
-
 		try {
-			var newNotification = new NotificationModel({
-				user: req?.user?._id,
-				recipients: [...allArr?.reverse()],
+			await notifyAgents({
+				from: req?.user?._id,
 				message: `${req?.user?.lastName} ${req?.user?.firstName} of privilege:${
 					req?.user?.privilege
 				} submitted a request for airtime to cash conversion; amount: NGN ${numberWithCommas(
 					amount
 				)} ${network}, credit mode: ${credit_mode}`,
-				priority: true,
 			});
-			await newNotification.save();
 		} catch (error) {
 			console.log({ error: error.message });
 			return ErrorResponse(res, 400, error.message);
@@ -435,7 +426,7 @@ export const addNumber = async (req: ApiRequest, res: ApiResponse) => {
 
 		await newConversion?.save();
 
-		res.json({ msg: "Mobile Number add successfully", data: newConversion });
+		res.json({ msg: "Mobile Number added successfully", data: newConversion });
 	} catch (error) {
 		if (newConversion) {
 			// the number belongs to ConversionNumber (it was deleted from the AirtimeConverter model)

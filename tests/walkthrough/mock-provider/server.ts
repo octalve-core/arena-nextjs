@@ -133,7 +133,40 @@ const RETRY_LATER = ["08000000401", "08000000403"];
 const phoneOf = (b: any) => String(b?.phone ?? b?.telephone ?? "");
 
 type Handler = (body: any, query: URLSearchParams) => unknown;
+// Paystack's two bank calls, served under /paystack (PAYSTACK_API_ENDPOINT points here) so no call leaves the machine.
+const BANKS = [
+	["Access Bank", "044"],
+	["Guaranty Trust Bank", "058"],
+	["Zenith Bank", "057"],
+	["First Bank of Nigeria", "011"],
+	["United Bank For Africa", "033"],
+];
+const paystack = (data: unknown, message: string) => ({
+	status: true,
+	message,
+	data,
+});
+
 const routes: Record<string, Handler> = {
+	"GET /paystack/bank": () =>
+		paystack(
+			BANKS.map(([name, code], i) => ({
+				id: i + 1,
+				name,
+				code,
+				currency: "NGN",
+			})),
+			"Banks retrieved"
+		),
+	"GET /paystack/bank/resolve": (_b, q) =>
+		paystack(
+			{
+				account_number: q.get("account_number"),
+				account_name: "TUNDE BELLO",
+				bank_id: Number(q.get("bank_code")),
+			},
+			"Account number resolved"
+		),
 	"GET /network": () =>
 		ok(
 			NETWORKS.map((name, i) => ({

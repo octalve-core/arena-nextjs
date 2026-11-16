@@ -46,6 +46,9 @@ export const env = {
 	PROVIDER_API_ENDPOINT: `http://127.0.0.1:${MOCK_PORT}`,
 	HONOURWORLD_API_KEY: "wt-provider-key",
 	HONOURWORLD_API_ENDPOINT: `http://127.0.0.1:${MOCK_PORT}`,
+	// Paystack (bank list and account lookup) is stood in for by the same mock: nothing leaves the machine
+	PAYSTACK_API_ENDPOINT: `http://127.0.0.1:${MOCK_PORT}/paystack`,
+	TEMP_PAYSTACK_KEY: "wt-provider-key", // only the bank lookups read this one
 	// the site's own mailbox (contact-form mail goes here); with no MAIL_PASS the dev inbox takes the mail
 	MAIL_USER: "contact@dataarena.example.test",
 	MAIL_PASS: "",
@@ -203,3 +206,6 @@ if (report.status !== 0) {
 	keep();
 	process.exit(report.status ?? 1);
 }
+// Green and every row ticked: leave through process.exit so the servers this script started are stopped
+// (without it they keep the process alive and the run never ends).
+process.exit(0);

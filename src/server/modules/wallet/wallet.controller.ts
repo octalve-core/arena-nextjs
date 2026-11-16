@@ -1,3 +1,4 @@
+import { isFundingProvider } from "../../lib/funding-providers";
 import type { ApiRequest, ApiResponse } from "../../http/types";
 import {
 	debitUserWallet,
@@ -38,6 +39,7 @@ import { referralSystem } from "../electricity/electricity.controller";
 import bcrypt from "bcryptjs";
 import { client } from "../../lib/cache";
 import { hmacSha512, rawBodyOf, signatureValid } from "../../lib/webhook";
+import { paystackBaseUrl } from "../../lib/paystack";
 
 export const WebhookLinkCebiz = async (req: ApiRequest, res: ApiResponse) => {
 	try {
@@ -1031,7 +1033,7 @@ export const fundWallet = async (req: ApiRequest, res: ApiResponse) => {
 
 		try {
 			var res1 = await axios.get(`/transaction/verify/${reference}`, {
-				baseURL: "https://api.paystack.co",
+				baseURL: paystackBaseUrl(),
 				headers: { Authorization: `Bearer ${billerKey}` },
 			});
 			// console.log({ res1: res1?.data });
@@ -1265,7 +1267,7 @@ export const updateWalletFunding = async (
 				`/charge/${typeParam}`,
 				{ ...data },
 				{
-					baseURL: "https://api.paystack.co",
+					baseURL: paystackBaseUrl(),
 					headers: { Authorization: `Bearer ${process.env?.PAYSTACK_KEY}` },
 				}
 			);
@@ -2356,7 +2358,7 @@ export const withdrawToExternalAccount = async (
 
 		try {
 			var resMain = await axios.get(`/balance`, {
-				baseURL: "https://api.paystack.co",
+				baseURL: paystackBaseUrl(),
 				headers: { Authorization: `Bearer ${process.env?.PAYSTACK_KEY}` },
 			});
 		} catch (error) {
@@ -2391,7 +2393,7 @@ export const withdrawToExternalAccount = async (
 				`/transferrecipient`,
 				{ ...data2 },
 				{
-					baseURL: "https://api.paystack.co",
+					baseURL: paystackBaseUrl(),
 					headers: { Authorization: `Bearer ${process.env?.PAYSTACK_KEY}` },
 				}
 			);
@@ -2424,7 +2426,7 @@ export const withdrawToExternalAccount = async (
 				`/transfer	`,
 				{ ...data3 },
 				{
-					baseURL: "https://api.paystack.co",
+					baseURL: paystackBaseUrl(),
 					headers: { Authorization: `Bearer ${process.env?.PAYSTACK_KEY}` },
 				}
 			);
@@ -4363,11 +4365,8 @@ export const getWalletFundingHistory = async (
 			wallet: { $exists: true },
 		};
 
-		let findType = await PendingHistoryModel.findOne({
-			provider: provider?.toLowerCase(),
-		});
-
-		if (!findType)
+		// a provider nobody has paid through yet answers an empty list, not "Invalid provider type"
+		if (!isFundingProvider(provider))
 			return ErrorResponse(
 				res,
 				400,

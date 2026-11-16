@@ -205,7 +205,8 @@
 			"kind": "page",
 			"role": "agent",
 			"feature": "Page: agent/bundles",
-			"route": "/bundles"
+			"route": "/bundles",
+			"reason": "No link, tile or button leads to it: the page is registered (src/client/shell/pageRegistry.ts:11,71) but no menu, product tile or card links to /bundles; reachable only by typing the address. (decision: Needs Decision: restore the entry point or delete the page (WT-028))"
 		},
 		{
 			"id": "page:agent:/controls",
@@ -226,7 +227,8 @@
 			"kind": "page",
 			"role": "agent",
 			"feature": "Page: agent/controls/broadcasts",
-			"route": "/controls/broadcasts"
+			"route": "/controls/broadcasts",
+			"reason": "The two cards are commented out in src/client/agent/controls/index.tsx (lines 21 and 31), so nothing links to the pages. (decision: Needs Decision: restore the entry point or delete the page (WT-028))"
 		},
 		{
 			"id": "page:agent:/controls/manual",
@@ -240,7 +242,8 @@
 			"kind": "page",
 			"role": "agent",
 			"feature": "Page: agent/controls/tv-subscriptions",
-			"route": "/controls/tv-subscriptions"
+			"route": "/controls/tv-subscriptions",
+			"reason": "The two cards are commented out in src/client/agent/controls/index.tsx (lines 21 and 31), so nothing links to the pages. (decision: Needs Decision: restore the entry point or delete the page (WT-028))"
 		},
 		{
 			"id": "page:agent:/converter",
@@ -304,7 +307,8 @@
 			"kind": "page",
 			"role": "agent",
 			"feature": "Page: agent/products/airtime_pin",
-			"route": "/products/airtime_pin"
+			"route": "/products/airtime_pin",
+			"reason": "The 'Recharge Cards' tile only exists when NEXT_PUBLIC_PROVIDER_NAME is 'Spike Mobile' or 'Teetop Digital' (src/client/components/Products/index.tsx); this deployment's provider is neither, so the tile is not drawn. It is chosen at build time. (decision: Needs Decision: keep it for those two providers (then it needs its own walkthrough build) or remove it (WT-028))"
 		},
 		{
 			"id": "page:agent:/products/data",
@@ -318,14 +322,16 @@
 			"kind": "page",
 			"role": "agent",
 			"feature": "Page: agent/products/data-pin",
-			"route": "/products/data-pin"
+			"route": "/products/data-pin",
+			"reason": "The 'Generate data pins' tile is commented out in src/client/components/Products/index.tsx (the block above the 'Recharge Cards' tile), so nothing links to the page. (decision: Needs Decision: restore the entry point or delete the page (WT-028))"
 		},
 		{
 			"id": "page:agent:/products/education",
 			"kind": "page",
 			"role": "agent",
 			"feature": "Page: agent/products/education",
-			"route": "/products/education"
+			"route": "/products/education",
+			"reason": "The product list has no education tile (productArr in src/client/components/Products/index.tsx), so nothing links to the page. Education purchases can only be added by the agent from Add transaction (category Education). (decision: Needs Decision: restore the entry point or delete the page (WT-028))"
 		},
 		{
 			"id": "page:agent:/products/electricity-bills",
@@ -637,7 +643,8 @@
 			"kind": "page",
 			"role": "user",
 			"feature": "Page: portal/bundles",
-			"route": "/bundles"
+			"route": "/bundles",
+			"reason": "No link, tile or button leads to it: the page is registered (src/client/shell/pageRegistry.ts:11,71) but no menu, product tile or card links to /bundles; reachable only by typing the address. (decision: Needs Decision: restore the entry point or delete the page (WT-028))"
 		},
 		{
 			"id": "page:user:/converter",
@@ -701,7 +708,8 @@
 			"kind": "page",
 			"role": "user",
 			"feature": "Page: portal/products/airtime_pin",
-			"route": "/products/airtime_pin"
+			"route": "/products/airtime_pin",
+			"reason": "The 'Recharge Cards' tile only exists when NEXT_PUBLIC_PROVIDER_NAME is 'Spike Mobile' or 'Teetop Digital' (src/client/components/Products/index.tsx); this deployment's provider is neither, so the tile is not drawn. It is chosen at build time. (decision: Needs Decision: keep it for those two providers (then it needs its own walkthrough build) or remove it (WT-028))"
 		},
 		{
 			"id": "page:user:/products/data",
@@ -715,14 +723,16 @@
 			"kind": "page",
 			"role": "user",
 			"feature": "Page: portal/products/data-pin",
-			"route": "/products/data-pin"
+			"route": "/products/data-pin",
+			"reason": "The 'Generate data pins' tile is commented out in src/client/components/Products/index.tsx (the block above the 'Recharge Cards' tile), so nothing links to the page. (decision: Needs Decision: restore the entry point or delete the page (WT-028))"
 		},
 		{
 			"id": "page:user:/products/education",
 			"kind": "page",
 			"role": "user",
 			"feature": "Page: portal/products/education",
-			"route": "/products/education"
+			"route": "/products/education",
+			"reason": "The product list has no education tile (productArr in src/client/components/Products/index.tsx), so nothing links to the page. Education purchases can only be added by the agent from Add transaction (category Education). (decision: Needs Decision: restore the entry point or delete the page (WT-028))"
 		},
 		{
 			"id": "page:user:/products/electricity-bills",
@@ -877,6 +887,7 @@
 			"feature": "API: POST /api/v1/airtime_pin/buy",
 			"route": "/api/v1/airtime_pin/buy",
 			"ui": "src/client/store/Actions/GeneralAction.ts",
+			"reason": "Only the education and recharge-card product pages call it (manageEducation / buy in src/client/store/Actions/GeneralAction.ts); neither page can be reached (see page:*:/products/education and /products/airtime_pin). (decision: Needs Decision: wire it into a screen or delete the endpoint (WT-028))",
 			"hint": "client: src/client/store/Actions/GeneralAction.ts"
 		},
 		{
@@ -1021,6 +1032,7 @@
 			"feature": "API: POST /api/v1/education",
 			"route": "/api/v1/education",
 			"ui": "src/client/store/Actions/GeneralAction.ts",
+			"reason": "Only the education and recharge-card product pages call it (manageEducation / buy in src/client/store/Actions/GeneralAction.ts); neither page can be reached (see page:*:/products/education and /products/airtime_pin). (decision: Needs Decision: wire it into a screen or delete the endpoint (WT-028))",
 			"hint": "client: src/client/store/Actions/GeneralAction.ts"
 		},
 		{
@@ -1030,6 +1042,7 @@
 			"feature": "API: GET /api/v1/education",
 			"route": "/api/v1/education",
 			"ui": "src/client/store/Actions/GeneralAction.ts",
+			"reason": "Only the education and recharge-card product pages call it (manageEducation / buy in src/client/store/Actions/GeneralAction.ts); neither page can be reached (see page:*:/products/education and /products/airtime_pin). (decision: Needs Decision: wire it into a screen or delete the endpoint (WT-028))",
 			"hint": "client: src/client/store/Actions/GeneralAction.ts"
 		},
 		{
@@ -1039,6 +1052,7 @@
 			"feature": "API: POST /api/v1/education/buy",
 			"route": "/api/v1/education/buy",
 			"ui": "src/client/store/Actions/GeneralAction.ts",
+			"reason": "Only the education and recharge-card product pages call it (manageEducation / buy in src/client/store/Actions/GeneralAction.ts); neither page can be reached (see page:*:/products/education and /products/airtime_pin). (decision: Needs Decision: wire it into a screen or delete the endpoint (WT-028))",
 			"hint": "client: src/client/store/Actions/GeneralAction.ts"
 		},
 		{
@@ -1048,6 +1062,7 @@
 			"feature": "API: POST /api/v1/education/validate",
 			"route": "/api/v1/education/validate",
 			"ui": "src/client/store/Actions/GeneralAction.ts",
+			"reason": "Only the education and recharge-card product pages call it (manageEducation / buy in src/client/store/Actions/GeneralAction.ts); neither page can be reached (see page:*:/products/education and /products/airtime_pin). (decision: Needs Decision: wire it into a screen or delete the endpoint (WT-028))",
 			"hint": "client: src/client/store/Actions/GeneralAction.ts"
 		},
 		{
@@ -1057,6 +1072,7 @@
 			"feature": "API: DELETE /api/v1/education/:id",
 			"route": "/api/v1/education/:id",
 			"ui": "src/client/store/Actions/GeneralAction.ts",
+			"reason": "Only the education and recharge-card product pages call it (manageEducation / buy in src/client/store/Actions/GeneralAction.ts); neither page can be reached (see page:*:/products/education and /products/airtime_pin). (decision: Needs Decision: wire it into a screen or delete the endpoint (WT-028))",
 			"hint": "client: src/client/store/Actions/GeneralAction.ts"
 		},
 		{
@@ -1066,6 +1082,7 @@
 			"feature": "API: PUT /api/v1/education/:id",
 			"route": "/api/v1/education/:id",
 			"ui": "src/client/store/Actions/GeneralAction.ts",
+			"reason": "Only the education and recharge-card product pages call it (manageEducation / buy in src/client/store/Actions/GeneralAction.ts); neither page can be reached (see page:*:/products/education and /products/airtime_pin). (decision: Needs Decision: wire it into a screen or delete the endpoint (WT-028))",
 			"hint": "client: src/client/store/Actions/GeneralAction.ts"
 		},
 		{
@@ -1138,6 +1155,7 @@
 			"feature": "API: GET /api/v1/feedback",
 			"route": "/api/v1/feedback",
 			"ui": "src/client/guest/contact/index.tsx",
+			"reason": "No screen reads feedback: the only caller is the public contact form, which sends POST /api/v1/feedback (src/client/guest/contact/index.tsx:33). (decision: Needs Decision: wire it into a screen or delete the endpoint (WT-028))",
 			"hint": "client: src/client/guest/contact/index.tsx"
 		},
 		{
@@ -1147,6 +1165,7 @@
 			"feature": "API: POST /api/v1/file",
 			"route": "/api/v1/file",
 			"ui": "src/client/store/Actions/AuthActions.ts",
+			"reason": "Changing a profile picture uploads the image to Cloudinary (src/server/modules/file/file.routes.ts) and needs a Cloudinary account; the walkthrough has none and nothing here stands in for it. (decision: Needs Decision: add a storage stand-in for the walkthrough, or accept that the avatar is shown on a live staging account)",
 			"hint": "client: src/client/store/Actions/AuthActions.ts"
 		},
 		{
@@ -1156,6 +1175,7 @@
 			"feature": "API: POST /api/v1/file/destroy",
 			"route": "/api/v1/file/destroy",
 			"ui": null,
+			"reason": "No client code calls it (grep for file/destroy in src/client finds nothing). (decision: Needs Decision: wire it into a screen or delete the endpoint (WT-028))",
 			"hint": "no matching URL in the client source"
 		},
 		{
@@ -1183,6 +1203,7 @@
 			"feature": "API: PUT /api/v1/keys/webhook",
 			"route": "/api/v1/keys/webhook",
 			"ui": null,
+			"reason": "No client code calls /keys/webhook (the client only calls /keys: src/client/store/Reducer/SettingsReducer.ts). (decision: Needs Decision: wire it into a screen or delete the endpoint (WT-028))",
 			"hint": "no matching URL in the client source"
 		},
 		{
@@ -1192,6 +1213,7 @@
 			"feature": "API: POST /api/v1/keys/webhook",
 			"route": "/api/v1/keys/webhook",
 			"ui": null,
+			"reason": "No client code calls /keys/webhook (the client only calls /keys: src/client/store/Reducer/SettingsReducer.ts). (decision: Needs Decision: wire it into a screen or delete the endpoint (WT-028))",
 			"hint": "no matching URL in the client source"
 		},
 		{
@@ -1210,6 +1232,7 @@
 			"feature": "API: PUT /api/v1/notification",
 			"route": "/api/v1/notification",
 			"ui": "src/client/store/Actions/GeneralAction.ts",
+			"reason": "No screen calls them: manageNotify in src/client/store/Actions/UserActions.ts only sends POST /notification, PUT /notification/:id (priority) and DELETE /notification/:id; its 'mark read' branch sends POST /notification/:id, which is not a route. (decision: Needs Decision: wire it into a screen or delete the endpoint (WT-028))",
 			"hint": "client: src/client/store/Actions/GeneralAction.ts"
 		},
 		{
@@ -1228,6 +1251,7 @@
 			"feature": "API: PUT /api/v1/notification/remove-for-me",
 			"route": "/api/v1/notification/remove-for-me",
 			"ui": "src/client/store/Actions/UserActions.ts",
+			"reason": "No screen calls them: manageNotify in src/client/store/Actions/UserActions.ts only sends POST /notification, PUT /notification/:id (priority) and DELETE /notification/:id; its 'mark read' branch sends POST /notification/:id, which is not a route. (decision: Needs Decision: wire it into a screen or delete the endpoint (WT-028))",
 			"hint": "client: src/client/store/Actions/UserActions.ts"
 		},
 		{
@@ -1237,6 +1261,7 @@
 			"feature": "API: GET /api/v1/notification/:id",
 			"route": "/api/v1/notification/:id",
 			"ui": "src/client/store/Actions/UserActions.ts",
+			"reason": "No screen calls them: manageNotify in src/client/store/Actions/UserActions.ts only sends POST /notification, PUT /notification/:id (priority) and DELETE /notification/:id; its 'mark read' branch sends POST /notification/:id, which is not a route. (decision: Needs Decision: wire it into a screen or delete the endpoint (WT-028))",
 			"hint": "client: src/client/store/Actions/UserActions.ts"
 		},
 		{
@@ -1264,6 +1289,7 @@
 			"feature": "API: PATCH /api/v1/notification/:id",
 			"route": "/api/v1/notification/:id",
 			"ui": "src/client/store/Actions/UserActions.ts",
+			"reason": "No screen calls them: manageNotify in src/client/store/Actions/UserActions.ts only sends POST /notification, PUT /notification/:id (priority) and DELETE /notification/:id; its 'mark read' branch sends POST /notification/:id, which is not a route. (decision: Needs Decision: wire it into a screen or delete the endpoint (WT-028))",
 			"hint": "client: src/client/store/Actions/UserActions.ts"
 		},
 		{
@@ -1318,6 +1344,7 @@
 			"feature": "API: PUT /api/v1/transactions",
 			"route": "/api/v1/transactions",
 			"ui": "src/client/store/Actions/GeneralAction.ts",
+			"reason": "The client only calls PUT /transactions/mark-delete|mark-success|mark-fail and /transactions/:id/mark-* (manageTransaction in src/client/store/Actions/GeneralAction.ts); the bare routes have no caller. (decision: Needs Decision: wire it into a screen or delete the endpoint (WT-028))",
 			"hint": "client: src/client/store/Actions/GeneralAction.ts"
 		},
 		{
@@ -1399,6 +1426,7 @@
 			"feature": "API: PUT /api/v1/transactions/:id",
 			"route": "/api/v1/transactions/:id",
 			"ui": "src/client/store/Actions/GeneralAction.ts",
+			"reason": "The client only calls PUT /transactions/mark-delete|mark-success|mark-fail and /transactions/:id/mark-* (manageTransaction in src/client/store/Actions/GeneralAction.ts); the bare routes have no caller. (decision: Needs Decision: wire it into a screen or delete the endpoint (WT-028))",
 			"hint": "client: src/client/store/Actions/GeneralAction.ts"
 		},
 		{
@@ -1526,6 +1554,7 @@
 			"feature": "API: PUT /api/v1/user/update-avatar",
 			"route": "/api/v1/user/update-avatar",
 			"ui": "src/client/store/Actions/AuthActions.ts",
+			"reason": "Changing a profile picture uploads the image to Cloudinary (src/server/modules/file/file.routes.ts) and needs a Cloudinary account; the walkthrough has none and nothing here stands in for it. (decision: Needs Decision: add a storage stand-in for the walkthrough, or accept that the avatar is shown on a live staging account)",
 			"hint": "client: src/client/store/Actions/AuthActions.ts"
 		},
 		{
@@ -1589,6 +1618,7 @@
 			"feature": "API: PATCH /api/v1/user/resend-otp",
 			"route": "/api/v1/user/resend-otp",
 			"ui": null,
+			"reason": "No client code calls it: the activation page has no 'resend' control. (decision: Needs Decision: wire it into a screen or delete the endpoint (WT-028))",
 			"hint": "no matching URL in the client source"
 		},
 		{
@@ -1734,6 +1764,7 @@
 			"feature": "API: GET /api/v1/wallet/manage-wallet-provider",
 			"route": "/api/v1/wallet/manage-wallet-provider",
 			"ui": "src/client/store/Actions/GeneralAction.ts",
+			"reason": "No client code calls it: getProviderStat in src/client/store/Actions/GeneralAction.ts can address it, but no screen passes that route (the funding pages use POST /wallet/manage-wallet-provider). (decision: Needs Decision: wire it into a screen or delete the endpoint (WT-028))",
 			"hint": "client: src/client/store/Actions/GeneralAction.ts"
 		},
 		{
@@ -1854,6 +1885,7 @@
 			"feature": "API: GET /api/v1/wallet/manage-wallet-stat",
 			"route": "/api/v1/wallet/manage-wallet-stat",
 			"ui": "src/client/store/Actions/GeneralAction.ts",
+			"reason": "No client code calls it (src/client/store/Actions/GeneralAction.ts only issues GET /wallet/manage-wallet and GET /wallet/manage-card). (decision: Needs Decision: wire it into a screen or delete the endpoint (WT-028))",
 			"hint": "client: src/client/store/Actions/GeneralAction.ts"
 		},
 		{
@@ -1890,6 +1922,7 @@
 			"feature": "API: PATCH /api/v1/wallet/manage-wallet",
 			"route": "/api/v1/wallet/manage-wallet",
 			"ui": "src/client/store/Actions/GeneralAction.ts",
+			"reason": "No client code calls it (src/client/store/Actions/GeneralAction.ts only issues GET /wallet/manage-wallet and GET /wallet/manage-card). (decision: Needs Decision: wire it into a screen or delete the endpoint (WT-028))",
 			"hint": "client: src/client/store/Actions/GeneralAction.ts"
 		},
 		{
@@ -1926,6 +1959,7 @@
 			"feature": "API: DELETE /api/v1/wallet/manage-card",
 			"route": "/api/v1/wallet/manage-card",
 			"ui": "src/client/store/Actions/GeneralAction.ts",
+			"reason": "No client code calls it (src/client/store/Actions/GeneralAction.ts only issues GET /wallet/manage-wallet and GET /wallet/manage-card). (decision: Needs Decision: wire it into a screen or delete the endpoint (WT-028))",
 			"hint": "client: src/client/store/Actions/GeneralAction.ts"
 		},
 		{
@@ -1935,6 +1969,7 @@
 			"feature": "API: GET /api/v1/wallet/manage-card",
 			"route": "/api/v1/wallet/manage-card",
 			"ui": "src/client/store/Actions/GeneralAction.ts",
+			"reason": "Only the card-payment flows call them (getCards, and the three funding forms in src/client/components/Wallets/index.tsx:688,1175,1359); those flows end in the provider's hosted checkout (Paystack, Flutterwave, Monnify), which needs the provider's script and account. (decision: Needs Decision: stand in for the hosted checkout in the walkthrough, or accept)",
 			"hint": "client: src/client/store/Actions/GeneralAction.ts"
 		},
 		{
@@ -2013,6 +2048,7 @@
 			"feature": "API: GET /api/v1/wallet/generate-wallet-reference",
 			"route": "/api/v1/wallet/generate-wallet-reference",
 			"ui": "src/client/components/Wallets/index.tsx",
+			"reason": "Only the card-payment flows call them (getCards, and the three funding forms in src/client/components/Wallets/index.tsx:688,1175,1359); those flows end in the provider's hosted checkout (Paystack, Flutterwave, Monnify), which needs the provider's script and account. (decision: Needs Decision: stand in for the hosted checkout in the walkthrough, or accept)",
 			"hint": "client: src/client/components/Wallets/index.tsx"
 		}
 	]

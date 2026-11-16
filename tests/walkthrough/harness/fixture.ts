@@ -392,7 +392,10 @@ export class Walkthrough {
 			.map(part => (/^[0-9a-f]{24}$/i.test(part) ? "[id]" : part))
 			.join("/")
 			.replace(/\/$/, "");
-		this.tick(`page:${this.role}:${generic || "/"}`);
+		const exact = `page:${this.role}:${generic || "/"}`;
+		if (coverage.some(i => i.id === exact)) return this.tick(exact);
+		// some dynamic pages take a name, not an id (/wallets/wallet-funding/monnify): the matrix writes it [id] too
+		this.tick(exact.replace(/\/[^/]+$/, "/[id]"));
 	}
 
 	// ---- observation -------------------------------------------------------------------------------------------

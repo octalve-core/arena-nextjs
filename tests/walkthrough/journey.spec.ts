@@ -7,6 +7,25 @@ import {
 	agentFundsCustomer,
 	agentManagesUsers,
 	agentAnswersUpgrades,
+	agentAnswersConversions,
+	agentAnswersPendingTransfers,
+	agentApiKey,
+	agentConverterNumbers,
+	agentDirectDebit,
+	agentEditsAndRemovesUser,
+	agentEditsPlans,
+	agentFaqs,
+	agentFindsTransactions,
+	agentManualBank,
+	agentSeesProviderFunding,
+	agentSeesReferrals,
+	agentSetsAutoFund,
+	agentSettings,
+	clearDevInbox,
+	registerExtraCustomer,
+	userRequestsConversions,
+	userSeesConversionAnswers,
+	userSendsHeldTransfers,
 	beInformed,
 	userAsksForUpgrades,
 	userChangesPassword,
@@ -401,6 +420,7 @@ test("Data Arena: full walkthrough", async ({ wt }) => {
 	await agentManagesUsers(wt);
 	await agentAddsTransactions(wt);
 	await agentManagesTransactions(wt);
+	await agentConverterNumbers(wt);
 	await wt.step(
 		"Sign out: the agent leaves after looking after the customer",
 		"The agent logs out",
@@ -426,6 +446,7 @@ test("Data Arena: full walkthrough", async ({ wt }) => {
 	await userSettings(wt);
 	await userTransfersWithPin(wt);
 	await userAsksForUpgrades(wt);
+	await userRequestsConversions(wt);
 	await userNotifications(wt);
 	await userChangesPassword(wt, USER.newPassword, USER.finalPassword);
 	await wt.step(
@@ -437,21 +458,27 @@ test("Data Arena: full walkthrough", async ({ wt }) => {
 	);
 
 	// =========================================================================================================
-	// 9. The agent answers the upgrade requests
+	// 9. Someone else signs up; the agent answers the requests and holds wallet transfers for approval
 	// =========================================================================================================
+	wt.as("guest");
+	await registerExtraCustomer(wt);
 	wt.as("agent");
 	await wt.step(
 		"Login: the agent comes back to requests",
 		"The owner signs in; the customer's requests are waiting",
 		async () => {
-			await wt.click(page.getByRole("link", { name: "Log in" }));
+			// the sign-up left the visitor on the login page already
+			if (!/\/login/.test(page.url()))
+				await wt.click(page.getByRole("link", { name: "Log in" }));
 			await expect(page).toHaveURL(/\/login/);
 			await signIn(wt, OWNER.email, agentPassword);
 		}
 	);
 	await agentAnswersUpgrades(wt);
+	await agentAnswersConversions(wt);
+	await agentSetsAutoFund(wt, "Disabled");
 	await wt.step(
-		"Sign out: the agent leaves for the last time",
+		"Sign out: the agent leaves while transfers are held",
 		"The agent logs out",
 		async () => {
 			await signOut(wt);
@@ -488,6 +515,8 @@ test("Data Arena: full walkthrough", async ({ wt }) => {
 			).toBeVisible();
 		}
 	);
+	await userSendsHeldTransfers(wt);
+	await userSeesConversionAnswers(wt);
 	await wt.step(
 		"Sign out: the customer leaves for the last time",
 		"The customer logs out",
@@ -495,4 +524,39 @@ test("Data Arena: full walkthrough", async ({ wt }) => {
 			await signOut(wt);
 		}
 	);
+
+	// =========================================================================================================
+	// 11. The agent clears the held transfers and keeps the site: FAQs, API key, plans, funding, statistics
+	// =========================================================================================================
+	wt.as("agent");
+	await wt.step(
+		"Login: the agent comes back for the held transfers",
+		"The owner signs in; two transfers wait for approval",
+		async () => {
+			await wt.click(page.getByRole("link", { name: "Log in" }));
+			await expect(page).toHaveURL(/\/login/);
+			await signIn(wt, OWNER.email, agentPassword);
+		}
+	);
+	await agentAnswersPendingTransfers(wt);
+	await agentSetsAutoFund(wt, "Enabled");
+	await agentFaqs(wt);
+	await agentApiKey(wt);
+	await agentDirectDebit(wt);
+	await agentSettings(wt);
+	await agentEditsPlans(wt);
+	await agentSeesProviderFunding(wt);
+	await agentSeesReferrals(wt);
+	await agentFindsTransactions(wt);
+	await agentManualBank(wt);
+	await agentEditsAndRemovesUser(wt);
+	await wt.step(
+		"Sign out: the agent leaves for the last time",
+		"The agent logs out",
+		async () => {
+			await signOut(wt);
+		}
+	);
+	wt.as("guest");
+	await clearDevInbox(wt);
 });

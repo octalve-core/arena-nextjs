@@ -23,7 +23,9 @@ test(`scratch: ${CHAPTER}`, async ({ wt }) => {
 		await wt.open("/login");
 	});
 
-	if (asUser) {
+	if (CHAPTER.startsWith("register-")) {
+		// a visitor: stay signed out
+	} else if (asUser) {
 		wt.as("user");
 		await wt.step("Scratch: customer signs in", "Development run", async () => {
 			await signIn(wt, USER_EMAIL, USER_PASSWORD);

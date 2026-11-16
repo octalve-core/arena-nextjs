@@ -4,6 +4,7 @@ import { Container } from "reactstrap";
 import { ModalComponents } from "../../components";
 import { GlobalState } from "../../store/Context";
 import { Buttons } from "../../utils";
+import { WalletForm } from "../wallets/manual";
 
 const Controls = () => {
 	let { setStateName } = useContext(GlobalState);
@@ -292,51 +293,4 @@ export const MakeWallet = ({ isOpen, back, user }: any) => {
 // 	);
 // };
 
-export const WalletForm = ({ state, textChange }: any) => {
-	return (
-		<form className="row mx-0">
-			<div className="form mb-3">
-				<label htmlFor="wallet-form-type">Type</label>
-				<select
-					id="wallet-form-type"
-					value={state?.type}
-					onChange={textChange("type")}
-					className="form-control rounded10 py-3 form-select"
-				>
-					<option value="">Choose type</option>
-					<option value="wallet">Wallet ID</option>
-					<option value="email">User Email</option>
-					<option value="telephone">User Number</option>
-				</select>
-			</div>
-			<div className="form mb-3">
-				<label htmlFor="wallet-form-id">ID</label>
-				<input
-					id="wallet-form-id"
-					type={
-						state?.type === "email"
-							? "email"
-							: state?.type === "telephone"
-								? "tel"
-								: "text"
-					}
-					value={state?.user}
-					onChange={textChange("user")}
-					className="form-control rounded10 py-3"
-					placeholder="1234567890"
-				/>
-			</div>
-			<div className="form mb-3">
-				<label htmlFor="wallet-form-amount">Amount</label>
-				<input
-					id="wallet-form-amount"
-					type="number"
-					value={state?.amount}
-					onChange={textChange("amount")}
-					className="form-control rounded10 py-3"
-					placeholder="2000"
-				/>
-			</div>
-		</form>
-	);
-};
+export { WalletForm };

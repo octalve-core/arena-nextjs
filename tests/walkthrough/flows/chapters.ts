@@ -1,5 +1,6 @@
 import { expect } from "@playwright/test";
 import type { Walkthrough } from "../harness/fixture";
+import { readMail } from "./inbox";
 
 // Chapters of the walkthrough, one exported function each. journey.spec.ts runs them in order; scratch.spec.ts
 // runs one at a time while it is being written. Like everything under flows/, they may only do what a person
@@ -850,7 +851,7 @@ export async function userTransfersWithPin(wt: Walkthrough): Promise<void> {
 			);
 			await wt.click(page.getByRole("button", { name: "wallet transfer" }));
 			await wt.choose(dialog.getByLabel("Type"), { label: "User Email" });
-			await wt.type(dialog.getByLabel("ID"), "ada.owner@example.test");
+			await wt.type(dialog.getByLabel("Email"), "ada.owner@example.test");
 			await wt.type(dialog.getByLabel("Amount"), "500");
 		}
 	);
@@ -1186,7 +1187,7 @@ export async function agentDirectDebit(wt: Walkthrough): Promise<void> {
 			const dialog = page.getByRole("dialog");
 			await expect(dialog).toContainText(/debit user wallet/i);
 			await wt.choose(dialog.getByLabel("Type"), { label: "User Email" });
-			await wt.type(dialog.getByLabel("ID"), "tunde.bello@example.test");
+			await wt.type(dialog.getByLabel("Email"), "tunde.bello@example.test");
 			await wt.type(dialog.getByLabel("Amount"), "200");
 			await wt.click(dialog.getByRole("button", { name: "debit user" }));
 			await closeSuccess(wt, /debitted/i);
@@ -1296,6 +1297,584 @@ export async function agentEditsPlans(wt: Walkthrough): Promise<void> {
 			await expect(
 				page.getByRole("button", { name: /^Delete AIRTEL .*plan$/ })
 			).toBeHidden();
+		}
+	);
+}
+
+/** The number customers send airtime to (per network) and what share of it they get back. */
+export const CONVERTER_NUMBER = "08031234567";
+
+/** The agent says where MTN airtime is to be sent and what customers get back, then corrects the rate. */
+export async function agentConverterNumbers(wt: Walkthrough): Promise<void> {
+	const { page } = wt;
+
+	await wt.step(
+		"Converter: add the MTN number",
+		"On Converter the agent adds the number MTN airtime is sent to, with a 75% return",
+		async () => {
+			await wt.click(
+				page.getByRole("link", { name: "Converter", exact: true }).first()
+			);
+			await wt.click(page.getByRole("button", { name: "add new number" }));
+			const dialog = page.getByRole("dialog");
+			await wt.choose(dialog.getByLabel("Network"), { label: "MTN" });
+			await wt.type(dialog.getByLabel("telephone"), CONVERTER_NUMBER);
+			await wt.type(dialog.getByLabel("Percentage"), "75", { replace: true });
+			await wt.click(dialog.getByRole("button", { name: "send", exact: true }));
+			await closeSuccess(wt, /added successfully/i);
+			await expect(page.getByText(CONVERTER_NUMBER)).toBeVisible();
+		}
+	);
+
+	await wt.step(
+		"Converter: lower the return to 70%",
+		"The agent edits the MTN number and sets the return to 70%",
+		async () => {
+			await wt.click(page.getByRole("button", { name: "Edit the MTN number" }));
+			const dialog = page.getByRole("dialog");
+			await expect(dialog).toContainText(/update number/i);
+			await wt.type(dialog.getByLabel("Percentage"), "70", { replace: true });
+			await wt.click(dialog.getByRole("button", { name: "update" }));
+			await closeSuccess(wt, /updated successfully/i);
+		}
+	);
+}
+
+/** Phone numbers the customer says the airtime was sent from; they identify the requests in the agent's list. */
+export const CONVERT_WALLET_FROM = "08031230001";
+export const CONVERT_BANK_FROM = "08031230002";
+
+/** The customer asks to turn airtime into cash twice: into the wallet, and into a bank account. */
+export async function userRequestsConversions(wt: Walkthrough): Promise<void> {
+	const { page } = wt;
+	const convert = (name: string) =>
+		wt.click(page.getByRole("button", { name, exact: true }));
+
+	await wt.step(
+		"Converter: a request below the minimum is refused",
+		"On Converter the customer picks MTN, enters N50 and presses convert; the minimum is N100",
+		async () => {
+			await wt.click(
+				page.getByRole("link", { name: "Converter", exact: true }).first()
+			);
+			await wt.choose(page.getByLabel("Network", { exact: true }), {
+				label: "MTN",
+			});
+			await expect(page.getByLabel("Number to send to")).toHaveValue(
+				CONVERTER_NUMBER
+			);
+			await wt.choose(page.getByLabel("Credit mode"), {
+				label: "My wallet account",
+			});
+			await wt.type(page.getByLabel("Phone number"), CONVERT_WALLET_FROM);
+			await wt.type(page.getByLabel("Amount", { exact: true }), "50");
+			await convert("convert");
+			await closeError(wt, /cannot be less than NGN 100/i);
+		}
+	);
+
+	await wt.step(
+		"Converter: ask for the cash in the wallet",
+		"The customer changes the amount to N1,000 (70% back: N700) and sends the request",
+		async () => {
+			await wt.type(page.getByLabel("Amount", { exact: true }), "1000", {
+				replace: true,
+			});
+			await expect(page.getByLabel("Return Amount")).toHaveValue("700.00");
+			await convert("convert");
+			await closeSuccess(wt, /submitted for processing/i);
+			await expect(page.getByText(CONVERT_WALLET_FROM)).toBeVisible();
+		}
+	);
+
+	await wt.step(
+		"Converter: ask for the cash in a bank account",
+		"The customer asks for N500 to go to a bank account; the account name is looked up",
+		async () => {
+			await wt.choose(page.getByLabel("Network", { exact: true }), {
+				label: "MTN",
+			});
+			await wt.choose(page.getByLabel("Credit mode"), {
+				label: "My bank account",
+			});
+			await wt.type(page.getByLabel("Phone number"), CONVERT_BANK_FROM);
+			await wt.choose(page.getByLabel("Account Bank"), {
+				label: "Guaranty Trust Bank",
+			});
+			await wt.type(
+				page.getByLabel("Bank account", { exact: true }),
+				"0123456789"
+			);
+			await expect(page.getByLabel("Account name")).toHaveValue("TUNDE BELLO");
+			await wt.type(page.getByLabel("Amount", { exact: true }), "500");
+			await convert("convert");
+			await closeSuccess(wt, /submitted for processing/i);
+			await expect(page.getByText(CONVERT_BANK_FROM)).toBeVisible();
+		}
+	);
+}
+
+/** The agent completes the wallet request (the customer is paid) and declines the bank one with a reason. */
+export async function agentAnswersConversions(wt: Walkthrough): Promise<void> {
+	const { page } = wt;
+	const row = (from: string) =>
+		page.locator("div.row.mx-0.p-3").filter({ hasText: from });
+
+	await wt.step(
+		"Converter: complete the wallet request",
+		"The agent opens Converter and approves the wallet request, which pays the customer N700",
+		async () => {
+			await wt.click(
+				page.getByRole("link", { name: "Converter", exact: true }).first()
+			);
+			await expect(row(CONVERT_WALLET_FROM)).toBeVisible();
+			await wt.click(
+				row(CONVERT_WALLET_FROM).getByRole("button", {
+					name: /Mark conversion .* as done/,
+				})
+			);
+			const dialog = page.getByRole("dialog");
+			await expect(dialog).toContainText(/proceed to auto credit user/i);
+			await wt.click(dialog.getByRole("button", { name: "approve" }));
+			await closeSuccess(wt, /marked completed/i);
+			await expect(row(CONVERT_WALLET_FROM)).toContainText(/delivered/i);
+		}
+	);
+
+	await wt.step(
+		"Converter: decline the bank request",
+		"The agent declines the bank request and says why",
+		async () => {
+			await wt.click(
+				row(CONVERT_BANK_FROM).getByRole("button", {
+					name: /Decline conversion/,
+				})
+			);
+			const dialog = page.getByRole("dialog");
+			await wt.type(
+				dialog.getByLabel("Reason"),
+				"The airtime did not arrive from that number."
+			);
+			await wt.click(dialog.getByRole("button", { name: "decline" }));
+			await closeSuccess(wt, /marked declined/i);
+			await expect(row(CONVERT_BANK_FROM)).toContainText(/declined/i);
+		}
+	);
+}
+
+/** Back on Converter the customer sees both answers, and why the second request was declined. */
+export async function userSeesConversionAnswers(
+	wt: Walkthrough
+): Promise<void> {
+	const { page } = wt;
+	await wt.step(
+		"Converter: read the answers",
+		"The customer opens Converter, sees one request completed and one declined, and opens the declined one for the reason",
+		async () => {
+			await wt.click(
+				page.getByRole("link", { name: "Converter", exact: true }).first()
+			);
+			const bank = page
+				.locator("div.row.mx-0.p-3")
+				.filter({ hasText: CONVERT_BANK_FROM });
+			await expect(bank).toContainText(/declined/i);
+			await wt.click(bank.getByRole("button", { name: /View conversion/ }));
+			const dialog = page.getByRole("dialog");
+			await expect(dialog).toContainText("The airtime did not arrive");
+			await wt.click(dialog.getByRole("button", { name: "Go back" }));
+		}
+	);
+}
+
+const settingField = (wt: Walkthrough, label: string) =>
+	wt.page
+		.locator("div.col-md-6")
+		.filter({ has: wt.page.getByLabel(label, { exact: true }) });
+
+/** The agent chooses whether money arriving in a wallet is credited at once or held for the agent to approve. */
+export async function agentSetsAutoFund(
+	wt: Walkthrough,
+	mode: "Enabled" | "Disabled" = "Disabled"
+): Promise<void> {
+	const { page } = wt;
+	await wt.step(
+		`Settings: ${mode === "Disabled" ? "hold" : "release"} wallet transfers`,
+		`On the enabler tab the agent sets "automatic wallet funding" to ${mode}`,
+		async () => {
+			await wt.click(
+				page.getByRole("link", { name: "Settings", exact: true }).first()
+			);
+			await wt.click(
+				page.getByRole("button", { name: "enabler", exact: true })
+			);
+			await wt.choose(
+				page.getByLabel("automatic wallet funding", { exact: true }),
+				{ label: mode }
+			);
+			await wt.click(
+				settingField(wt, "automatic wallet funding").getByRole("button", {
+					name: "update",
+				})
+			);
+			await closeSuccess(wt);
+		}
+	);
+}
+
+/** With automatic funding off the customer's transfers wait for the agent. Two of them are sent. */
+export async function userSendsHeldTransfers(wt: Walkthrough): Promise<void> {
+	const { page } = wt;
+	for (const amount of ["200", "150"])
+		await wt.step(
+			`Transfer: N${amount} that waits for approval`,
+			`The customer sends N${amount} to the agent; the agent has to approve it before it is credited`,
+			async () => {
+				await wt.click(
+					page.getByRole("link", { name: "Wallet", exact: true }).first()
+				);
+				await wt.click(page.getByRole("button", { name: "wallet transfer" }));
+				const dialog = page
+					.getByRole("dialog")
+					.filter({ hasText: "Transfer" })
+					.first();
+				await wt.choose(dialog.getByLabel("Type"), { label: "User Email" });
+				await wt.type(dialog.getByLabel("Email"), "ada.owner@example.test");
+				await wt.type(dialog.getByLabel("Amount"), amount);
+				await wt.type(dialog.getByLabel("Transaction pin"), CUSTOMER_PIN);
+				await wt.click(
+					dialog.getByRole("button", { name: "transfer", exact: true })
+				);
+				await closeSuccess(wt);
+			}
+		);
+}
+
+/** The agent opens the held transfers: approves one, declines the other. */
+export async function agentAnswersPendingTransfers(
+	wt: Walkthrough
+): Promise<void> {
+	const { page } = wt;
+	const row = (amount: string) =>
+		page
+			.locator('[role="button"].row')
+			.filter({ hasText: new RegExp(`(?<![\\d,])${amount}\\.00`) })
+			.first();
+
+	await wt.step(
+		"Pending: open the held transfers",
+		"On Wallet, my wallet, the agent opens the pending history tab",
+		async () => {
+			await wt.click(
+				page.getByRole("link", { name: "Wallet", exact: true }).first()
+			);
+			await wt.click(page.getByRole("link", { name: "my wallet" }));
+			await wt.click(page.getByRole("button", { name: "pending history" }));
+			await expect(row("200")).toBeVisible();
+			await expect(row("150")).toBeVisible();
+		}
+	);
+
+	for (const [amount, button, done] of [
+		["200", "approve", /approved|funded|success/i],
+		["150", "decline", /declined|success/i],
+	] as [string, string, RegExp][])
+		await wt.step(
+			`Pending: ${button} the N${amount} transfer`,
+			`The agent opens the N${amount} transfer and presses ${button}`,
+			async () => {
+				await wt.click(row(amount));
+				const dialog = page.getByRole("dialog").last();
+				await expect(dialog).toContainText(/pending wallet details/i);
+				// the receiver is the agent: a first name taken from the sender used to show here
+				await expect(
+					dialog.locator("p").filter({ hasText: /^Receiver:/ })
+				).toContainText("Owner Ada");
+				await wt.click(
+					dialog.getByRole("button", { name: button, exact: true })
+				);
+				const said = await closeSuccess(wt);
+				expect(said).toMatch(done);
+			}
+		);
+}
+
+/** The agent looks at what each payment provider has funded. */
+export async function agentSeesProviderFunding(wt: Walkthrough): Promise<void> {
+	const { page } = wt;
+	for (const provider of ["Monnify", "Paystack"])
+		await wt.step(
+			`Funding: what ${provider} has paid in`,
+			`On Wallet, Wallet funding, the agent opens ${provider}`,
+			async () => {
+				await wt.click(
+					page.getByRole("link", { name: "Wallet", exact: true }).first()
+				);
+				await wt.click(page.getByRole("link", { name: "Wallet funding" }));
+				await wt.click(page.getByRole("link", { name: provider, exact: true }));
+				await expect(page).toHaveURL(
+					new RegExp(`/wallets/wallet-funding/${provider.toLowerCase()}`)
+				);
+				await expect(page.locator("main")).toContainText(
+					new RegExp(provider, "i")
+				);
+			}
+		);
+}
+
+/** The agent opens the list of everyone who signed up with a referral code. */
+export async function agentSeesReferrals(wt: Walkthrough): Promise<void> {
+	const { page } = wt;
+	await wt.step(
+		"Referral: everyone who was referred",
+		"On Wallet, my wallet, the agent opens Referral and then All Referred User",
+		async () => {
+			await wt.click(
+				page.getByRole("link", { name: "Wallet", exact: true }).first()
+			);
+			await wt.click(page.getByRole("link", { name: "my wallet" }));
+			await wt.click(page.getByRole("link", { name: /^Referral/ }));
+			await wt.click(page.getByRole("button", { name: "All Referred User" }));
+			await expect(page).toHaveURL(/\/wallets\/referral\/all-referral/);
+			await expect(page.locator("main")).toContainText(/referral history/i);
+		}
+	);
+}
+
+/** The agent asks for MTN airtime transactions, then looks at the weekly and monthly totals. */
+export async function agentFindsTransactions(wt: Walkthrough): Promise<void> {
+	const { page } = wt;
+	await wt.step(
+		"Find transactions: query MTN airtime",
+		"On Wallet, manage transaction stat, the agent selects type Airtime and network MTN",
+		async () => {
+			await wt.click(
+				page.getByRole("link", { name: "Wallet", exact: true }).first()
+			);
+			await wt.click(
+				page.getByRole("link", { name: "manage transaction stat" })
+			);
+			await wt.click(
+				page.getByRole("button", { name: "query selection options" })
+			);
+			const dialog = page.getByRole("dialog").last();
+			await wt.choose(dialog.getByLabel("Type", { exact: true }), {
+				label: "Airtime",
+			});
+			await wt.choose(dialog.getByLabel("Network", { exact: true }), {
+				label: "MTN",
+			});
+			await wt.click(dialog.getByRole("button", { name: "Query" }));
+			await expect(page.getByRole("dialog")).toBeHidden();
+		}
+	);
+
+	for (const tab of ["weekly", "monthly"])
+		await wt.step(
+			`Find transactions: the ${tab} totals`,
+			`The agent switches to the ${tab} tab`,
+			async () => {
+				await wt.click(page.getByRole("button", { name: tab, exact: true }));
+			}
+		);
+}
+
+/** The agent keeps a bank account customers can pay into by hand: adds it (the name is looked up), removes it. */
+export async function agentManualBank(wt: Walkthrough): Promise<void> {
+	const { page } = wt;
+	const dialog = () => page.getByRole("dialog").last();
+
+	await wt.step(
+		"Manual account: add a bank account",
+		"On my wallet the agent opens manual account, adds a bank account and the account name is looked up",
+		async () => {
+			await wt.click(
+				page.getByRole("link", { name: "Wallet", exact: true }).first()
+			);
+			await wt.click(page.getByRole("link", { name: "my wallet" }));
+			await wt.click(page.getByRole("button", { name: "manual account" }));
+			await wt.click(dialog().getByRole("button", { name: "add new" }));
+			await wt.choose(dialog().getByLabel("Account Bank"), {
+				label: "Guaranty Trust Bank",
+			});
+			await wt.type(
+				dialog().getByLabel("Bank account", { exact: true }),
+				"0123456789"
+			);
+			await expect(dialog().getByLabel("Account name")).toHaveValue(
+				"TUNDE BELLO"
+			);
+			await wt.click(
+				dialog().getByRole("button", { name: "add", exact: true })
+			);
+			await closeSuccess(wt);
+			await expect(dialog()).toContainText("0123456789");
+		}
+	);
+
+	await wt.step(
+		"Manual account: remove it",
+		"The agent deletes the bank account after the browser asks to confirm",
+		async () => {
+			wt.confirmNext(/do you want to delete this/i);
+			await wt.click(
+				dialog().getByRole("button", {
+					name: "Delete Guaranty Trust Bank account 0123456789",
+				})
+			);
+			await closeSuccess(wt);
+			await expect(dialog()).not.toContainText("0123456789");
+			await wt.click(dialog().getByRole("button", { name: "Go back" }));
+			await expect(page.getByRole("dialog")).toBeHidden();
+		}
+	);
+}
+
+/** A second person signs up. Nothing else needs them: the agent will correct and then remove the account. */
+export const EXTRA = {
+	firstName: "Kemi",
+	lastName: "Adeyemi",
+	email: "kemi.adeyemi@example.test",
+	telephone: "08055550001",
+	dateOfBirth: "03-Mar-1992",
+	bvn: "55667788990",
+	password: "Passw0rd!2026",
+};
+
+export async function registerExtraCustomer(wt: Walkthrough): Promise<void> {
+	const { page } = wt;
+	await wt.step(
+		"Register: a second person signs up",
+		"Someone else opens Create Account and registers",
+		async () => {
+			if (!/\/login/.test(page.url()))
+				await wt.click(page.getByRole("link", { name: "Log in" }));
+			await wt.click(page.getByRole("link", { name: "Create Account" }));
+			await wt.type(page.locator('input[name="firstName"]'), EXTRA.firstName);
+			await wt.type(page.locator('input[name="lastName"]'), EXTRA.lastName);
+			await wt.type(page.locator('input[name="email"]'), EXTRA.email);
+			await wt.type(page.locator('input[name="telephone"]'), EXTRA.telephone);
+			await wt.type(
+				page.locator('input[name="dateOfBirth"]'),
+				EXTRA.dateOfBirth
+			);
+			await wt.type(page.locator('input[name="bvn"]'), EXTRA.bvn);
+			await wt.type(page.locator('input[name="password"]'), EXTRA.password);
+			await wt.type(
+				page.locator('input[name="confirmPassword"]'),
+				EXTRA.password
+			);
+			await wt.click(page.locator('input[name="terms"]'));
+			await wt.click(page.getByRole("button", { name: /sign up/i }));
+			await expect(page).toHaveURL(/\/activate/);
+		}
+	);
+	await wt.step(
+		"Activate: the second person confirms the mail",
+		"The PIN from their mailbox activates the account",
+		async () => {
+			const mail = await readMail(wt, {
+				to: EXTRA.email,
+				subject: "Account Verification",
+			});
+			await wt.click(page.getByRole("textbox", { name: /Character 1/ }));
+			await wt.typeHere(mail.code!);
+			await wt.click(page.getByRole("button", { name: /confirm otp/i }));
+			await expect(page).toHaveURL(/\/login/);
+		}
+	);
+}
+
+/** The agent resets what the second person forgot, corrects their phone number, then removes the account. */
+export async function agentEditsAndRemovesUser(wt: Walkthrough): Promise<void> {
+	const { page } = wt;
+	const name = `${EXTRA.lastName} ${EXTRA.firstName}`;
+	const manage = page.getByRole("button", { name: `Manage ${name}` });
+
+	await wt.step(
+		"Users: open the new person's profile",
+		"The agent opens Users, Manage User, Profile for the second person",
+		async () => {
+			await wt.click(
+				page.getByRole("link", { name: "Users", exact: true }).first()
+			);
+			await wt.click(manage);
+			await wt.click(
+				page.getByRole("dialog").last().getByRole("button", { name: "Profile" })
+			);
+			await expect(page).toHaveURL(/\/users\/profile\//);
+		}
+	);
+
+	for (const [button, said] of [
+		["reset password", /password/i],
+		["reset wallet pin", /pin/i],
+		["reset login deactivation", /login|activ/i],
+	] as [string, RegExp][])
+		await wt.step(
+			`Profile: ${button}`,
+			`The agent presses "${button}"`,
+			async () => {
+				await wt.click(page.getByRole("button", { name: button }));
+				expect(await closeSuccess(wt)).toMatch(said);
+			}
+		);
+
+	await wt.step(
+		"Profile: correct the phone number",
+		"The agent opens Change Email/Telephone and fixes the phone number",
+		async () => {
+			await wt.click(
+				page.getByRole("button", { name: "Change Email/Telephone" })
+			);
+			const dialog = page.getByRole("dialog").last();
+			await wt.type(dialog.getByLabel("Phone number"), "08055550009", {
+				replace: true,
+			});
+			await wt.click(
+				dialog.getByRole("button", { name: "Change Email/Telephone" })
+			);
+			await closeSuccess(wt);
+		}
+	);
+
+	await wt.step(
+		"Users: remove the account",
+		"Back on Users the agent chooses delete user and confirms",
+		async () => {
+			await wt.back();
+			await expect(page).toHaveURL(/\/users$/);
+			await wt.click(manage);
+			await wt.click(
+				page
+					.getByRole("dialog")
+					.last()
+					.getByRole("button", { name: "delete user" })
+			);
+			const dialog = page.getByRole("dialog").last();
+			await expect(dialog).toContainText(/delete user/i);
+			await wt.click(dialog.getByRole("button", { name: "yes" }));
+			await closeSuccess(wt);
+			await expect(manage).toBeHidden();
+		}
+	);
+}
+
+/** The development mailbox widget has a Clear button: the visitor empties it at the very end. */
+export async function clearDevInbox(wt: Walkthrough): Promise<void> {
+	const { page } = wt;
+	await wt.step(
+		"Dev mailbox: clear it",
+		"Last of all, the dev e-mail inbox is opened and emptied with Clear",
+		async () => {
+			await wt.click(page.getByRole("button", { name: /dev email inbox/i }));
+			const dialog = page.getByRole("dialog", { name: /dev email inbox/i });
+			await wt.click(
+				dialog.getByRole("button", { name: "Clear all messages" })
+			);
+			await wt.click(
+				dialog.getByRole("button", { name: /close dev email inbox/i })
+			);
+			await expect(dialog).toBeHidden();
 		}
 	);
 }

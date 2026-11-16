@@ -40,5 +40,6 @@ Severity is a first estimate from reading the code. Items found by static analys
 | [ISS-0032](ISS-0032-transaction-details-dialog-stays-open-after-the-second-action.md)   | Low      | The transaction details dialog stays open after the second and later actions                                | Fixed                                    |
 | [ISS-0033](ISS-0033-update-bvn-never-answers-and-is-not-validated.md)                   | Medium   | "Update BVN" never answers without Monnify for that person, and accepts anything as a BVN                   | Fixed                                    |
 | [ISS-0034](ISS-0034-customer-account-flows-broken-by-small-client-defects.md)           | High     | Profile save, PIN transfers, upgrade requests, the notice pop-up and settings labels could not be used      | Fixed                                    |
+| [ISS-0035](ISS-0035-held-transfers-conversion-notices-and-agent-screens.md)             | High     | Held wallet transfers could not be answered; conversion requests told nobody; agent screens unusable        | Fixed                                    |
 
 New issue: copy [`template.md`](template.md).
