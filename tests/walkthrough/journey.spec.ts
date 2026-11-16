@@ -12,6 +12,7 @@ import {
 	agentApiKey,
 	agentConverterNumbers,
 	agentDirectDebit,
+	agentEducationPlans,
 	agentEditsAndRemovesUser,
 	agentEditsPlans,
 	agentFaqs,
@@ -28,6 +29,8 @@ import {
 	userSendsHeldTransfers,
 	beInformed,
 	userAsksForUpgrades,
+	userBuysEducation,
+	userChangesAvatar,
 	userChangesPassword,
 	userMovesEarnings,
 	userNotifications,
@@ -421,6 +424,7 @@ test("Data Arena: full walkthrough", async ({ wt }) => {
 	await agentAddsTransactions(wt);
 	await agentManagesTransactions(wt);
 	await agentConverterNumbers(wt);
+	await agentEducationPlans(wt);
 	await wt.step(
 		"Sign out: the agent leaves after looking after the customer",
 		"The agent logs out",
@@ -444,9 +448,11 @@ test("Data Arena: full walkthrough", async ({ wt }) => {
 	);
 	await userMovesEarnings(wt);
 	await userSettings(wt);
+	await userChangesAvatar(wt);
 	await userTransfersWithPin(wt);
 	await userAsksForUpgrades(wt);
 	await userRequestsConversions(wt);
+	await userBuysEducation(wt);
 	await userNotifications(wt);
 	await userChangesPassword(wt, USER.newPassword, USER.finalPassword);
 	await wt.step(

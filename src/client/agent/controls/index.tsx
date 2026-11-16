@@ -16,21 +16,6 @@ const Controls = () => {
 		controlsTab = [
 			{ name: "manual top up", type: "link", link: `/${params?.page}/manual` },
 			{ name: "add transaction", type: "link", link: `/transactions/add` },
-			// {
-			// 	name: "TV subscription",
-			// 	type: "link",
-			// 	link: `/${params?.page}/tv-subscriptions`,
-			// },
-			// {
-			// 	name: "bills plans",
-			// 	type: "link",
-			// 	link: `/${params?.page}/bills`,
-			// },
-			// {
-			// 	name: "broadcast",
-			// 	type: "link",
-			// 	link: `/${params?.page}/broadcasts`,
-			// },
 			{ name: "give bonus", type: "link", link: `/${params?.page}/bonus` },
 		];
 

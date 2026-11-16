@@ -16,7 +16,12 @@ const s = vi.hoisted(() => ({
 
 vi.mock("@/server/models/user.model", () => ({
 	default: {
-		findOne: async (q: any) => s.users.find(u => u.bvn === q.bvn) ?? null,
+		findOne: async (q: any) =>
+			s.users.find(
+				u =>
+					u.bvn === q.bvn &&
+					(!q._id?.$ne || String(u._id) !== String(q._id.$ne))
+			) ?? null,
 		findByIdAndUpdate: async (id: string, update: any) => {
 			const user = s.users.find(u => u._id === id);
 			if (user) Object.assign(user, update);
@@ -85,6 +90,12 @@ describe("updating a BVN", () => {
 			expect(r.body).toEqual({ msg: "BVN must be 11 digits", param: "bvn" });
 		}
 		expect(tunde().bvn).toBe("33445566778");
+	});
+
+	it("saving your own BVN again is not a conflict", async () => {
+		const r = await update("22334455667");
+		expect(r.status).toBe(200);
+		expect(tunde().bvn).toBe("22334455667");
 	});
 
 	it("refuses a BVN somebody already has", async () => {

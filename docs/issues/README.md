@@ -44,5 +44,6 @@ Severity is a first estimate from reading the code. Items found by static analys
 | [ISS-0036](ISS-0036-pending-purchases-were-called-successful-and-charged-again.md)              | High     | A pending purchase was called successful, could be charged twice, and failing it kept the money                   | Fixed                                    |
 | [ISS-0037](ISS-0037-the-first-agent-is-not-an-administrator-so-agent-checks-disagree.md)        | High     | The first agent is not flagged an administrator: another agent could delete the owner; dashboard counts disagreed | Fixed                                    |
 | [ISS-0038](ISS-0038-the-rate-limit-counted-by-address-so-people-sharing-one-were-locked-out.md) | Medium   | The rate limit counted by address: people sharing one used up each other's calls                                  | Fixed                                    |
+| [ISS-0039](ISS-0039-unreachable-pages-stubs-and-an-education-product-with-no-way-in.md)         | Medium   | Education had no way in, four pages were stubs, saving your own BVN again was refused                             | Fixed                                    |
 
 New issue: copy [`template.md`](template.md).

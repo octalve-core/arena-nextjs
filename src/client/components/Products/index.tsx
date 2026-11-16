@@ -4,7 +4,7 @@ import { Container } from "reactstrap";
 import { useParams } from "@/client/lib/router";
 import { GlobalState } from "../../store/Context";
 import { BsPhone, BsTelephoneFill, BsPlugFill } from "react-icons/bs";
-import { IoTvSharp } from "react-icons/io5";
+import { IoSchoolSharp, IoTvSharp } from "react-icons/io5";
 import { SiCoderwall } from "react-icons/si";
 
 export let productArr = [
@@ -29,13 +29,6 @@ export let productArr = [
 	// 	textColor: "white",
 	// icon: <BsPhone className="iconDash" />,
 	// },
-	// {
-	// 	name: "Generate data pins",
-	// 	link: "/data-pin",
-	// 	color: "linear-gradient(96.86deg, #53F293 18.88%, #9EFF00 125.77%)",
-	// 	textColor: "black",
-	// icon: <BsPhone className="iconDash" />,
-	// },
 	["Spike Mobile", "Teetop Digital"]?.includes(
 		process.env.NEXT_PUBLIC_PROVIDER_NAME
 	)
@@ -47,6 +40,13 @@ export let productArr = [
 				icon: <SiCoderwall className="iconDash" />,
 			}
 		: null,
+	{
+		name: "Education pins",
+		link: "/education",
+		color: "linear-gradient(90deg, #0F766E 16.14%, #134E4A 101.45%)",
+		textColor: "white",
+		icon: <IoSchoolSharp className="iconDash tw-text-[#0f766e]" />,
+	},
 	{
 		name: "Cable Subscriptions",
 		link: "/tv-subscriptions",

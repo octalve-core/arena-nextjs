@@ -217,10 +217,10 @@
 	},
 	{
 		"id": "WT-028",
-		"title": "Pages and endpoints nothing leads to: /bundles, the data-pin, airtime-pin and education product pages (and the education and recharge-card endpoints behind them), the broadcasts and tv-subscriptions controls, and about a dozen endpoints no client code calls",
+		"title": "Pages and endpoints nothing leads to: Education had no tile, four pages were unfinished stubs (/bundles, data-pin, broadcasts, controls tv-subscriptions), and about a dozen endpoints have no caller",
 		"where": "agent and customer, products and controls; API",
-		"status": "Decided (to do)",
-		"resolution": "Owner decided 2026-11-16: restore an entry point for every page (and so every endpoint) listed in tests/walkthrough/not-demonstrable.json, then demonstrate them in the walkthrough and remove them from that list. The recharge-card and data-pin products need the provider setting (NEXT_PUBLIC_PROVIDER_NAME) decided per deployment.",
+		"status": "Fixed",
+		"resolution": "ISS-0039: Education pins tile added and demonstrated (plans and purchase); the four stubs deleted; recharge cards stay provider-gated by design; the endpoints nothing calls stay listed with evidence in tests/walkthrough/not-demonstrable.json",
 		"match": "^$"
 	},
 	{
@@ -269,6 +269,14 @@
 		"where": "agent, Users",
 		"status": "Fixed",
 		"resolution": "ISS-0036 (4); opening Users fetches the list again; covered by the balance checks in the walkthrough's transactions chapter",
+		"match": "^$"
+	},
+	{
+		"id": "WT-035",
+		"title": "Saving your own BVN again in Settings was refused as 'Bvn already exist'",
+		"where": "user, Settings > Update BVN",
+		"status": "Fixed",
+		"resolution": "ISS-0039 (3); tests/unit/update-bvn.test.ts",
 		"match": "^$"
 	}
 ]

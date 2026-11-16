@@ -902,7 +902,11 @@ export const updateBvn = async (req: ApiRequest, res: ApiResponse) => {
 				.status(400)
 				.json({ msg: "BVN must be 11 digits", param: "bvn" });
 
-		const checkBvn = await UserModel.findOne({ bvn });
+		// somebody ELSE having this BVN is the conflict: saving your own again is fine
+		const checkBvn = await UserModel.findOne({
+			bvn,
+			_id: { $ne: req?.user?._id },
+		});
 		if (checkBvn) {
 			return res.status(400).json({ msg: "Bvn already exist", param: "bvn" });
 		}

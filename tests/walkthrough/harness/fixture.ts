@@ -23,6 +23,7 @@ export type Role = "guest" | "user" | "agent";
 /** "Very fast human speed": real key presses, quick. */
 export const TYPE_DELAY = { min: 14, max: 34 } as const;
 const MOVE_STEPS = 6;
+const FIXTURES = path.join(process.cwd(), "tests/walkthrough/fixtures"); // pictures a person would pick in a file chooser
 const BEAT = 90; // ms pause after a press, so the ripple and the result are visible
 const API_BUDGET = 80; // calls per rolling minute before the next page load waits (the limit is 120 per address)
 
@@ -259,6 +260,13 @@ export class Walkthrough {
 			}
 			await this.pause(this.apiTimes[0] + 60_000 - Date.now() + 100);
 		}
+	}
+
+	/** Picks a file in a file chooser, the way a person does (the picture sits next to the chapters). */
+	async chooseFile(target: Locator, file: string): Promise<void> {
+		await this.pace();
+		await target.setInputFiles(path.join(FIXTURES, file));
+		await this.pause(BEAT);
 	}
 
 	async click(target: Locator): Promise<void> {

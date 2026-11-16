@@ -25,6 +25,11 @@ if (args.has("--up")) args.add("--keep-up");
 const out = path.join(root, "out/walkthrough");
 const APP_PORT = 3300;
 const MOCK_PORT = 4010;
+const MOCK_TLS_PORT = 4011; // the same stand-in over HTTPS, for Cloudinary's SDK
+const CERTS = path.join(
+	path.resolve(import.meta.dirname, ".."),
+	"out/walkthrough/_certs"
+);
 const DB = "data-arena_walkthrough";
 const stamp = new Date().toISOString().replace(/[:.]/g, "-");
 
@@ -49,6 +54,13 @@ export const env = {
 	// Paystack (bank list and account lookup) is stood in for by the same mock: nothing leaves the machine
 	PAYSTACK_API_ENDPOINT: `http://127.0.0.1:${MOCK_PORT}/paystack`,
 	TEMP_PAYSTACK_KEY: "wt-provider-key", // only the bank lookups read this one
+	// Image storage (Cloudinary) is stood in for by the same mock: uploads and deletes answer there
+	CLOUDINARY_NAME: "walkthrough",
+	CLOUDINARY_KEY: "wt-key",
+	CLOUDINARY_SECRET: "wt-secret",
+	CLOUDINARY_UPLOAD_PREFIX: `https://127.0.0.1:${MOCK_TLS_PORT}`,
+	// the app trusts the stand-in's throwaway certificate and nothing else
+	NODE_EXTRA_CA_CERTS: path.join(CERTS, "cert.pem"),
 	// the site's own mailbox (contact-form mail goes here); with no MAIL_PASS the dev inbox takes the mail
 	MAIL_USER: "contact@dataarena.example.test",
 	MAIL_PASS: "",
@@ -125,7 +137,14 @@ if (args.has("--up")) {
 const children = [];
 const stop = () => {
 	if (args.has("--keep-up")) return;
-	for (const c of children) c.kill("SIGTERM");
+	// each server leads its own process group (pnpm starts next-server beneath it): stop the whole group
+	for (const c of children) {
+		try {
+			process.kill(-c.pid, "SIGTERM");
+		} catch {
+			c.kill("SIGTERM");
+		}
+	}
 };
 process.on("exit", stop);
 process.on("SIGINT", () => process.exit(130));
@@ -134,6 +153,33 @@ fs.mkdirSync(path.join(out, "_logs"), { recursive: true });
 if (!serversUp) {
 	await freePort(APP_PORT);
 	await freePort(MOCK_PORT);
+	await freePort(MOCK_TLS_PORT);
+	if (!fs.existsSync(path.join(CERTS, "cert.pem"))) {
+		fs.mkdirSync(CERTS, { recursive: true });
+		const made = spawnSync(
+			"openssl",
+			[
+				"req",
+				"-x509",
+				"-newkey",
+				"rsa:2048",
+				"-nodes",
+				"-days",
+				"30",
+				"-keyout",
+				path.join(CERTS, "key.pem"),
+				"-out",
+				path.join(CERTS, "cert.pem"),
+				"-subj",
+				"/CN=127.0.0.1",
+				"-addext",
+				"subjectAltName=IP:127.0.0.1",
+			],
+			{ stdio: "ignore" }
+		);
+		if (made.status !== 0)
+			throw new Error("openssl could not make the stand-in's certificate");
+	}
 	if (!args.has("--skip-build")) {
 		console.log("building (production, dev inbox on)...");
 		const b = sh("pnpm", ["build"], { stdio: ["ignore", "ignore", "inherit"] });
@@ -149,17 +195,20 @@ if (!serversUp) {
 			env: {
 				...env,
 				PORT: String(MOCK_PORT),
+				MOCK_TLS_PORT: String(MOCK_TLS_PORT),
+				MOCK_TLS_KEY: path.join(CERTS, "key.pem"),
+				MOCK_TLS_CERT: path.join(CERTS, "cert.pem"),
 				MOCK_LOG: path.join(out, "_logs/mock-provider-calls.log"),
 			},
 			stdio: ["ignore", logs("mock-provider.log"), logs("mock-provider.log")],
-			detached: args.has("--keep-up"),
+			detached: true, // its own process group; --keep-up leaves it running, otherwise stop() ends the group
 		}
 	);
 	const app = spawn("pnpm", ["start"], {
 		cwd: root,
 		env,
 		stdio: ["ignore", logs("app.log"), logs("app.log")],
-		detached: args.has("--keep-up"),
+		detached: true, // its own process group; --keep-up leaves it running, otherwise stop() ends the group
 	});
 	children.push(mock, app);
 	await waitFor(`http://127.0.0.1:${MOCK_PORT}/health`, "mock provider");

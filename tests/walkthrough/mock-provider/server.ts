@@ -1,4 +1,5 @@
 import http from "node:http";
+import https from "node:https";
 import fs from "node:fs";
 import path from "node:path";
 
@@ -15,6 +16,12 @@ const KEY = process.env.PROVIDER_API_KEY ?? "wt-provider-key";
 const LOG = process.env.MOCK_LOG;
 if (LOG) fs.mkdirSync(path.dirname(LOG), { recursive: true });
 
+let uploads = 0;
+// a 1x1 transparent PNG
+const PIXEL = Buffer.from(
+	"iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg==",
+	"base64"
+);
 const NETWORKS = ["MTN", "GLO", "AIRTEL", "9MOBILE"];
 const NETWORK_ITEMS = NETWORKS.map(name => ({
 	name,
@@ -97,6 +104,7 @@ const EDUCATION = [
 	["waec", "WAEC Result Checker", 3500],
 	["neco", "NECO Result Token", 1200],
 	["nabteb", "NABTEB Result Checker", 900],
+	["jamb", "JAMB Pin", 4700],
 ].map(([type, name, price], i) => ({
 	type,
 	name,
@@ -311,7 +319,13 @@ const routes: Record<string, Handler> = {
 			},
 			"Electricity purchase successful"
 		),
-	"POST /education/validate": () => ok({ valid: true }, "Validated"),
+	"POST /education/validate": () =>
+		ok(
+			{
+				content: { Customer_Name: "TUNDE BELLO", Address: "12 Marina, Lagos" },
+			},
+			"Validated"
+		),
 	"POST /education/buy": () =>
 		ok(
 			{
@@ -324,7 +338,7 @@ const routes: Record<string, Handler> = {
 		),
 };
 
-const server = http.createServer((req, res) => {
+const handler = (req: http.IncomingMessage, res: http.ServerResponse) => {
 	const chunks: Buffer[] = [];
 	req.on("data", c => chunks.push(c));
 	req.on("end", () => {
@@ -343,6 +357,38 @@ const server = http.createServer((req, res) => {
 		const authorised = req.headers.authorization === `Bearer ${KEY}`;
 		let status = 200;
 		let payload: unknown;
+		// A stand-in for image storage (Cloudinary): the app's upload and delete calls answer here, and the
+		// pictures it hands back are served from /files, so the pages that show them have something to load.
+		if (url.pathname.startsWith("/files/")) {
+			res.writeHead(200, { "content-type": "image/png" });
+			res.end(PIXEL);
+			if (LOG)
+				fs.appendFileSync(
+					LOG,
+					`${new Date().toISOString()} GET ${url.pathname} -> 200\n`
+				);
+			return;
+		}
+		if (url.pathname.startsWith("/v1_1/")) {
+			const destroy = url.pathname.endsWith("/destroy");
+			const id = `wt-${++uploads}`;
+			payload = destroy
+				? { result: "ok" }
+				: {
+						public_id: id,
+						secure_url: `http://127.0.0.1:${process.env.PORT ?? 4010}/files/${id}.png`,
+						resource_type: "image",
+						format: "png",
+					};
+			if (LOG)
+				fs.appendFileSync(
+					LOG,
+					`${new Date().toISOString()} ${req.method} ${url.pathname} -> 200\n`
+				);
+			res.writeHead(200, { "content-type": "application/json" });
+			res.end(JSON.stringify(payload));
+			return;
+		}
 		if (url.pathname === "/health") payload = { ok: true };
 		else if (!authorised) {
 			status = 401;
@@ -384,8 +430,25 @@ const server = http.createServer((req, res) => {
 		res.writeHead(status, { "content-type": "application/json" });
 		res.end(JSON.stringify(payload));
 	});
-});
+};
 
+const server = http.createServer(handler);
 server.listen(PORT, "127.0.0.1", () =>
 	console.log(`mock provider on http://127.0.0.1:${PORT}`)
 );
+
+// Cloudinary's SDK only speaks HTTPS: the same stand-in listens on a second port with a throwaway certificate
+// (the app is told to trust that one certificate, nothing else).
+const { MOCK_TLS_KEY, MOCK_TLS_CERT, MOCK_TLS_PORT } = process.env;
+if (MOCK_TLS_KEY && MOCK_TLS_CERT && MOCK_TLS_PORT)
+	https
+		.createServer(
+			{
+				key: fs.readFileSync(MOCK_TLS_KEY),
+				cert: fs.readFileSync(MOCK_TLS_CERT),
+			},
+			handler
+		)
+		.listen(Number(MOCK_TLS_PORT), "127.0.0.1", () =>
+			console.log(`mock provider (TLS) on https://127.0.0.1:${MOCK_TLS_PORT}`)
+		);

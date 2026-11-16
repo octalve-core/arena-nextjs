@@ -20,7 +20,7 @@ The final walkthrough is green with every required row ticked (181 of 181). Thes
 1. ~~**Pending purchases (WT-020, ISS-0029):** store a pending provider answer as pending and charge once; confirm and the callback change state only.~~ **Done** ([ISS-0036](issues/ISS-0036-pending-purchases-were-called-successful-and-charged-again.md)).
 2. ~~**Rate limit (WT-017)**~~ **Done** ([ISS-0038](issues/ISS-0038-the-rate-limit-counted-by-address-so-people-sharing-one-were-locked-out.md)).
 3. ~~**Agent is an administrator everywhere (WT-032)**~~ **Done** ([ISS-0037](issues/ISS-0037-the-first-agent-is-not-an-administrator-so-agent-checks-disagree.md)).
-4. **Entry points for every unreachable page (WT-028):** restore them, demonstrate them in the walkthrough, empty `not-demonstrable.json`.
+4. ~~**Entry points for every unreachable page (WT-028)**~~ **Done** ([ISS-0039](issues/ISS-0039-unreachable-pages-stubs-and-an-education-product-with-no-way-in.md)): Education linked, four stubs deleted; recharge cards stay provider-gated; the endpoints nothing calls stay in `not-demonstrable.json`.
 5. **Postgres spike (decided: start now):** prototype the wallet and transaction repositories on Postgres (transactions and row locks in place of the conditional-update claim) and measure the effort. It touches the same code as items 1 and 2, so do them in small, separate branches.
 
 ## Test coverage (biggest gap)

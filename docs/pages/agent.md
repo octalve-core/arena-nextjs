@@ -9,12 +9,9 @@ Rendered for accounts with `privilege === "agent"`. Source: `src/client/agent/`.
 | `/administration`               | `src/client/agent/administration`              |
 | `/administration/admins`        | `src/client/agent/administration/admins`       |
 | `/administration/employees`     | `src/client/agent/administration/employees`    |
-| `/bundles`                      | `src/client/agent/bundles`                     |
 | `/controls`                     | `src/client/agent/controls`                    |
 | `/controls/bonus`               | `src/client/agent/controls/bonus`              |
-| `/controls/broadcasts`          | `src/client/agent/controls/broadcasts`         |
 | `/controls/manual`              | `src/client/agent/controls/manual`             |
-| `/controls/tv-subscriptions`    | `src/client/agent/controls/tv-subscriptions`   |
 | `/converter`                    | `src/client/agent/converter`                   |
 | `/dashboard`                    | `src/client/agent/dashboard`                   |
 | `/documentation`                | `src/client/agent/documentation`               |
@@ -25,7 +22,6 @@ Rendered for accounts with `privilege === "agent"`. Source: `src/client/agent/`.
 | `/products/airtime`             | `src/client/agent/products/airtime`            |
 | `/products/airtime_pin`         | `src/client/agent/products/airtime_pin`        |
 | `/products/data`                | `src/client/agent/products/data`               |
-| `/products/data-pin`            | `src/client/agent/products/data-pin`           |
 | `/products/education`           | `src/client/agent/products/education`          |
 | `/products/electricity-bills`   | `src/client/agent/products/electricity-bills`  |
 | `/products/tv-subscriptions`    | `src/client/agent/products/tv-subscriptions`   |

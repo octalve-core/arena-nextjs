@@ -67,73 +67,17 @@
 		"reason": "A redirect to /dashboard that nothing links to.",
 		"decision": "Needs Decision: delete it (WT-010)"
 	},
-	"page:agent:/bundles": {
-		"reason": "No link, tile or button leads to it: the page is registered (src/client/shell/pageRegistry.ts:11,71) but no menu, product tile or card links to /bundles; reachable only by typing the address.",
-		"decision": "Needs Decision: restore the entry point or delete the page (WT-028)"
-	},
-	"page:user:/bundles": {
-		"reason": "No link, tile or button leads to it: the page is registered (src/client/shell/pageRegistry.ts:11,71) but no menu, product tile or card links to /bundles; reachable only by typing the address.",
-		"decision": "Needs Decision: restore the entry point or delete the page (WT-028)"
-	},
-	"page:agent:/products/data-pin": {
-		"reason": "The 'Generate data pins' tile is commented out in src/client/components/Products/index.tsx (the block above the 'Recharge Cards' tile), so nothing links to the page.",
-		"decision": "Needs Decision: restore the entry point or delete the page (WT-028)"
-	},
-	"page:user:/products/data-pin": {
-		"reason": "The 'Generate data pins' tile is commented out in src/client/components/Products/index.tsx (the block above the 'Recharge Cards' tile), so nothing links to the page.",
-		"decision": "Needs Decision: restore the entry point or delete the page (WT-028)"
-	},
 	"page:agent:/products/airtime_pin": {
-		"reason": "The 'Recharge Cards' tile only exists when NEXT_PUBLIC_PROVIDER_NAME is 'Spike Mobile' or 'Teetop Digital' (src/client/components/Products/index.tsx); this deployment's provider is neither, so the tile is not drawn. It is chosen at build time.",
-		"decision": "Needs Decision: keep it for those two providers (then it needs its own walkthrough build) or remove it (WT-028)"
+		"reason": "The 'Recharge Cards' tile is drawn only when NEXT_PUBLIC_PROVIDER_NAME is 'Spike Mobile' or 'Teetop Digital' (src/client/components/Products/index.tsx). That name is fixed at build time and also changes the branding and layout of the whole app, so the DataArena walkthrough cannot show it without becoming a different deployment.",
+		"decision": "Decided 2026-11-16: it stays provider-gated by design. Show it with a walkthrough build for one of those providers if wanted."
 	},
 	"page:user:/products/airtime_pin": {
-		"reason": "The 'Recharge Cards' tile only exists when NEXT_PUBLIC_PROVIDER_NAME is 'Spike Mobile' or 'Teetop Digital' (src/client/components/Products/index.tsx); this deployment's provider is neither, so the tile is not drawn. It is chosen at build time.",
-		"decision": "Needs Decision: keep it for those two providers (then it needs its own walkthrough build) or remove it (WT-028)"
-	},
-	"page:agent:/products/education": {
-		"reason": "The product list has no education tile (productArr in src/client/components/Products/index.tsx), so nothing links to the page. Education purchases can only be added by the agent from Add transaction (category Education).",
-		"decision": "Needs Decision: restore the entry point or delete the page (WT-028)"
-	},
-	"page:user:/products/education": {
-		"reason": "The product list has no education tile (productArr in src/client/components/Products/index.tsx), so nothing links to the page. Education purchases can only be added by the agent from Add transaction (category Education).",
-		"decision": "Needs Decision: restore the entry point or delete the page (WT-028)"
-	},
-	"page:agent:/controls/broadcasts": {
-		"reason": "The two cards are commented out in src/client/agent/controls/index.tsx (lines 21 and 31), so nothing links to the pages.",
-		"decision": "Needs Decision: restore the entry point or delete the page (WT-028)"
-	},
-	"page:agent:/controls/tv-subscriptions": {
-		"reason": "The two cards are commented out in src/client/agent/controls/index.tsx (lines 21 and 31), so nothing links to the pages.",
-		"decision": "Needs Decision: restore the entry point or delete the page (WT-028)"
-	},
-	"api:POST /api/v1/education": {
-		"reason": "Only the education and recharge-card product pages call it (manageEducation / buy in src/client/store/Actions/GeneralAction.ts); neither page can be reached (see page:*:/products/education and /products/airtime_pin).",
-		"decision": "Needs Decision: wire it into a screen or delete the endpoint (WT-028)"
-	},
-	"api:GET /api/v1/education": {
-		"reason": "Only the education and recharge-card product pages call it (manageEducation / buy in src/client/store/Actions/GeneralAction.ts); neither page can be reached (see page:*:/products/education and /products/airtime_pin).",
-		"decision": "Needs Decision: wire it into a screen or delete the endpoint (WT-028)"
-	},
-	"api:PUT /api/v1/education/:id": {
-		"reason": "Only the education and recharge-card product pages call it (manageEducation / buy in src/client/store/Actions/GeneralAction.ts); neither page can be reached (see page:*:/products/education and /products/airtime_pin).",
-		"decision": "Needs Decision: wire it into a screen or delete the endpoint (WT-028)"
-	},
-	"api:DELETE /api/v1/education/:id": {
-		"reason": "Only the education and recharge-card product pages call it (manageEducation / buy in src/client/store/Actions/GeneralAction.ts); neither page can be reached (see page:*:/products/education and /products/airtime_pin).",
-		"decision": "Needs Decision: wire it into a screen or delete the endpoint (WT-028)"
-	},
-	"api:POST /api/v1/education/buy": {
-		"reason": "Only the education and recharge-card product pages call it (manageEducation / buy in src/client/store/Actions/GeneralAction.ts); neither page can be reached (see page:*:/products/education and /products/airtime_pin).",
-		"decision": "Needs Decision: wire it into a screen or delete the endpoint (WT-028)"
-	},
-	"api:POST /api/v1/education/validate": {
-		"reason": "Only the education and recharge-card product pages call it (manageEducation / buy in src/client/store/Actions/GeneralAction.ts); neither page can be reached (see page:*:/products/education and /products/airtime_pin).",
-		"decision": "Needs Decision: wire it into a screen or delete the endpoint (WT-028)"
+		"reason": "The 'Recharge Cards' tile is drawn only when NEXT_PUBLIC_PROVIDER_NAME is 'Spike Mobile' or 'Teetop Digital' (src/client/components/Products/index.tsx). That name is fixed at build time and also changes the branding and layout of the whole app, so the DataArena walkthrough cannot show it without becoming a different deployment.",
+		"decision": "Decided 2026-11-16: it stays provider-gated by design. Show it with a walkthrough build for one of those providers if wanted."
 	},
 	"api:POST /api/v1/airtime_pin/buy": {
-		"reason": "Only the education and recharge-card product pages call it (manageEducation / buy in src/client/store/Actions/GeneralAction.ts); neither page can be reached (see page:*:/products/education and /products/airtime_pin).",
-		"decision": "Needs Decision: wire it into a screen or delete the endpoint (WT-028)"
+		"reason": "Only the recharge-card page calls it (see page:*:/products/airtime_pin).",
+		"decision": "Decided 2026-11-16: provider-gated by design"
 	},
 	"api:GET /api/v1/feedback": {
 		"reason": "No screen reads feedback: the only caller is the public contact form, which sends POST /api/v1/feedback (src/client/guest/contact/index.tsx:33).",
@@ -142,14 +86,6 @@
 	"api:POST /api/v1/file/destroy": {
 		"reason": "No client code calls it (grep for file/destroy in src/client finds nothing).",
 		"decision": "Needs Decision: wire it into a screen or delete the endpoint (WT-028)"
-	},
-	"api:POST /api/v1/file": {
-		"reason": "Changing a profile picture uploads the image to Cloudinary (src/server/modules/file/file.routes.ts) and needs a Cloudinary account; the walkthrough has none and nothing here stands in for it.",
-		"decision": "Needs Decision: add a storage stand-in for the walkthrough, or accept that the avatar is shown on a live staging account"
-	},
-	"api:PUT /api/v1/user/update-avatar": {
-		"reason": "Changing a profile picture uploads the image to Cloudinary (src/server/modules/file/file.routes.ts) and needs a Cloudinary account; the walkthrough has none and nothing here stands in for it.",
-		"decision": "Needs Decision: add a storage stand-in for the walkthrough, or accept that the avatar is shown on a live staging account"
 	},
 	"api:POST /api/v1/keys/webhook": {
 		"reason": "No client code calls /keys/webhook (the client only calls /keys: src/client/store/Reducer/SettingsReducer.ts).",
@@ -209,6 +145,10 @@
 	},
 	"api:GET /api/v1/wallet/manage-wallet-provider": {
 		"reason": "No client code calls it: getProviderStat in src/client/store/Actions/GeneralAction.ts can address it, but no screen passes that route (the funding pages use POST /wallet/manage-wallet-provider).",
+		"decision": "Needs Decision: wire it into a screen or delete the endpoint (WT-028)"
+	},
+	"api:GET /api/v1/education": {
+		"reason": "No client code calls it: the plans are listed through GET /api/v1/direct/education (getDirectDatas in src/client/store/Actions/GeneralAction.ts); the only client call to /api/v1/education is the POST that creates a plan.",
 		"decision": "Needs Decision: wire it into a screen or delete the endpoint (WT-028)"
 	}
 }

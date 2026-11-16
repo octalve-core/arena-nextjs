@@ -11,6 +11,10 @@ cloudinary.v2.config({
 	cloud_name: process.env.CLOUDINARY_NAME,
 	api_key: process.env.CLOUDINARY_KEY,
 	api_secret: process.env.CLOUDINARY_SECRET,
+	// Optional: a test or demo points uploads at a stand-in, so no image leaves the machine (default: Cloudinary)
+	...(process.env.CLOUDINARY_UPLOAD_PREFIX
+		? { upload_prefix: process.env.CLOUDINARY_UPLOAD_PREFIX }
+		: {}),
 });
 
 let uploadFunction = async (req: ApiRequest, res: ApiResponse) => {

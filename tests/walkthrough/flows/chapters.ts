@@ -1940,3 +1940,166 @@ export async function clearDevInbox(wt: Walkthrough): Promise<void> {
 		}
 	);
 }
+
+/** Anyone signed in picks a new profile picture in Settings. */
+export async function userChangesAvatar(wt: Walkthrough): Promise<void> {
+	const { page } = wt;
+	await wt.step(
+		"Settings: change the profile picture",
+		"In Settings the person opens change, picks a picture from their device and saves it",
+		async () => {
+			await wt.click(
+				page.getByRole("link", { name: "Settings", exact: true }).first()
+			);
+			await wt.click(page.getByRole("button", { name: "change", exact: true }));
+			const dialog = page.getByRole("dialog");
+			await expect(dialog).toContainText(/update profile image/i);
+			await wt.chooseFile(dialog.locator('input[type="file"]'), "picture.png");
+			await wt.click(
+				dialog.getByRole("button", { name: "Update profile image" })
+			);
+			await expect(page.locator(".Toastify__toast").last()).toContainText(
+				/avatar|image|updated/i
+			);
+			// the picture window stays open after saving: close it like a person
+			await wt.click(dialog.getByRole("button", { name: "Go back" }));
+			await expect(page.getByRole("dialog")).toBeHidden();
+		}
+	);
+}
+
+/** The agent keeps the education plans the site sells: adds two, reprices one, removes the other. */
+export async function agentEducationPlans(wt: Walkthrough): Promise<void> {
+	const { page } = wt;
+	const plans: [type: string, price: string, reseller: string, top: string][] =
+		[
+			["WAEC", "3500", "3400", "3300"],
+			["NECO", "1200", "1100", "1000"],
+			["JAMB", "4700", "4600", "4500"],
+		];
+
+	await wt.step(
+		"Education: open the product",
+		"The agent opens Products, then Education pins, then the education list",
+		async () => {
+			await openProduct(wt, "Education pins", /education/i);
+			await wt.click(
+				page.getByRole("button", { name: "education list", exact: true })
+			);
+		}
+	);
+
+	for (const [type, price, reseller, top] of plans)
+		await wt.step(
+			`Education: add the ${type} plan`,
+			`The agent chooses create education, picks a picture and sets the ${type} prices`,
+			async () => {
+				await wt.click(page.getByRole("button", { name: "create education" }));
+				const dialog = page.getByRole("dialog").last();
+				await expect(dialog).toContainText(/add education plan/i);
+				await wt.chooseFile(
+					dialog.locator('input[type="file"]'),
+					"picture.png"
+				);
+				await wt.type(dialog.getByPlaceholder("Type name"), type);
+				const prices = dialog.getByPlaceholder("200");
+				await wt.type(prices.nth(0), price);
+				await wt.type(prices.nth(1), reseller);
+				await wt.type(prices.nth(2), top);
+				await wt.click(dialog.getByRole("button", { name: "create" }));
+				await closeSuccess(wt);
+				await expect(
+					page.getByText(type, { exact: true }).first()
+				).toBeVisible();
+			}
+		);
+
+	await wt.step(
+		"Education: raise the WAEC price",
+		"The agent edits the WAEC plan and sets the price to N3,600",
+		async () => {
+			const row = page
+				.locator("div.row.border-bottom")
+				.filter({ hasText: "WAEC" })
+				.first();
+			await wt.click(row.getByRole("button", { name: "Edit Education plan" }));
+			const dialog = page.getByRole("dialog").last();
+			await expect(dialog).toContainText(/update/i);
+			await wt.type(dialog.getByPlaceholder("200").nth(0), "3600", {
+				replace: true,
+			});
+			await wt.choose(dialog.locator("select"), { label: "Enabled" });
+			await wt.click(dialog.getByRole("button", { name: "update" }));
+			await closeSuccess(wt);
+			await expect(page.getByText("3,600.00").first()).toBeVisible();
+		}
+	);
+
+	await wt.step(
+		"Education: withdraw the NECO plan",
+		"The agent deletes the NECO plan",
+		async () => {
+			const row = page
+				.locator("div.row.border-bottom")
+				.filter({ hasText: "NECO" })
+				.first();
+			await wt.click(
+				row.getByRole("button", { name: "Delete Education plan" })
+			);
+			await closeSuccess(wt);
+			await expect(page.getByText("NECO", { exact: true })).toBeHidden();
+		}
+	);
+}
+
+/** The customer buys two WAEC pins; the wallet PIN is asked for. */
+export async function userBuysEducation(wt: Walkthrough): Promise<void> {
+	const { page } = wt;
+	await wt.step(
+		"Education: open the product",
+		"The customer opens Products, then Education pins",
+		async () => {
+			await openProduct(wt, "Education pins", /education/i);
+		}
+	);
+
+	await wt.step(
+		"Education: two WAEC pins",
+		"The customer chooses education, picks WAEC, asks for two pins, and confirms with the wallet PIN",
+		async () => {
+			await wt.click(
+				page.getByRole("button", { name: "education", exact: true })
+			);
+			const dialog = page.getByRole("dialog").last();
+			await wt.choose(dialog.locator("select").first(), { label: "WAEC" });
+			await wt.type(dialog.getByPlaceholder("2"), "2");
+			await wt.click(dialog.getByRole("button", { name: "proceed" }));
+			await expect(dialog).toContainText(/cummulative amount/i);
+			await wt.click(dialog.getByRole("button", { name: "buy", exact: true }));
+			await wt.click(dialog.getByRole("textbox", { name: /Character 1/ }));
+			await wt.typeHere(CUSTOMER_PIN);
+			await closeSuccess(wt);
+		}
+	);
+
+	await wt.step(
+		"Education: a JAMB pin",
+		"The customer chooses JAMB, enters the candidate's ID and type; the name is looked up before buying",
+		async () => {
+			await wt.click(
+				page.getByRole("button", { name: "education", exact: true })
+			);
+			const dialog = page.getByRole("dialog").last();
+			await wt.choose(dialog.locator("select").first(), { label: "JAMB" });
+			await wt.type(dialog.getByPlaceholder("2").first(), "1");
+			await wt.type(dialog.getByPlaceholder("2").nth(1), "1234567890");
+			await wt.choose(dialog.getByRole("combobox").nth(1), { label: "UTME" });
+			await wt.click(dialog.getByRole("button", { name: "proceed" }));
+			await expect(dialog).toContainText("TUNDE BELLO");
+			await wt.click(dialog.getByRole("button", { name: "buy", exact: true }));
+			await wt.click(dialog.getByRole("textbox", { name: /Character 1/ }));
+			await wt.typeHere(CUSTOMER_PIN);
+			await closeSuccess(wt);
+		}
+	);
+}
