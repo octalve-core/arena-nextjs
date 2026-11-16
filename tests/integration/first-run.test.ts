@@ -94,7 +94,10 @@ describe("first-run setup on an empty database", () => {
 		// the lock was released, so the owner can try again
 		const { default: SetupLock } =
 			await import("@/server/models/setup-lock.model");
-		expect(await SetupLock.countDocuments()).toBe(0);
+		// the response is sent before the lock is deleted, so wait for the release
+		await vi.waitFor(async () => {
+			expect(await SetupLock.countDocuments()).toBe(0);
+		});
 	});
 
 	it("two simultaneous setups: exactly one wins (ISS-0018: the agent needs no BVN)", async () => {
