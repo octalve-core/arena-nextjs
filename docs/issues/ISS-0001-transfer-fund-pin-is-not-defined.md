@@ -1,6 +1,6 @@
 # ISS-0001 — `transferFund` reads an undefined `pin`
 
-Severity: High · Status: Open (preserved from legacy)
+Severity: High · Status: Fixed
 Affects: `PUT /api/v1/wallet/manage-wallet`
 Where: `src/server/modules/wallet/wallet.controller.ts:2300` and `:2308`
 
@@ -12,9 +12,9 @@ Where: `src/server/modules/wallet/wallet.controller.ts:2300` and `:2308`
 
 For a web/app (non-API) user whose wallet has a PIN set, the handler throws `ReferenceError: pin is not defined`, which the surrounding `catch` turns into a 500. Static analysis; not exercised against a live wallet, confirm before prioritising.
 
-## Suggested fix
+## Fix
 
-Destructure `pin` from `req.body` with the other fields and validate it in the route (`check("pin")`).
+`pin` is read from `req.body` like every other purchase endpoint (`data`, `airtime`, ...); both markers removed. Tests: `tests/unit/wallet-fixes.test.ts` (PIN required, wrong PIN, right PIN reaches the balance check, no-PIN wallet and API channel). The client has no wallet-to-wallet transfer screen, so only the API reached this path.
 
 ## How it was found
 

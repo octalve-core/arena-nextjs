@@ -254,6 +254,7 @@ const UserProfile = () => {
 				<div className="mb-3">
 					<label htmlFor="email">Email</label>
 					<input
+						id="email"
 						type="email"
 						required
 						name="email"
@@ -265,6 +266,7 @@ const UserProfile = () => {
 				<div className="mb-3">
 					<label htmlFor="telephone">Phone number</label>
 					<input
+						id="telephone"
 						type="tel"
 						required
 						name="telephone"

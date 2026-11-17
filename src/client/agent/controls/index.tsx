@@ -1,9 +1,10 @@
 import React, { useState, useEffect, useContext } from "react";
-import { useNavigate, useParams } from "@/client/lib/router";
+import { Link, useParams } from "@/client/lib/router";
 import { Container } from "reactstrap";
 import { ModalComponents } from "../../components";
 import { GlobalState } from "../../store/Context";
 import { Buttons } from "../../utils";
+import { WalletForm } from "../wallets/manual";
 
 const Controls = () => {
 	let { setStateName } = useContext(GlobalState);
@@ -11,26 +12,10 @@ const Controls = () => {
 		setStateName("Controls");
 		// eslint-disable-next-line react-hooks/exhaustive-deps
 	}, []);
-	let navigate = useNavigate(),
-		params = useParams(),
+	let params = useParams(),
 		controlsTab = [
 			{ name: "manual top up", type: "link", link: `/${params?.page}/manual` },
 			{ name: "add transaction", type: "link", link: `/transactions/add` },
-			// {
-			// 	name: "TV subscription",
-			// 	type: "link",
-			// 	link: `/${params?.page}/tv-subscriptions`,
-			// },
-			// {
-			// 	name: "bills plans",
-			// 	type: "link",
-			// 	link: `/${params?.page}/bills`,
-			// },
-			// {
-			// 	name: "broadcast",
-			// 	type: "link",
-			// 	link: `/${params?.page}/broadcasts`,
-			// },
 			{ name: "give bonus", type: "link", link: `/${params?.page}/bonus` },
 		];
 
@@ -44,18 +29,13 @@ const Controls = () => {
 					<div className="row mx-0 g-2 g-md-4">
 						{controlsTab?.map((it, i) => (
 							<div className="col-6 p-1 p-md-3" key={i}>
-								<button
+								<Link
+									to={it?.link}
 									style={{ borderRadius: "30px" }}
-									onClick={() => {
-										if (it?.type === "link") {
-											navigate(it?.link);
-										} else if (it?.type === "button") {
-										}
-									}}
 									className="btn btn-outline-primary1 py-2 py-md-3 text-capitalize w-100 textTrunc"
 								>
 									<span className="textTrunc">{it?.name}</span>
-								</button>
+								</Link>
 							</div>
 						))}
 					</div>
@@ -298,48 +278,4 @@ export const MakeWallet = ({ isOpen, back, user }: any) => {
 // 	);
 // };
 
-export const WalletForm = ({ state, textChange }: any) => {
-	return (
-		<form className="row mx-0">
-			<div className="form mb-3">
-				<label htmlFor="type">Type</label>
-				<select
-					value={state?.type}
-					onChange={textChange("type")}
-					className="form-control rounded10 py-3 form-select"
-				>
-					<option value="">Choose type</option>
-					<option value="wallet">Wallet ID</option>
-					<option value="email">User Email</option>
-					<option value="telephone">User Number</option>
-				</select>
-			</div>
-			<div className="form mb-3">
-				<label htmlFor="id">ID</label>
-				<input
-					type={
-						state?.type === "email"
-							? "email"
-							: state?.type === "telephone"
-								? "tel"
-								: "text"
-					}
-					value={state?.user}
-					onChange={textChange("user")}
-					className="form-control rounded10 py-3"
-					placeholder="1234567890"
-				/>
-			</div>
-			<div className="form mb-3">
-				<label htmlFor="wallet">Amount</label>
-				<input
-					type="number"
-					value={state?.amount}
-					onChange={textChange("amount")}
-					className="form-control rounded10 py-3"
-					placeholder="2000"
-				/>
-			</div>
-		</form>
-	);
-};
+export { WalletForm };

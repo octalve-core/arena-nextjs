@@ -160,6 +160,7 @@ export default function DevEmailInbox() {
 		setSeen(prev => new Set([...prev, ...ids]));
 		writeSeen([...new Set([...seen, ...ids])]);
 		setFilter("");
+		setSelectedId(null); // reopening starts at the list, newest first, not inside the last message
 		setOpen(false);
 	}, [emails, seen]);
 

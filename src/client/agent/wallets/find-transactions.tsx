@@ -137,7 +137,7 @@ export const FindDetails = ({
 				<>
 					{!notype && (
 						<div className="mb-4">
-							<label htmlFor="Type">Type</label>
+							<label htmlFor="type">Type</label>
 							<select
 								className="form-control py-3 py-md-4 text-capitalize form-select"
 								name="type"
@@ -157,7 +157,7 @@ export const FindDetails = ({
 						</div>
 					)}
 					<div className="mb-4">
-						<label htmlFor="Network">Network</label>
+						<label htmlFor="network">Network</label>
 						<select
 							className="form-control py-3 py-md-4 text-capitalize form-select"
 							name="network"
@@ -175,7 +175,7 @@ export const FindDetails = ({
 						</select>
 					</div>
 					<div className="mb-4">
-						<label htmlFor="Category">Category</label>
+						<label htmlFor="category">Category</label>
 						<select
 							className="form-control py-3 py-md-4 text-capitalize form-select"
 							name="category"
@@ -205,7 +205,7 @@ export const FindDetails = ({
 					</div>
 					{filter && (
 						<div className="mb-4">
-							<label htmlFor="Status">Status</label>
+							<label htmlFor="status">Status</label>
 							<select
 								className="form-control py-3 py-md-4 text-capitalize form-select"
 								name="status"

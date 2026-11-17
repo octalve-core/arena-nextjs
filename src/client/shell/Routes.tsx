@@ -1,4 +1,6 @@
-import React, { useContext, useState, useEffect } from "react";
+import React, { useContext, useState, useEffect, useMemo } from "react";
+import { hasDashboardLayout, pageHeading } from "./layout";
+import AppLogo from "../components/app-logo";
 import { useLocation } from "@/client/lib/router";
 import { ToastContainer } from "react-toastify";
 import {
@@ -10,6 +12,7 @@ import {
 	ModalComponents,
 } from "../components";
 import { GlobalState } from "../store/Context";
+import { priorityNotices } from "../lib/notices";
 import PageRender from "./PageRender";
 const gif = "/Assets/59945-success-confetti.gif";
 const gif2 = "/Assets/icons8-cancel.gif";
@@ -42,43 +45,47 @@ const Routers = () => {
 
 	const pathSegments = location.pathname.split("/").filter(Boolean);
 	const isHomePath = pathSegments.length === 0;
-	const showDashboardLayout = auth?.user && location.pathname === "/dashboard";
+	const showDashboardLayout = hasDashboardLayout(
+		location.pathname,
+		!!auth?.user
+	);
 
-	let [notifyList, setNotifyList] = useState<any>([]),
-		[isOpen, setIsOpen] = useState<any>(false),
-		[keepOpen, setKeepOpen] = useState<any>("open");
+	// The "Be informed" pop-up: the signed-in person's unseen priority notifications, five seconds after they
+	// arrive. Everything is tied to WHO is signed in: the list is derived from the store (so it is empty once
+	// nobody is), and "shown" and "dismissed" remember the person they were for. It used to live in state that
+	// survived signing out, so the next person on the same tab could see the last person's notices, or never
+	// be shown their own (ISS-0034).
+	const userId = auth?.user?._id ? String(auth.user._id) : "";
+	const notifyList = useMemo(
+		() => priorityNotices(notifications?.incoming, userId),
+		[notifications?.incoming, userId]
+	);
+	const [shownFor, setShownFor] = useState<string>("");
+	const [dismissedFor, setDismissedFor] = useState<string>("");
+	const pending = notifyList.length > 0;
 
 	useEffect(() => {
-		if (notifications?.incoming?.length > 0) {
-			let res = notifications?.incoming?.filter(
-				item => item?.priority && !item?.isNotifiedTo?.includes(auth?.user?._id)
-			);
-			if (res?.length > 0) setNotifyList(res);
+		if (!userId) {
+			setShownFor("");
+			setDismissedFor("");
+			return;
 		}
-	}, [notifications?.incoming, auth?.user]);
+		if (!pending || dismissedFor === userId) return;
+		const timer = setTimeout(() => setShownFor(userId), 5000);
+		return () => clearTimeout(timer);
+	}, [userId, pending, dismissedFor]);
 
-	useEffect(() => {
-		if (notifyList?.length > 0 && !isOpen && keepOpen === "open") {
-			setTimeout(() => {
-				setIsOpen(true);
-			}, 5000);
-		} else {
-			setIsOpen(false);
-		}
-		if (notifyList?.length === 0 || keepOpen !== "open") setIsOpen(false);
-		// eslint-disable-next-line react-hooks/exhaustive-deps
-	}, [notifyList?.length, keepOpen]);
+	const isOpen = !!userId && shownFor === userId && pending;
 
 	let markAsNotified = async () => {
-		for (let m = 0; m < notifyList.length; m++) {
-			await manageNotify(null, notifyList?.[m]?._id, "prior");
-		}
-		setIsOpen(false);
+		setDismissedFor(userId);
+		setShownFor("");
+		for (const item of notifyList) await manageNotify(null, item?._id, "prior");
 	};
 
 	return (
 		<>
-			<ToastContainer autoClose={false} />
+			<ToastContainer autoClose={7000} pauseOnHover closeOnClick />
 			{showDashboardLayout ? (
 				<>
 					<Sidebar />
@@ -86,12 +93,21 @@ const Routers = () => {
 				</>
 			) : ["DataArena"]?.includes(process.env.NEXT_PUBLIC_AGENT_NAME) ||
 			  ["DataArena"]?.includes(process.env.NEXT_PUBLIC_PROVIDER_NAME) ? (
-				<></>
+				// This deployment has no site header, so every public page except the landing page (which has its
+				// own) was a dead end: no way back. A logo that links home is the smallest fix.
+				isHomePath ? (
+					<></>
+				) : (
+					<div className="container py-3">
+						<AppLogo height="30px" />
+					</div>
+				)
 			) : (
 				<Header />
 				// ""
 			)}
-			<div className={showDashboardLayout ? "home" : ""}>
+			<main id="main-content" className={showDashboardLayout ? "home" : ""}>
+				<h1 className="visually-hidden">{pageHeading(location.pathname)}</h1>
 				{showDashboardLayout ? <DefaultHeader /> : <></>}
 				{isHomePath ? (
 					auth?.user?.privilege === "agent" ? (
@@ -106,7 +122,7 @@ const Routers = () => {
 				) : pathSegments.length <= 3 ? (
 					<PageRender />
 				) : null}
-			</div>
+			</main>
 			{auth?.user ||
 			["DataArena"]?.includes(process.env.NEXT_PUBLIC_AGENT_NAME) ||
 			["Spike Mobile"]?.includes(process.env.NEXT_PUBLIC_PROVIDER_NAME) ? (
@@ -168,7 +184,6 @@ const Routers = () => {
 				size={"sm"}
 				borderNone={"borderNone"}
 				toggle={() => {
-					setKeepOpen("close");
 					markAsNotified();
 				}}
 			>
@@ -194,7 +209,6 @@ const Routers = () => {
 					))}
 					<button
 						onClick={() => {
-							setKeepOpen("close");
 							markAsNotified();
 						}}
 						className="btn btn-primary1 py-2 py-md-3 text-capitalize mx-auto my-3 px-3 px-md-5"

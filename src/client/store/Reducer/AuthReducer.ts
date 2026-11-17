@@ -85,7 +85,8 @@ const AuthReducer = (state = initialState, { type, payload }: any) => {
 			return { ...state, isPassword: false };
 		case LOGOUT:
 			localStorage.removeItem(TOKEN);
-			return initialState;
+			// initialState.token was read from storage once, when the app loaded: signed out means no token
+			return { ...initialState, token: null };
 		default:
 			return state;
 	}

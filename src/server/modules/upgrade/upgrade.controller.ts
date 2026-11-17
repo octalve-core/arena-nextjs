@@ -3,13 +3,12 @@ import { validationResult } from "express-validator";
 import { isValidObjectId } from "../../middleware/auth";
 import { ErrorResponse, numberWithCommas } from "../../lib/api-helpers";
 import BecomeAgentModel from "../../models/become-agent.model";
-import NotificationModel from "../../models/notification.model";
 import UseCaseModel from "../../models/use-case.model";
-import UserModel from "../../models/user.model";
-import WalletHistory from "../../models/wallet-history.model";
-import WalletModel from "../../models/wallet.model";
-import { getSerialNo } from "../data/data.controller";
-import moment from "moment";
+import { walletRepository } from "../../repositories/wallet.repository";
+import { ServiceError, respondServiceError } from "../../lib/service-error";
+import { purchaseContextOf } from "../../lib/request-context";
+import { approveUpgrade, declineUpgrade } from "./upgrade.service";
+import { notifyAgents } from "../notification/notify-agents";
 
 export const becomeAnAgentTopUser = async (
 	req: ApiRequest,
@@ -43,7 +42,7 @@ export const becomeAnAgentTopUser = async (
 			]);
 
 		let usecase = await UseCaseModel.find();
-		let wallet = await WalletModel.findOne({ user: req?.user?._id });
+		let wallet = await walletRepository.findByUser(req?.user?._id);
 
 		if (!wallet)
 			return ErrorResponse(
@@ -115,7 +114,9 @@ export const becomeAnAgentTopUser = async (
 				"privilege"
 			);
 
+		// the person's own unanswered request (it used to be anybody's, so one waiting customer blocked everyone)
 		let findRequest = await BecomeAgentModel.findOne({
+			user: req?.user?._id,
 			status: false,
 			privilege,
 		});
@@ -171,21 +172,11 @@ export const becomeAnAgentTopUser = async (
 
 		await newAgent?.save();
 
-		let findAllAgent = await UserModel.find({ privilege: "agent" }),
-			allArr = [];
-
-		for (let a = 0; a < findAllAgent.length; a++) {
-			allArr?.push(findAllAgent?.[a]?._id);
-		}
-
 		try {
-			var newNotification = new NotificationModel({
-				user: req?.user?._id,
-				recipients: [...allArr?.reverse()],
+			await notifyAgents({
+				from: req?.user?._id,
 				message: `${req?.user?.lastName} ${req?.user?.firstName} of privilege:${req?.user?.privilege} submitted a request to become a ${privilege}`,
-				priority: true,
 			});
-			await newNotification.save();
 		} catch (error) {
 			console.log({ error: error.message });
 			return ErrorResponse(res, 400, error.message);
@@ -214,131 +205,20 @@ export const approveBecomeAnAgentTopUser = async (
 
 		let { id } = req?.params;
 
-		let checkId = isValidObjectId(id);
+		if (!isValidObjectId(id))
+			return ErrorResponse(res, 400, "Invalid id", "id");
 
-		if (!checkId) return ErrorResponse(res, 400, "Invalid id", "id");
-
-		let findId = await BecomeAgentModel.findById(id);
-
-		if (!findId) return ErrorResponse(res, 404, "Request data not found", "id");
-
-		if (findId?.status)
-			return ErrorResponse(res, 404, `Request data already responded to`, "id");
-
-		let { privilege, user } = findId;
-
-		let usecase = await UseCaseModel.find();
-		let wallet = await WalletModel.findOne({ user }),
-			amount = 0;
-
-		if (privilege === "reseller") {
-			amount = usecase?.[0]?.resellerUpgradeFee;
-			if (Number(usecase?.[0]?.resellerUpgradeFee) > Number(wallet?.available))
-				return ErrorResponse(
-					res,
-					400,
-					`User currently do not have sufficient wallet fund to proceed. Wallet: NGN ${numberWithCommas(
-						Number(wallet?.available).toFixed(2)
-					)}; Fee: NGN ${numberWithCommas(
-						Number(usecase?.[0]?.resellerUpgradeFee).toFixed(2)
-					)}`,
-					"wallet"
-				);
-		}
-
-		if (privilege === "topuser") {
-			amount = usecase?.[0]?.topuserUpgradeFee;
-			if (Number(usecase?.[0]?.topuserUpgradeFee) > Number(wallet?.available))
-				return ErrorResponse(
-					res,
-					400,
-					`User currently do not have sufficient wallet fund to proceed. Wallet: NGN ${numberWithCommas(
-						Number(wallet?.available).toFixed(2)
-					)}; Fee: NGN ${numberWithCommas(
-						Number(usecase?.[0]?.topuserUpgradeFee).toFixed(2)
-					)}`,
-					"wallet"
-				);
-		}
-
-		try {
-			let today = moment(moment().subtract(24, "hours"));
-			let date = today.toISOString();
-
-			var wallet_item_id = await getSerialNo(res, WalletHistory, "WH|W", {
-				user,
-				title: "wallet",
-				createdAt: {
-					$gte: date,
-				},
-			});
-		} catch (error) {
-			console.log({ error: error.message });
-			return ErrorResponse(res, 400, error.message, "model");
-		}
-
-		var newHistory = new WalletHistory({
-			transaction: findId?._id,
-			user,
-			prevBalance: wallet?.available,
-			balance: Number(wallet?.available) - Number(amount),
-			usage: "upgrade",
-			description: `Upgrade to ${privilege} fee`,
-			amount,
-			item_id: wallet_item_id,
-			transPath: "BecomeAgent",
-		});
-
-		await newHistory?.save();
-
-		await WalletModel.findOneAndUpdate(
-			{ user },
-			{
-				available: Number(wallet?.available) - Number(amount),
-			},
-			{ new: true }
-		);
-
-		await UserModel.findByIdAndUpdate(
-			user,
-			{
-				privilege,
-			},
-			{ new: true }
-		);
-
-		await BecomeAgentModel.findByIdAndUpdate(
-			findId?._id,
-			{
-				status: true,
-				statusText: "approved",
-			},
-			{ new: true }
-		);
-
-		try {
-			var newNotification = new NotificationModel({
-				user: req?.user?._id,
-				recipients: [user],
-				message: `Your request to be a ${privilege} has been approved`,
-				priority: true,
-			});
-			await newNotification.save();
-		} catch (error) {
-			console.log({ error: error.message });
-			return ErrorResponse(res, 400, error.message);
-		}
-
-		let sendDetail = await BecomeAgentModel.findById(findId?._id).populate(
-			"user",
-			"email lastName firstName avatar privilege"
+		const { privilege, request } = await approveUpgrade(
+			purchaseContextOf(req),
+			id
 		);
 
 		res.json({
-			msg: `${sendDetail?.user?.lastName} upgraded to ${privilege}`,
-			data: sendDetail,
+			msg: `${request?.user?.lastName} upgraded to ${privilege}`,
+			data: request,
 		});
 	} catch (error) {
+		if (error instanceof ServiceError) return respondServiceError(res, error);
 		return res.status(500).json({
 			error: [{ msg: `Server Error: ${error.message}` }],
 		});
@@ -359,52 +239,21 @@ export const declineBecomeAnAgentTopUser = async (
 		let { id } = req?.params,
 			{ reason } = req?.body;
 
-		let checkId = isValidObjectId(id);
+		if (!isValidObjectId(id))
+			return ErrorResponse(res, 400, "Invalid id", "id");
 
-		if (!checkId) return ErrorResponse(res, 400, "Invalid id", "id");
-
-		let findId = await BecomeAgentModel.findById(id);
-
-		if (!findId) return ErrorResponse(res, 404, "Data not found", "id");
-
-		if (findId?.status)
-			return ErrorResponse(res, 404, `Request data already responded to`, "id");
-
-		let { privilege, user } = findId;
-
-		await BecomeAgentModel.findByIdAndUpdate(
-			findId?._id,
-			{
-				status: true,
-				statusText: "declined",
-				reason,
-			},
-			{ new: true }
-		);
-
-		try {
-			var newNotification = new NotificationModel({
-				user: req?.user?._id,
-				recipients: [user],
-				message: `Your request to be a ${privilege} has been declined.\n Reason: ${reason}`,
-				priority: true,
-			});
-			await newNotification.save();
-		} catch (error) {
-			console.log({ error: error.message });
-			return ErrorResponse(res, 400, error.message);
-		}
-
-		let sendDetail = await BecomeAgentModel.findById(findId?._id).populate(
-			"user",
-			"email lastName firstName avatar privilege"
+		const { privilege, request } = await declineUpgrade(
+			purchaseContextOf(req),
+			id,
+			reason
 		);
 
 		res.json({
-			msg: `${sendDetail?.user?.lastName} upgrading request to ${privilege} declined`,
-			data: sendDetail,
+			msg: `${request?.user?.lastName} upgrading request to ${privilege} declined`,
+			data: request,
 		});
 	} catch (error) {
+		if (error instanceof ServiceError) return respondServiceError(res, error);
 		return res.status(500).json({
 			error: [{ msg: `Server Error: ${error.message}` }],
 		});

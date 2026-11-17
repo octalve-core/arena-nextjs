@@ -1,6 +1,6 @@
 # ISS-0007 — Converter-number rollback uses an undefined `newConversion`
 
-Severity: Low · Status: Open (preserved from legacy)
+Severity: Low · Status: Fixed
 Affects: `POST /api/v1/airtime/converter-number`
 Where: `src/server/modules/airtime/airtime-converter.controller.ts:439` and `:441`
 
@@ -12,9 +12,9 @@ Where: `src/server/modules/airtime/airtime-converter.controller.ts:439` and `:44
 
 The success path works. When any step fails, the `catch` rollback itself throws `ReferenceError`, so the client gets a generic 500 instead of the original error, and nothing is rolled back.
 
-## Suggested fix
+## Fix
 
-Declare the variable above the `try`, and delete through `ConversionNumber`.
+`newConversion` is declared outside the `try`, and the cleanup deletes from `ConversionNumber` (it targeted `AirtimeConverter`, the wrong model). Tests: `tests/unit/converter-fixes.test.ts`.
 
 ## How it was found
 

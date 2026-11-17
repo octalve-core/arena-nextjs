@@ -233,14 +233,17 @@ export const manageUserActiveness =
 	};
 
 export const loadAllPending = (data?) => async (dispatch?) => {
+	// The server needs one of virtual | card | transfer. A call without a type (manageWallet used to make one after
+	// every top-up) could only be answered with a 404, so it is not sent (ISS-0027).
+	if (!data?.type) return;
 	dispatch(clearErrors());
 	if (data?.search) dispatch({ type: SEARCH_PENDING_HISTORY_LOADING });
 	try {
+		const query = new URLSearchParams({ type: data.type });
+		if (data?.limit) query.set("limit", String(data.limit));
+		if (data?.search) query.set("search", data.search);
 		let res = await axios.get(
-			`/api/v1/wallet/manage-pending-history?type=${data?.type}
-			${data?.limit ? `&limit=${data?.limit}` : ""}
-			${data?.search ? `&search=${data?.search}` : ""}
-			`
+			`/api/v1/wallet/manage-pending-history?${query.toString()}`
 		);
 		dispatch({
 			type:

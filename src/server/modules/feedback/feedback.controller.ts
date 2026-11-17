@@ -1,7 +1,7 @@
 import type { ApiRequest, ApiResponse } from "../../http/types";
 import { validationResult } from "express-validator";
 import ContactUsModel from "../../models/contact.model";
-import { APIfeatures, pagination } from "../../lib/api-helpers";
+import { APIfeatures, ErrorResponse, pagination } from "../../lib/api-helpers";
 import { EmailGmail } from "../../lib/mailer";
 
 // @route POST /cedo/feedback
@@ -49,7 +49,6 @@ export const createMessage = async (req: ApiRequest, res: ApiResponse) => {
 			console.log({
 				errorBody: error?.response?.body?.errors,
 			});
-			// @ts-expect-error LEGACY BUG: variable is undefined/uninitialised here; throws ReferenceError at runtime (see docs/issues)
 			if (error) return ErrorResponse(res, 400, error.message);
 		}
 
@@ -76,8 +75,7 @@ export const getAllMessages = async (req: ApiRequest, res: ApiResponse) => {
 			req.query,
 			"-createdAt"
 		)
-			// @ts-expect-error typing debt: legacy JS, not yet typed
-			.filtering()
+			// no .filtering(): APIfeatures has none (it threw a TypeError); like every other list it sorts and paginates
 			.sorting()
 			.paginating();
 

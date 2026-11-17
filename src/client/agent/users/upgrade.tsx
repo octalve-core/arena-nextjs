@@ -10,6 +10,7 @@ const user = "/Assets/avatar3.png";
 import moment from "moment";
 import { BiCog } from "react-icons/bi";
 import { ModalComponents } from "../../components";
+import { IconButton } from "../../components/icon-button";
 
 const UpgradeMain = () => {
 	let { setStateName, upgrade, numberWithCommas } = useContext(GlobalState);
@@ -104,8 +105,9 @@ export const UserListOne = () => {
 		else setLoading2(true);
 
 		await manageUpgrade({ ...mainUser, reason }, type);
-		if (type === "approve") setLoading2(false);
-		else setLoading2(false);
+		// both, whichever was pressed: "approve" used to be left spinning (and so disabled) for every later request
+		setLoading(false);
+		setLoading2(false);
 
 		setSubmit(true);
 	};
@@ -124,6 +126,9 @@ export const UserListOne = () => {
 				</div>
 				<div className="col textTrunc text-uppercase fontReduce fw-bold Lexend">
 					privilege
+				</div>
+				<div className="col textTrunc text-uppercase fontReduce fw-bold Lexend">
+					wants to be
 				</div>
 				<div className="col textTrunc text-uppercase fontReduce fw-bold Lexend">
 					status
@@ -163,34 +168,39 @@ export const UserListOne = () => {
 							<div className="col fontReduce2 textTrunc my-auto  text-capitalize">
 								{item?.user?.privilege}
 							</div>
+							{/* what is being asked for: the agent charges a fee by approving, so it must be on screen */}
+							<div className="col fontReduce2 textTrunc my-auto  text-capitalize">
+								{item?.privilege}
+							</div>
 							<div className="col fontReduce2 textTrunc my-auto  text-capitalize">
 								{item?.statusText}
 							</div>
-							<div
-								className="col fontReduce2 textTrunc my-auto myCursor text-center"
-								onClick={
-									!item?.status
-										? () => {
-												setMainUser(item);
-												toggle();
-											}
-										: () => {}
-								}
-							>
-								<BiCog className="iconDash" />
+							<div className="col fontReduce2 textTrunc my-auto text-center">
+								{!item?.status && (
+									<IconButton
+										label={`Answer ${item?.user?.lastName} ${item?.user?.firstName}'s ${item?.privilege} request`}
+										onClick={() => {
+											setMainUser(item);
+											toggle();
+										}}
+									>
+										<BiCog className="iconDash" aria-hidden="true" />
+									</IconButton>
+								)}
 							</div>
 						</div>
 					))
 				)}
 			</div>
 			<ModalComponents
-				title={`Manage ${mainUser?.user?.lastName} ${mainUser?.user?.firstName}'s Request`}
+				title={`${mainUser?.user?.lastName} ${mainUser?.user?.firstName}'s request to become a ${mainUser?.privilege}`}
 				isOpen={isOpen}
 				back={toggle}
 			>
 				<div className="mb-3">
 					<label htmlFor="Decline">If decline, Give reason</label>
 					<textarea
+						id="Decline"
 						name="Decline"
 						className="form-control py-3"
 						placeholder="Give reason for the decline"

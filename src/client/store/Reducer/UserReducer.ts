@@ -216,7 +216,7 @@ export const NotificationReducer = (state = initialState2, action?) => {
 			return {
 				...state,
 				isAdded: true,
-				outgoing: [data, ...state?.outgoing],
+				outgoing: [data, ...(state?.outgoing ?? [])],
 				paginate: {
 					...state?.paginate,
 					result: state?.paginate?.result + 1,
@@ -245,7 +245,7 @@ export const NotificationReducer = (state = initialState2, action?) => {
 				outgoing: DeleteData(state?.outgoing, payload),
 			};
 		case LOGOUT:
-			return initialState;
+			return initialState2;
 		default:
 			return state;
 	}

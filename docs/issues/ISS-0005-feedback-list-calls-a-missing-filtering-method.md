@@ -1,6 +1,6 @@
 # ISS-0005 — Feedback list calls `APIfeatures.filtering()`, which does not exist
 
-Severity: Medium · Status: Open (preserved from legacy)
+Severity: Medium · Status: Fixed
 Affects: `GET /api/v1/feedback` (agents)
 Where: `src/server/modules/feedback/feedback.controller.ts:80`; class in `src/server/lib/api-helpers.ts`
 
@@ -12,9 +12,9 @@ Where: `src/server/modules/feedback/feedback.controller.ts:80`; class in `src/se
 
 `TypeError: ...filtering is not a function`; the agent's feedback list fails.
 
-## Suggested fix
+## Fix
 
-Implement `filtering()` (or remove the call).
+The call to a `filtering()` method that `APIfeatures` never had is removed; the list sorts (newest first) and paginates like every other list. (The admin list has no UI; the client only POSTs from the contact page.) Tests: `tests/unit/feedback-fixes.test.ts`.
 
 ## How it was found
 

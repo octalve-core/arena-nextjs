@@ -221,12 +221,13 @@ const ConvertTop = () => {
 					</div>
 					{state?.network && (
 						<div className="mb-3 col-md-6">
-							<label className="text-capitalize" htmlFor="name">
+							<label className="text-capitalize" htmlFor="convert-send-to">
 								Number to send to
 							</label>
 							<input
 								type="text"
-								name="reference"
+								name="send_to"
+								id="convert-send-to"
 								className="form-control py-3 py-md-4 bg-transparent rounded20"
 								value={state?.send_to}
 								readOnly
@@ -234,7 +235,7 @@ const ConvertTop = () => {
 						</div>
 					)}
 					<div className="mb-3 col-md-6">
-						<label className="text-capitalize" htmlFor="network">
+						<label className="text-capitalize" htmlFor="credit_mode">
 							Credit mode
 						</label>
 						<select
@@ -252,13 +253,14 @@ const ConvertTop = () => {
 						</select>
 					</div>
 					<div className="mb-3 col-md-6">
-						<label className="text-capitalize" htmlFor="name">
+						<label className="text-capitalize" htmlFor="convert-phone">
 							Phone number
 						</label>
 						<input
 							type="text"
 							required
 							name="reference"
+							id="convert-phone"
 							className="form-control py-3 py-md-4 bg-transparent rounded20"
 							value={state?.reference}
 							onChange={textChange("reference")}
@@ -288,7 +290,10 @@ const ConvertTop = () => {
 								</select>
 							</div>
 							<div className="mb-3 col-md-6">
-								<label className="text-capitalize" htmlFor="name">
+								<label
+									className="text-capitalize"
+									htmlFor="convert-account-number"
+								>
 									Bank account
 								</label>
 								<input
@@ -296,6 +301,7 @@ const ConvertTop = () => {
 									className="form-control py-3 py-md-4 bg-transparent rounded20"
 									required
 									name="account_number"
+									id="convert-account-number"
 									readOnly={validateLoading}
 									value={state?.account_number}
 									onChange={textChange("account_number")}
@@ -303,13 +309,17 @@ const ConvertTop = () => {
 							</div>
 							{state?.account_name && state?.account_number?.length === 10 && (
 								<div className="mb-3 col-md-6">
-									<label className="text-capitalize" htmlFor="name">
+									<label
+										className="text-capitalize"
+										htmlFor="convert-account-name"
+									>
 										Account name
 									</label>
 									<input
 										type="text"
 										required
 										name="account_name"
+										id="convert-account-name"
 										readOnly
 										className="form-control py-3 py-md-4 bg-transparent rounded20"
 										value={state?.account_name}
@@ -320,13 +330,14 @@ const ConvertTop = () => {
 						</>
 					)}
 					<div className="mb-3 col-md-6">
-						<label className="text-capitalize" htmlFor="name">
+						<label className="text-capitalize" htmlFor="convert-amount">
 							Amount
 						</label>
 						<input
 							type="number"
 							required
 							name="amount"
+							id="convert-amount"
 							className="form-control py-3 py-md-4 bg-transparent rounded20"
 							value={state?.amount}
 							onChange={textChange("amount")}
@@ -334,12 +345,13 @@ const ConvertTop = () => {
 					</div>
 					{state?.amount && (
 						<div className="mb-3 col-md-6">
-							<label className="text-capitalize" htmlFor="name">
+							<label className="text-capitalize" htmlFor="convert-return">
 								Return Amount
 							</label>
 							<input
 								type="number"
-								name="amount"
+								name="return_amount"
+								id="convert-return"
 								readOnly
 								className="form-control py-3 py-md-4 bg-transparent rounded20"
 								value={returnValue}
@@ -441,13 +453,14 @@ const ConvertAgentTop = () => {
 							<div className="col textTrunc fontReduce2">
 								{item?.percentage}
 							</div>
-							<div
-								className="col textTrunc fontReduce2 myCursor text-info"
+							<button
+								type="button"
+								className="col textTrunc fontReduce2 text-info text-uppercase text-start border-0 bg-transparent p-0"
+								aria-label={`Edit the ${item?.network} number`}
 								onClick={() => setIsUpdateNumber(item)}
 							>
-								{" "}
-								edit{" "}
-							</div>
+								edit
+							</button>
 						</div>
 					))}
 				</div>
@@ -489,7 +502,7 @@ const ConvertAgentTop = () => {
 						</select>
 					</div>
 					<div className="mb-3">
-						<label className="text-capitalize" htmlFor="name">
+						<label className="text-capitalize" htmlFor="telephone">
 							telephone
 						</label>
 						<input
@@ -506,7 +519,7 @@ const ConvertAgentTop = () => {
 						/>
 					</div>
 					<div className="mb-3">
-						<label className="text-capitalize" htmlFor="name">
+						<label className="text-capitalize" htmlFor="percentage">
 							Percentage
 						</label>
 						<input
@@ -540,7 +553,7 @@ const ConvertAgentTop = () => {
 				}}
 			>
 				<div className="mb-3">
-					<label className="text-capitalize" htmlFor="name">
+					<label className="text-capitalize" htmlFor="update-telephone">
 						telephone
 					</label>
 					<input
@@ -548,7 +561,7 @@ const ConvertAgentTop = () => {
 						className="form-control py-3 py-md-4 text-capitalize"
 						maxLength={11}
 						name="telephone"
-						id="telephone"
+						id="update-telephone"
 						value={isUpdateNumber?.telephone}
 						onChange={(e?) =>
 							setIsUpdateNumber({
@@ -560,14 +573,14 @@ const ConvertAgentTop = () => {
 					/>
 				</div>
 				<div className="mb-3">
-					<label className="text-capitalize" htmlFor="name">
+					<label className="text-capitalize" htmlFor="update-percentage">
 						Percentage
 					</label>
 					<input
 						type="number"
 						className="form-control py-3 py-md-4 text-capitalize"
 						name="percentage"
-						id="percentage"
+						id="update-percentage"
 						value={isUpdateNumber?.percentage}
 						onChange={(e?) =>
 							setIsUpdateNumber({
@@ -722,24 +735,33 @@ const ConverterHistory = () => {
 							</div>
 							<div className="col textTrunc my-auto btn-group fontReduce2 w-100">
 								<button
+									type="button"
 									onClick={() => setIsView(item)}
+									aria-label={`View conversion ${item?.item_id}`}
+									title="View full details"
 									className="btn  btn-primary1 text-capitalize p-1 p-md-2 w-100 fontReduce2"
 								>
-									<BiDotsHorizontalRounded />
+									<BiDotsHorizontalRounded aria-hidden />
 								</button>
 								{auth?.user?.privilege === "agent" && (
 									<>
 										<button
+											type="button"
 											onClick={() => setIsUpdate(item)}
+											aria-label={`Mark conversion ${item?.item_id} as done`}
+											title="Mark as done"
 											className="btn  btn-success2 text-capitalize p-1 p-md-2 w-100 fontReduce2"
 										>
-											<BiCheck />
+											<BiCheck aria-hidden />
 										</button>
 										<button
+											type="button"
 											onClick={() => setIsDecline(item)}
+											aria-label={`Decline conversion ${item?.item_id}`}
+											title="Decline conversion"
 											className="btn  btn-danger2 text-capitalize p-1 p-md-2 w-100 fontReduce2"
 										>
-											<HiThumbDown />
+											<HiThumbDown aria-hidden />
 										</button>
 									</>
 								)}
@@ -763,7 +785,7 @@ const ConverterHistory = () => {
 				}}
 			>
 				<div className="mb-3">
-					<label className="text-capitalize" htmlFor="name">
+					<label className="text-capitalize" htmlFor="reason">
 						Reason
 					</label>
 					<textarea

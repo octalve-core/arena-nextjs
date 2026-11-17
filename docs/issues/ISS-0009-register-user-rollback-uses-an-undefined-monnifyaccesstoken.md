@@ -1,6 +1,6 @@
 # ISS-0009 — `RegisterUser` rollback uses an undefined `monnifyAccessToken`
 
-Severity: Low · Status: Open (preserved from legacy)
+Severity: Low · Status: Fixed
 Affects: `POST /api/v1/user/register` (failure path with Monnify enabled)
 Where: `src/server/modules/user/user.controller.ts:434`
 
@@ -12,9 +12,9 @@ Where: `src/server/modules/user/user.controller.ts:434`
 
 Deleting the just-created Monnify reserved account during rollback throws.
 
-## Suggested fix
+## Fix
 
-Fetch the token in this scope before the `axios.delete`.
+`monnifyAccessToken` is function-scoped (`var`), so the rollback can authenticate the delete of the reserved account it created. Tests: `tests/unit/register-user.test.ts`.
 
 ## How it was found
 

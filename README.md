@@ -11,7 +11,7 @@ nvm use                      # Node 22 (>= 20.9 works)
 corepack enable              # pnpm 10 (pinned in package.json)
 pnpm install
 cp .env.example .env.local   # fill in at least ACCESS_TOKEN_SECRET and MONGO_URL
-pnpm db:up                   # local MongoDB on 127.0.0.1:27018 (Docker)
+pnpm db:up                   # local MongoDB (single-node replica set) on 127.0.0.1:27018 (Docker)
 pnpm seed                    # two local test accounts (user + agent)
 pnpm dev                     # http://localhost:3000
 ```
@@ -37,7 +37,7 @@ Test output (Playwright report, traces, screenshots, JUnit) is written to `out/`
 ```
 src/app/              Next.js routing only: layout, landing page, catch-all, /api
 src/client/           the browser app (guest/ portal/ agent/ pages, components/, store/, shell/)
-src/server/           the API (modules/<mount>/, models/, middleware/, lib/, http/, views/mail/)
+src/server/           the API (modules/<mount>/ with controller + service, repositories/, models/, middleware/, lib/, http/, views/mail/)
 src/shared/           code used by both sides (imports nothing from client/ or server/)
 docs/                 handover, ADRs, API/page references, issues, history
 e2e/  tests/unit/     Playwright walkthroughs, Vitest unit tests

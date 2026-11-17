@@ -991,6 +991,7 @@ export const getReload = () => async (dispatch?) => {
 	dispatch({ type: SEARCH_RELOAD });
 };
 
+/** Marks a transaction (or several) deleted, failed or successful. Resolves true when it worked, false when it was refused. */
 export const manageTransaction =
 	(data?, type?, criteria?, multiple?, route?) => async (dispatch?) => {
 		try {
@@ -1027,6 +1028,7 @@ export const manageTransaction =
 			}
 
 			dispatch({ type: SET_SUCCESS, payload: res?.data?.msg });
+			return true;
 		} catch (err) {
 			if (err) console.log({ err });
 			if (err) console.log(err?.response ? err?.response?.data : err?.message);
@@ -1043,6 +1045,7 @@ export const manageTransaction =
 						? DELETE_TRANSACTION_FAIL
 						: UPDATE_TRANSACTION_FAIL,
 			});
+			return false;
 		}
 	};
 

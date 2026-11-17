@@ -5,7 +5,7 @@ import { Container } from "reactstrap";
 import "react-calendar/dist/Calendar.css";
 import { UserListOne } from "./Users";
 // import Charts, { LineMixedCharts } from "./Charts";
-import { useNavigate } from "@/client/lib/router";
+import { Link } from "@/client/lib/router";
 import TransactionsFolder from "./Transactions";
 import { productArr } from "./Products";
 import { BecomeAgent } from "./Settings";
@@ -137,34 +137,40 @@ export const CalenderComponent = ({ css }: any) => {
 };
 
 export const FourBoxBar = ({ list }: any) => {
-	let navigate = useNavigate();
 	return (
 		<>
 			<div className="row mx-0 g-2 g-md-4 mb-4 mb-md-5">
 				{list?.map((item, index) => (
 					<div className="col-6 dashHeight dashHeight2" key={index}>
-						<div
-							className="row mx-0 p-2 p-md-3 eachProduct rounded20 text-white h-100"
-							onClick={() => (item?.link ? navigate(item?.link) : {})}
-							style={{
-								background: item?.color,
-							}}
-						>
-							<div className="col-md my-auto d-flex">
-								<img
-									src={item?.icon}
-									className="img-fluid mx-auto"
-									alt="Icon"
-								/>
-							</div>
-							<div className="col-md my-auto text-center">
-								<p className="text2 text2Big m-0">{item?.number}</p>
-								<h6 className="text-capitalize fontReduceBig">{item?.name}</h6>
-							</div>
-							{item.name === "wallet balance" && (
-								<p className="col-12 tw-font-bold m-0">Fund Wallet</p>
-							)}
-						</div>
+						{(() => {
+							const Card: any = item?.link ? Link : "div";
+							return (
+								<Card
+									{...(item?.link ? { to: item.link } : {})}
+									className="row mx-0 p-2 p-md-3 eachProduct rounded20 text-white h-100 text-decoration-none"
+									style={{
+										background: item?.color,
+									}}
+								>
+									<div className="col-md my-auto d-flex">
+										<img
+											src={item?.icon}
+											className="img-fluid mx-auto"
+											alt="Icon"
+										/>
+									</div>
+									<div className="col-md my-auto text-center">
+										<p className="text2 text2Big m-0">{item?.number}</p>
+										<h6 className="text-capitalize fontReduceBig">
+											{item?.name}
+										</h6>
+									</div>
+									{item.name === "wallet balance" && (
+										<p className="col-12 tw-font-bold m-0">Fund Wallet</p>
+									)}
+								</Card>
+							);
+						})()}
 					</div>
 				))}
 			</div>
@@ -174,8 +180,7 @@ export const FourBoxBar = ({ list }: any) => {
 
 export const ProductList = () => {
 	let { auth } = useContext(GlobalState);
-	let [state, setState] = useState<any>([]),
-		navigate = useNavigate();
+	let [state, setState] = useState<any>([]);
 
 	useEffect(() => {
 		setState(productArr?.filter(e => e));
@@ -185,15 +190,13 @@ export const ProductList = () => {
 			<div className="row g-4 mx-0">
 				{state?.map((item, i) => (
 					<div className="col-4 px-2 p-md-3 text-center" key={i}>
-						<div
-							onClick={() =>
-								navigate(
-									item?.link?.includes("converter")
-										? item?.link
-										: `/products${item?.link}`
-								)
+						<Link
+							to={
+								item?.link?.includes("converter")
+									? item?.link
+									: `/products${item?.link}`
 							}
-							className="shadow2 p-3 py-md-5 eachProduct rounded20 h-100 d-flex align-items-center justify-content-center"
+							className="shadow2 p-3 py-md-5 eachProduct rounded20 h-100 d-flex align-items-center justify-content-center text-decoration-none"
 						>
 							<div className="d-flex w-100 flex-column align-items-center justify-content-center">
 								<div className="mb-3">{item?.icon}</div>
@@ -201,7 +204,7 @@ export const ProductList = () => {
 									{item?.name}
 								</h6>
 							</div>
-						</div>
+						</Link>
 					</div>
 				))}
 			</div>

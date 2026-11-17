@@ -203,12 +203,13 @@ const ManualCables = ({ category, setCategory }: any) => {
 							/>
 						</div>
 						<div className="mb-4">
-							<label htmlFor="telephone">Honour World Reference</label>
+							<label htmlFor="reference">Provider reference</label>
 							<input
 								type={"text"}
+								id="reference"
 								value={state?.reference}
 								onChange={textChange("reference")}
-								placeholder="08012345678"
+								placeholder="The provider's receipt number"
 								className="form-control py-3"
 							/>
 						</div>
@@ -366,12 +367,13 @@ const ManualAirtime = ({ category, setCategory }: any) => {
 						/>
 					</div>
 					<div className="mb-4">
-						<label htmlFor="telephone">Honour World Reference</label>
+						<label htmlFor="reference">Provider reference</label>
 						<input
 							type={"text"}
+							id="reference"
 							value={state?.reference}
 							onChange={textChange("reference")}
-							placeholder="08012345678"
+							placeholder="The provider's receipt number"
 							className="form-control py-3"
 						/>
 					</div>
@@ -679,12 +681,13 @@ const ManualElectricity = ({ category, setCategory }: any) => {
 							/>
 						</div>
 						<div className="mb-4">
-							<label htmlFor="telephone">Honour World Reference</label>
+							<label htmlFor="reference">Provider reference</label>
 							<input
 								type={"text"}
+								id="reference"
 								value={state?.reference}
 								onChange={textChange("reference")}
-								placeholder="08012345678"
+								placeholder="The provider's receipt number"
 								className="form-control py-3"
 							/>
 						</div>
@@ -897,12 +900,13 @@ const ManualData = ({ category, setCategory }: any) => {
 							/>
 						</div>
 						<div className="mb-4">
-							<label htmlFor="telephone">Honour World Reference</label>
+							<label htmlFor="reference">Provider reference</label>
 							<input
 								type={"text"}
+								id="reference"
 								value={state?.reference}
 								onChange={textChange("reference")}
-								placeholder="08012345678"
+								placeholder="The provider's receipt number"
 								className="form-control py-3"
 							/>
 						</div>

@@ -1,6 +1,7 @@
 import React, { useContext, useEffect, useState } from "react";
 import { Container } from "reactstrap";
 import { GlobalState } from "../store/Context";
+import { GenCheck } from "./setting-field";
 const user = "/Assets/avatar3.png";
 import { toast } from "react-toastify";
 import { BsImage } from "react-icons/bs";
@@ -51,13 +52,13 @@ const MainSettings = () => {
 		handleSubmit = (type?) => async (e?) => {
 			if (e) e.preventDefault();
 			if (type === "profile-image") {
-				if (!logo) return toast.info("Image required", { auth: 10000 } as any);
+				if (!logo) return toast.info("Image required", { autoClose: 10000 });
 				setLoading(true);
 				await updateUser({ logo }, "profile-image");
 				setLoading(false);
 			} else {
 				if (!state?.gender && !state?.bio)
-					return toast.info("Gender or bio required", { auth: 10000 } as any);
+					return toast.info("Gender or bio required", { autoClose: 10000 });
 				setLoading(true);
 				await updateUser(state);
 				setLoading(false);
@@ -384,6 +385,7 @@ export const BecomeAgent = ({ isOpen, back }: any) => {
 					<div className="mb-3">
 						<label htmlFor="businessName">Business name</label>
 						<input
+							id="businessName"
 							type="text"
 							name="businessName"
 							value={state?.businessName}
@@ -394,7 +396,7 @@ export const BecomeAgent = ({ isOpen, back }: any) => {
 					</div>
 					{/* <div className="mb-3">
 						<label htmlFor="websiteURL">Website URL</label>
-						<input
+						<input id="websiteURL"
 							type="url"
 							name="websiteURL"
 							value={state?.websiteURL}
@@ -406,6 +408,7 @@ export const BecomeAgent = ({ isOpen, back }: any) => {
 					<div className="mb-3">
 						<label htmlFor="stateOfResidence">State of Residence</label>
 						<input
+							id="stateOfResidence"
 							type="text"
 							name="stateOfResidence"
 							value={state?.stateOfResidence}
@@ -2010,73 +2013,6 @@ export const EnablerSettings = () => {
 	);
 };
 
-let GenCheck = ({
-	state,
-	setState,
-	type,
-	loading,
-	loadingType,
-	label,
-	handleSubmit,
-	input,
-	percentage,
-	arr,
-}: any) => {
-	return (
-		<div className="mb-3 d-flex justify-content-center col-md-6">
-			<div className="w-75 w75">
-				<label
-					htmlFor="Price"
-					className="mb-3 textColor2 text-capitalize fontReduce"
-				>
-					{label}
-				</label>
-				{input ? (
-					<input
-						type="number"
-						name="Price"
-						className="form-control w-100 py-3 borderColor"
-						placeholder={percentage ? "2%" : "2,000"}
-						value={state}
-						onChange={(e?) => setState(e.target.value)}
-						min={0}
-					/>
-				) : (
-					<select
-						type="number"
-						name="Price"
-						className="form-control w-100 py-3 borderColor form-select"
-						placeholder="Enable"
-						value={state}
-						onChange={(e?) => setState(e.target.value)}
-					>
-						<option value="">Select one</option>
-						{arr ? (
-							arr?.map((item, i) => (
-								<option value={item?.value} key={i}>
-									{item?.title}
-								</option>
-							))
-						) : (
-							<>
-								<option value="enable">Enabled</option>
-								<option value="disable">Disabled</option>
-							</>
-						)}
-					</select>
-				)}
-				<Buttons
-					loading={loadingType === type && loading}
-					title="update"
-					css="btn btn-primary1 text-capitalize py-3 w-75 w75 d-block mx-auto my-4"
-					width={"w-75 w75"}
-					onClick={handleSubmit(type)}
-				/>
-			</div>
-		</div>
-	);
-};
-
 export const ProfileForm = ({ state, textChange }: any) => {
 	let params = useParams();
 	return (
@@ -2086,6 +2022,7 @@ export const ProfileForm = ({ state, textChange }: any) => {
 					First Name
 				</label>
 				<input
+					id="firstName"
 					type="text"
 					className="form-control py-3 dmMonoFont"
 					name="firstName"
@@ -2099,6 +2036,7 @@ export const ProfileForm = ({ state, textChange }: any) => {
 					Last Name
 				</label>
 				<input
+					id="lastName"
 					type="text"
 					className="form-control py-3 dmMonoFont"
 					name="lastName"
@@ -2112,6 +2050,7 @@ export const ProfileForm = ({ state, textChange }: any) => {
 					Gender
 				</label>
 				<input
+					id="gender"
 					type="text"
 					className="form-control py-3 dmMonoFont"
 					name="gender"
@@ -2126,6 +2065,7 @@ export const ProfileForm = ({ state, textChange }: any) => {
 					Bio
 				</label>
 				<textarea
+					id="bio"
 					style={{
 						height: "10rem",
 						resize: "none",
@@ -2158,17 +2098,13 @@ export const BVNAddForm = () => {
 		try {
 			setLoading(true);
 			const res = await axios.put(`/api/v1/user/updateBvn`, { bvn });
-			if (res?.data?.msg) {
-				setSuccessMessage(res?.data?.msg);
-			}
+			setSuccessMessage(res?.data?.msg || "BVN updated");
 			setBVN("");
 			setErrorMessage("");
 		} catch (err) {
-			if (err.response && err.response.status === 400) {
-				setErrorMessage(err.response.data.msg); // Set error message from server response
-			} else {
-				setErrorMessage("An error occurred."); // Set a generic error message for other errors
-			}
+			// the server's own words when it gave any (a refusal, or "BVN Verification Failed")
+			setErrorMessage(err?.response?.data?.msg || "An error occurred.");
+			setSuccessMessage("");
 		} finally {
 			setLoading(false);
 		}
@@ -2189,7 +2125,7 @@ export const BVNAddForm = () => {
 			<label className="dmMonoFont text-uppercase" htmlFor="name">
 			  Name
 			</label>
-			<input
+			<input id="name"
 			  type="name"
 			  className="form-control py-3 dmMonoFont"
 			  name="name"
@@ -2234,6 +2170,7 @@ export const BVNAddForm = () => {
 						Bvn
 					</label>
 					<input
+						id="bvn"
 						type="bvn"
 						className="form-control py-3 dmMonoFont"
 						name="bvn"
@@ -2304,6 +2241,7 @@ export const PasswordBox = () => {
 						old Password
 					</label>
 					<input
+						id="password"
 						type="password"
 						className="form-control py-3 dmMonoFont"
 						name="password"
@@ -2317,6 +2255,7 @@ export const PasswordBox = () => {
 						new Password
 					</label>
 					<input
+						id="password"
 						type="password"
 						className="form-control py-3 dmMonoFont"
 						name="password"
@@ -2402,6 +2341,7 @@ export const WalletPinBox = () => {
 							old pin <small className="text-muted">4 digits</small>
 						</label>
 						<input
+							id="password"
 							type="number"
 							className="form-control py-3 dmMonoFont"
 							name="password"
@@ -2417,6 +2357,7 @@ export const WalletPinBox = () => {
 						Pin<small className="text-muted">4 digits</small>
 					</label>
 					<input
+						id="password"
 						type="number"
 						className="form-control py-3 dmMonoFont"
 						name="password"

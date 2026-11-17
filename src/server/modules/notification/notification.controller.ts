@@ -305,11 +305,12 @@ export const deleteNotificationsForMe = async (
 				type: "notification",
 			},
 			{
-				$pull: { recipients: req?.user?._id },
-				// @ts-expect-error LEGACY BUG: duplicate key, only the last one takes effect (see docs/issues)
-				$pull: { isRead: req?.user?._id },
-				// @ts-expect-error LEGACY BUG: duplicate key, only the last one takes effect (see docs/issues)
-				$pull: { isDeliveredTo: req?.user?._id },
+				// one $pull with all three arrays (three `$pull` keys in one literal: only the last one applied)
+				$pull: {
+					recipients: req?.user?._id,
+					isRead: req?.user?._id,
+					isDeliveredTo: req?.user?._id,
+				},
 			}
 		);
 

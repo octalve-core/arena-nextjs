@@ -23,13 +23,13 @@ export const fetchApikey = async (req: ApiRequest, res: ApiResponse) => {
 			"live_key test_key webhook"
 		);
 
+		// No key yet is a normal state (the page offers to generate one), so it is 200 with no data, not a 404
+		// that shows up as a failed request on every visit to the documentation page.
 		if (!keys)
-			return ErrorResponse(
-				res,
-				404,
-				"You have not generated any api key yet",
-				"key"
-			);
+			return res.json({
+				msg: "You have not generated any api key yet",
+				data: null,
+			});
 
 		res.json({ msg: "Api key retrieved successfully", data: keys });
 	} catch (error) {

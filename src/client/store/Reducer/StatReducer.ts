@@ -110,7 +110,7 @@ export const FaqsReducer = (state = init, action?) => {
 		case ADD_FAQS_FAIL:
 			return { ...state, isAdded: false, isDeleted: false };
 		case LOGOUT:
-			return init2;
+			return init;
 		default:
 			return state;
 	}

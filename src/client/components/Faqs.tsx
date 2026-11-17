@@ -1,4 +1,5 @@
 import React, { useContext, useEffect, useState } from "react";
+import { IconButton } from "./icon-button";
 import { GlobalState } from "../store/Context";
 import { Container } from "reactstrap";
 import { ModalComponents } from "./DefaultHeader";
@@ -57,15 +58,18 @@ const MainFaqs = () => {
 												<div className="d-flex align-items-center ms-auto">
 													{loading !== item?._id && (
 														<>
-															<BiEditAlt
-																size={20}
-																color="blue"
-																className="myCursor"
+															<IconButton
+																label="Edit FAQ"
 																onClick={() => setDatum(item)}
-															/>
-															<BiTrashAlt
-																size={20}
-																color="red"
+															>
+																<BiEditAlt
+																	size={20}
+																	color="blue"
+																	aria-hidden="true"
+																/>
+															</IconButton>
+															<IconButton
+																label="Delete FAQ"
 																onClick={async () => {
 																	if (
 																		window.confirm("Do you want to delete this")
@@ -75,8 +79,13 @@ const MainFaqs = () => {
 																		setLoading(false);
 																	}
 																}}
-																className="myCursor"
-															/>
+															>
+																<BiTrashAlt
+																	size={20}
+																	color="red"
+																	aria-hidden="true"
+																/>
+															</IconButton>
 														</>
 													)}
 												</div>
@@ -134,8 +143,9 @@ let AddNewFaq = ({ isOpen, toggle, datum }: any) => {
 			>
 				<div>
 					<div className="mb-3">
-						<label htmlFor="Summary">Title</label>
+						<label htmlFor="faq-summary">Title</label>
 						<input
+							id="faq-summary"
 							type="text"
 							className="py-3 form-control"
 							value={state?.summary}
@@ -145,8 +155,9 @@ let AddNewFaq = ({ isOpen, toggle, datum }: any) => {
 				</div>
 				<div>
 					<div className="mb-3">
-						<label htmlFor="Details">Explanation</label>
+						<label htmlFor="faq-details">Explanation</label>
 						<textarea
+							id="faq-details"
 							style={{
 								resize: "none",
 								height: "10rem",

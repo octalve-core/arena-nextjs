@@ -1,16 +1,15 @@
 import type { NextConfig } from "next";
+import { legacyEnvWarning, mapLegacyPublicEnv } from "./src/shared/legacy-env";
 
-// Existing deployments set REACT_APP_* variables. Accept them as a fallback so
-// the same .env keeps working: NEXT_PUBLIC_X wins, REACT_APP_X is the fallback.
-const legacyPublicEnv = Object.fromEntries(
-	Object.keys(process.env)
-		.filter(key => key.startsWith("REACT_APP_"))
-		.filter(key => process.env[`NEXT_PUBLIC_${key.slice(10)}`] === undefined)
-		.map(key => [
-			`NEXT_PUBLIC_${key.slice("REACT_APP_".length)}`,
-			process.env[key]!,
-		])
+// Existing deployments set REACT_APP_* variables. Accept them as a fallback so the same .env keeps working
+// (NEXT_PUBLIC_X wins, REACT_APP_X is the fallback), and say so at build time: the fallback has an end (ADR 0008).
+const { mapped: legacyPublicEnv, legacyNames } = mapLegacyPublicEnv(
+	process.env
 );
+if (legacyNames.length > 0 && !process.env.__ARENA_LEGACY_ENV_WARNED) {
+	process.env.__ARENA_LEGACY_ENV_WARNED = "1"; // Next loads this file in several processes: warn once
+	console.warn(legacyEnvWarning(legacyNames));
+}
 
 const nextConfig: NextConfig = {
 	// The legacy app (CRA, no StrictMode) is not written for double-invoked

@@ -1,5 +1,5 @@
 import React, { useEffect, useContext, useState } from "react";
-import { useNavigate, useParams } from "@/client/lib/router";
+import { Link, useParams } from "@/client/lib/router";
 import { Container } from "reactstrap";
 import { GlobalState } from "../../store/Context";
 import { MakeWallet } from "./manual";
@@ -10,8 +10,7 @@ const ManageWallet = () => {
 		setStateName("Manage Wallet");
 		// eslint-disable-next-line react-hooks/exhaustive-deps
 	}, []);
-	let navigate = useNavigate(),
-		params = useParams(),
+	let params = useParams(),
 		controlsTab = [
 			{
 				name: "my wallet",
@@ -99,27 +98,40 @@ const ManageWallet = () => {
 		<div className="bg-white aboutScreen">
 			<Container>
 				<div className="row mx-0 g-2 g-md-4 py-4 py-md-5">
-					{controlsTab?.map((item, i) => (
-						<div className="col-6 col-md-4 productCard" key={i}>
-							<span
-								onClick={() => {
-									if (item?.type === "link") {
-										navigate(item?.link);
-									} else if (item?.type === "button") {
-										if (item?.link === "debit") toggle();
-									}
-								}}
-								className="d-flex align-items-center justify-content-center text2 myCursor text-decoration-none h-100 eachProduct fontReduceBig textTrunc p-2 p-md-0 py-3 py-md-0 h-100"
-								style={{
-									background: item?.color,
-									borderRadius: "30px",
-									color: item?.textColor ? item?.textColor : "#000",
-								}}
-							>
-								<span className="textTrunc fontInherit">{item?.name}</span>
-							</span>
-						</div>
-					))}
+					{controlsTab?.map((item, i) => {
+						const style = {
+							background: item?.color,
+							borderRadius: "30px",
+							color: item?.textColor ? item?.textColor : "#000",
+						};
+						const label = (
+							<span className="textTrunc fontInherit">{item?.name}</span>
+						);
+						return (
+							<div className="col-6 col-md-4 productCard" key={i}>
+								{item?.type === "link" ? (
+									<Link
+										to={item?.link}
+										className="d-flex align-items-center justify-content-center text2 myCursor text-decoration-none h-100 eachProduct fontReduceBig textTrunc p-2 p-md-0 py-3 py-md-0 h-100"
+										style={style}
+									>
+										{label}
+									</Link>
+								) : (
+									<button
+										type="button"
+										onClick={() => {
+											if (item?.link === "debit") toggle();
+										}}
+										className="d-flex align-items-center justify-content-center text2 myCursor text-decoration-none h-100 eachProduct fontReduceBig textTrunc p-2 p-md-0 py-3 py-md-0 h-100"
+										style={{ ...style, border: 0 }}
+									>
+										{label}
+									</button>
+								)}
+							</div>
+						);
+					})}
 				</div>
 			</Container>
 			<MakeWallet isOpen={isOpen} back={toggle} debit />

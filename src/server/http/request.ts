@@ -90,7 +90,7 @@ const toUploadedFile = async (file: File): Promise<UploadedFile> => {
 
 const readBody = async (
 	request: Request
-): Promise<{ body: any; files?: ApiRequest["files"] }> => {
+): Promise<{ body: any; rawBody?: string; files?: ApiRequest["files"] }> => {
 	if (!BODY_METHODS.has(request.method)) return { body: {} };
 	const type = request.headers.get("content-type") || "";
 	const declared = Number(request.headers.get("content-length") || 0);
@@ -105,7 +105,7 @@ const readBody = async (
 		if (type.includes("application/json")) {
 			const text = await request.text();
 			assertWithin(text.length, BODY_LIMITS.text);
-			return { body: text ? JSON.parse(text) : {} };
+			return { body: text ? JSON.parse(text) : {}, rawBody: text };
 		}
 		if (type.includes("application/x-www-form-urlencoded")) {
 			const text = await request.text();
@@ -147,7 +147,7 @@ export const buildRequest = async (
 		headers[key.toLowerCase()] = value;
 	});
 
-	const { body, files } = await readBody(request);
+	const { body, rawBody, files } = await readBody(request);
 	const lookup = (name: string) => headers[name.toLowerCase()];
 
 	return {
@@ -157,6 +157,7 @@ export const buildRequest = async (
 		originalUrl: url.pathname + url.search,
 		ip: clientIp(headers),
 		body,
+		rawBody,
 		query: qs.parse(url.search.replace(/^\?/, "")),
 		params: {},
 		headers,
