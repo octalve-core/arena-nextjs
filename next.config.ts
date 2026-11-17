@@ -1,4 +1,5 @@
 import type { NextConfig } from "next";
+import { cspHeaders } from "./src/shared/csp";
 import { legacyEnvWarning, mapLegacyPublicEnv } from "./src/shared/legacy-env";
 
 // Existing deployments set REACT_APP_* variables. Accept them as a fallback so the same .env keeps working
@@ -33,10 +34,10 @@ const nextConfig: NextConfig = {
 		"/api/**": ["./src/server/views/**/*"],
 	},
 	async headers() {
-		// helmet-equivalent defaults for pages. No CSP on purpose: the payment
-		// widgets (Paystack/Flutterwave/Monnify) inject scripts and frames; see
-		// docs/open-items.md.
+		// helmet-equivalent defaults for pages, and the Content-Security-Policy with the payment providers'
+		// hosts allow-listed (src/shared/csp.ts; CSP_MODE=report-only by default, enforce, or off).
 		const pageHeaders = [
+			...cspHeaders(process.env),
 			{ key: "X-Content-Type-Options", value: "nosniff" },
 			{ key: "Referrer-Policy", value: "strict-origin-when-cross-origin" },
 			{ key: "X-Frame-Options", value: "SAMEORIGIN" },

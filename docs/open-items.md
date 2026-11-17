@@ -41,7 +41,7 @@ The final walkthrough is green with every required row ticked (181 of 181). Thes
 - Only `/` is server-rendered, and only for `DataArena` / `Spike Mobile` deployments (`NEXT_PUBLIC_AGENT_NAME` / `NEXT_PUBLIC_PROVIDER_NAME`). Other deployments' landing (`guest/home`) is still client-rendered.
 - `reactStrictMode` is **off** on purpose: the legacy effects are not idempotent (double invocation would fire auth/payment requests twice in development). Turning it on needs an effect audit.
 - `DataProvider` calls `useSelector(state => state)`, so the whole tree re-renders on any store change, and React-Redux logs a dev warning. Selecting per slice is a safe, contained improvement.
-- No Content-Security-Policy: the payment widgets (Paystack, Flutterwave, Monnify) inject third-party scripts/frames. Needs an allow-list per provider.
+- Content-Security-Policy is in **report-only** mode with the three payment providers' hosts allow-listed ([DEPLOYMENT.md](DEPLOYMENT.md#content-security-policy)). Left: use each widget with real money once, read the `csp.violation` log lines, then build with `CSP_MODE=enforce`. The report endpoint is public and logs one line per report; it has no rate limit of its own.
 
 ## Dependencies on the watch-list
 
@@ -60,7 +60,8 @@ The final walkthrough is green with every required row ticked (181 of 181). Thes
 ## Operations
 
 - **Rate limiter and `node-cache` are per process** (see [DEPLOYMENT.md](DEPLOYMENT.md)). Move to Redis before running more than one instance.
-- No structured logging, request IDs or error reporting; handlers `console.log` as in the legacy server.
+- Every API request now has an id (`X-Request-Id`) and leaves one JSON log line; unexpected failures leave an `api.unhandled` line ([DEPLOYMENT.md](DEPLOYMENT.md#logs-and-request-ids)). Left: the 309 older `console.log` calls in handlers are still free text, and no error-reporting service is connected (the hook is `logError`).
+- `pnpm preflight` checks the production environment before a deploy; [LAUNCH.md](LAUNCH.md) is the go-live checklist.
 - Gmail SMTP for transactional mail is a deliverability and quota risk.
 - Uploads: files are buffered in memory and a temp file per upload (cleaned up after the response). Large video uploads should move to direct-to-Cloudinary.
 - Webhook signatures: see [ISS-0015](issues/ISS-0015-webhook-signatures-are-checked-against-re-serialised-json.md).

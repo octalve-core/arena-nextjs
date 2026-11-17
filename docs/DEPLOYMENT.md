@@ -24,6 +24,8 @@ See `.env.example` (the full, annotated list). The ones that matter operationall
 | ------------------------------------------ | ------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `MONGO_URL`                                | server       | Required. Connection fails fast (8 s) with a JSON 500 instead of hanging                                                                                                                                                                     |
 | `ACCESS_TOKEN_SECRET`                      | server       | **Required in production, >= 32 random chars.** The API answers 500 until it is set (`src/server/lib/config.ts`)                                                                                                                             |
+| `LOG_LEVEL`                                | server       | `debug`, `info` (default), `warn`, `error` or `silent`. See "Logs and request ids"                                                                                                                                                           |
+| `CSP_MODE`                                 | build        | `report-only` (default), `enforce` or `off`. See "Content-Security-Policy"                                                                                                                                                                   |
 | `TRUSTED_PROXY_HOPS`                       | server       | Number of reverse proxies in front of the app (default 1). See "Client IP"                                                                                                                                                                   |
 | `PROVIDER_*`, `HONOURWORLD_*`, `CEBIZ_*`   | server       | VTU upstream providers                                                                                                                                                                                                                       |
 | `PAYSTACK_*`, `MONNIFY_*`, `FLUTTERWAVE_*` | server       | Payment gateways (secret keys server-only; public keys are `NEXT_PUBLIC_*`)                                                                                                                                                                  |
@@ -53,6 +55,53 @@ Existing deployments that still set `REACT_APP_*` keep working: `next.config.ts`
 4. Resellers using API keys keep the same base path (`/api/v1/...`); only the host changes.
 5. Remove the old `_redirects`/Netlify SPA rewrite. Next.js serves every route itself.
 6. Verify: `GET /api/health` returns `{"status":"ok","db":true}` after the first API request.
+
+## Before every deploy: the pre-flight check
+
+```bash
+pnpm preflight path/to/.env.production      # or with the variables already in the shell
+```
+
+Checks the production environment (the signing secret, the database address, dev tools off, https addresses, a wallet funding provider, a VTU provider, mail, the Cebiz webhook secret...) and exits 1 when something is not fit for real money. It prints variable **names** only, never a value. `fail` means do not go live; `warn` means go live only knowingly. The checks are in `src/server/lib/preflight.ts`.
+
+## Logs and request ids
+
+Every `/api/v1/*` answer carries an `X-Request-Id` header (a plain id sent by a proxy or the caller is kept; anything else is replaced by a new one). Every request leaves **one JSON line**:
+
+```json
+{
+	"ts": "2026-11-17T10:00:00.000Z",
+	"level": "info",
+	"event": "api.request",
+	"requestId": "…",
+	"method": "POST",
+	"path": "/api/v1/user/login",
+	"status": 200,
+	"ms": 84,
+	"userId": "…",
+	"channel": "auth"
+}
+```
+
+- The line holds the path only: never the query string, headers, body or a token.
+- Status 500 and above is logged at `error` (stderr); an unexpected failure adds an `api.unhandled` line with the message and stack and the same `requestId`. When someone reports a failure, ask for the id from the response header and search for it.
+- `csp.violation` (warn) lines come from the Content-Security-Policy report endpoint (below).
+- Hosting platforms (Vercel, Render, a container's stdout) index JSON lines as they are. Useful alerts: any `level:"error"`; `event:"api.unhandled"`; the rate of `status:429`.
+- There is no error-reporting service wired in. The `api.unhandled` line is the hook: a service such as Sentry or Datadog can be added at `logError` in `src/server/lib/logger.ts` without touching the callers.
+
+## Content-Security-Policy
+
+Pages carry a Content-Security-Policy that names the payment providers' hosts (Paystack, Flutterwave, Monnify) for scripts, frames and connections, and closes everything else: other origins, plugins, `<base>`, form posts elsewhere, being framed by another site (`src/shared/csp.ts`). `'unsafe-inline'` stays for scripts and styles because Next.js writes inline bootstrap scripts and the client library writes inline styles.
+
+`CSP_MODE` (read at **build** time):
+
+| Value                   | What it does                                                                        |
+| ----------------------- | ----------------------------------------------------------------------------------- |
+| `report-only` (default) | The browser blocks nothing and reports what it **would** block to `/api/csp-report` |
+| `enforce`               | The browser blocks what the policy does not allow                                   |
+| `off`                   | No policy                                                                           |
+
+Going from report-only to enforce: deploy in `report-only`, use every payment widget once (a small real payment through each provider), then search the logs for `"event":"csp.violation"`. Add each legitimate host to `src/shared/csp.ts` (with a test), and rebuild with `CSP_MODE=enforce` only when a full day of real use shows none. The report endpoint logs the directive, the blocked address and the page path only, and answers 204 to anything.
 
 ## Client IP and rate limiting
 
