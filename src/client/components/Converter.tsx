@@ -58,7 +58,7 @@ const ConvertTop = () => {
 		textChange =
 			(name?) =>
 			({ target: { value } }: any) => {
-				setState({ ...state, [name]: value });
+				setState(prev => ({ ...prev, [name]: value }));
 			},
 		handleSubmitCard = async (e?) => {
 			if (e) e.preventDefault();
@@ -129,7 +129,7 @@ const ConvertTop = () => {
 			converter?.banks?.map(
 				item =>
 					item?.code === state?.bank_code &&
-					setState({ ...state, bank_name: item?.name })
+					setState(prev => ({ ...prev, bank_name: item?.name }))
 			);
 		}
 		// eslint-disable-next-line react-hooks/exhaustive-deps
@@ -137,11 +137,11 @@ const ConvertTop = () => {
 
 	useEffect(() => {
 		if (newState) {
-			setState({
-				...state,
+			setState(prev => ({
+				...prev,
 				account_name: newState?.data?.account_name,
 				account_number: newState?.data?.account_number,
-			});
+			}));
 		}
 		// eslint-disable-next-line react-hooks/exhaustive-deps
 	}, [newState]);
@@ -174,8 +174,8 @@ const ConvertTop = () => {
 			let sendTO = converter?.numbers?.find(
 				item => item?.network?.toLowerCase() === state?.network?.toLowerCase()
 			);
-			if (sendTO) setState({ ...state, send_to: sendTO?.telephone });
-			else setState({ ...state, send_to: "" });
+			if (sendTO) setState(prev => ({ ...prev, send_to: sendTO?.telephone }));
+			else setState(prev => ({ ...prev, send_to: "" }));
 		}
 		// eslint-disable-next-line react-hooks/exhaustive-deps
 	}, [state?.network, converter?.numbers]);
@@ -484,7 +484,9 @@ const ConvertAgentTop = () => {
 							name="network"
 							placeholder="Network"
 							value={state?.network}
-							onChange={(e?) => setState({ ...state, network: e.target.value })}
+							onChange={(e?) =>
+								setState(prev => ({ ...prev, network: e.target.value }))
+							}
 							id="network"
 						>
 							<option value="">select network</option>
@@ -513,7 +515,7 @@ const ConvertAgentTop = () => {
 							id="telephone"
 							value={state?.telephone}
 							onChange={(e?) =>
-								setState({ ...state, telephone: e.target.value })
+								setState(prev => ({ ...prev, telephone: e.target.value }))
 							}
 							placeholder="0800 000 0000"
 						/>
@@ -529,7 +531,7 @@ const ConvertAgentTop = () => {
 							id="percentage"
 							value={state?.percentage}
 							onChange={(e?) =>
-								setState({ ...state, percentage: e.target.value })
+								setState(prev => ({ ...prev, percentage: e.target.value }))
 							}
 							placeholder="80"
 							min={0}

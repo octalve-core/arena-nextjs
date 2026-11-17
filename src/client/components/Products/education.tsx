@@ -63,7 +63,7 @@ const Education = () => {
 		textChange =
 			(name?) =>
 			({ target: { value } }: any) => {
-				setState({ ...state, [name]: value });
+				setState(prev => ({ ...prev, [name]: value }));
 			},
 		[newState, setNewState] = useState<any>(null),
 		{ handleFetch, validateLoading } = useValidation(
@@ -88,10 +88,10 @@ const Education = () => {
 	useEffect(() => {
 		if (newState) {
 			console.log({ newState });
-			setState({
-				...state,
+			setState(prev => ({
+				...prev,
 				user: newState?.data?.content,
-			});
+			}));
 		}
 		// eslint-disable-next-line react-hooks/exhaustive-deps
 	}, [newState]);
@@ -99,10 +99,10 @@ const Education = () => {
 	useEffect(() => {
 		if (validateLoading) {
 			// console.log({ newState });
-			setState({
-				...state,
+			setState(prev => ({
+				...prev,
 				user: null,
-			});
+			}));
 		}
 		// eslint-disable-next-line react-hooks/exhaustive-deps
 	}, [validateLoading]);
@@ -113,7 +113,7 @@ const Education = () => {
 				item => item?.type?.toUpperCase() === state?.type?.toUpperCase()
 			);
 			if (findAmount) {
-				setState({ ...state, amount: findAmount?.price });
+				setState(prev => ({ ...prev, amount: findAmount?.price }));
 			}
 		}
 		// eslint-disable-next-line react-hooks/exhaustive-deps
@@ -545,7 +545,7 @@ const MakeNew = ({ isOpen, back, datum }: any) => {
 		textChange =
 			(name?) =>
 			({ target: { value } }: any) => {
-				setState({ ...state, [name]: value });
+				setState(prev => ({ ...prev, [name]: value }));
 			},
 		[shouldEdit, setShouldEdit] = useState<any>(false),
 		[newLoad, setNewLoad] = useState<any>(false),
