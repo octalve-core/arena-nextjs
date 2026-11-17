@@ -24,6 +24,6 @@ Guest (signed-out) marketing/auth screens (landing variants `home-one`…`home-s
 | `src/client/guest/home-two/index.tsx`          | 495   |
 | `src/client/guest/home.tsx`                    | 367   |
 | `src/client/guest/login.tsx`                   | 134   |
-| `src/client/guest/register.tsx`                | 287   |
+| `src/client/guest/register.tsx`                | 281   |
 | `src/client/guest/services/index.tsx`          | 49    |
 | `src/client/guest/setup.tsx`                   | 135   |

@@ -38,8 +38,12 @@ describe("hasDashboardLayout (ISS-0021)", () => {
 	});
 
 	it("a page that exists for signed-in roles keeps its chrome even if a guest page shares the name", () => {
-		// "home" exists for guests AND for agents: signed in, it is the dashboard-side page
-		expect(hasDashboardLayout("/home", true)).toBe(true);
+		// "/converter" is a page for signed-in roles; a guest page of the same name would not take its chrome away
+		expect(hasDashboardLayout("/converter", true)).toBe(true);
+	});
+
+	it("/home exists only for guests (WT-010): signed in, it is a not-found page with no dashboard chrome", () => {
+		expect(hasDashboardLayout("/home", true)).toBe(false);
 	});
 });
 

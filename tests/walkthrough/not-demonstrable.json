@@ -1,71 +1,63 @@
 {
 	"nav:guest:Home": {
 		"reason": "A menu of the legacy site header, which this deployment does not render (the landing page has its own navigation).",
-		"decision": "Needs Decision: same as WT-009"
+		"decision": "Decided (owner, 2026-11-17): kept as it is, reachable by its address only; other brands' deployments use these pages (WT-009)"
 	},
 	"nav:guest:About us": {
 		"reason": "A menu of the legacy site header, which this deployment does not render (the landing page has its own navigation).",
-		"decision": "Needs Decision: same as WT-009"
+		"decision": "Decided (owner, 2026-11-17): kept as it is, reachable by its address only; other brands' deployments use these pages (WT-009)"
 	},
 	"nav:guest:Services": {
 		"reason": "A menu of the legacy site header, which this deployment does not render (the landing page has its own navigation).",
-		"decision": "Needs Decision: same as WT-009"
+		"decision": "Decided (owner, 2026-11-17): kept as it is, reachable by its address only; other brands' deployments use these pages (WT-009)"
 	},
 	"nav:guest:Contact us": {
 		"reason": "A menu of the legacy site header, which this deployment does not render (the landing page has its own navigation).",
-		"decision": "Needs Decision: same as WT-009"
-	},
-	"page:agent:/home": {
-		"reason": "A redirect to /dashboard that nothing links to.",
-		"decision": "Needs Decision: delete it (WT-010)"
+		"decision": "Decided (owner, 2026-11-17): kept as it is, reachable by its address only; other brands' deployments use these pages (WT-009)"
 	},
 	"page:guest:/about": {
 		"reason": "No link leads here in the DataArena deployment: the site header that links it is not rendered, and the landing page has no link to it. Reachable only by typing the address.",
-		"decision": "Needs Decision: link it from the landing page, or delete the page (WT-009)"
+		"decision": "Decided (owner, 2026-11-17): kept as it is, reachable by its address only; other brands' deployments use these pages (WT-009)"
 	},
 	"page:guest:/blogs": {
 		"reason": "No link leads here in the DataArena deployment: the site header that links it is not rendered, and the landing page has no link to it. Reachable only by typing the address.",
-		"decision": "Needs Decision: link it from the landing page, or delete the page (WT-009)"
+		"decision": "Decided (owner, 2026-11-17): kept as it is, reachable by its address only; other brands' deployments use these pages (WT-009)"
 	},
 	"page:guest:/home": {
 		"reason": "Alternative landing design for other brands, or a redirect; no link leads here in the DataArena deployment, reachable only by typing the address.",
-		"decision": "Needs Decision: link it from the landing page, or delete the page (WT-009)"
+		"decision": "Decided (owner, 2026-11-17): kept as it is, reachable by its address only; other brands' deployments use these pages (WT-009)"
 	},
 	"page:guest:/home-five": {
 		"reason": "Alternative landing design for other brands, or a redirect; no link leads here in the DataArena deployment, reachable only by typing the address.",
-		"decision": "Needs Decision: link it from the landing page, or delete the page (WT-009)"
+		"decision": "Decided (owner, 2026-11-17): kept as it is, reachable by its address only; other brands' deployments use these pages (WT-009)"
 	},
 	"page:guest:/home-four": {
 		"reason": "Alternative landing design for other brands, or a redirect; no link leads here in the DataArena deployment, reachable only by typing the address.",
-		"decision": "Needs Decision: link it from the landing page, or delete the page (WT-009)"
+		"decision": "Decided (owner, 2026-11-17): kept as it is, reachable by its address only; other brands' deployments use these pages (WT-009)"
 	},
 	"page:guest:/home-one": {
 		"reason": "Alternative landing design for other brands, or a redirect; no link leads here in the DataArena deployment, reachable only by typing the address.",
-		"decision": "Needs Decision: link it from the landing page, or delete the page (WT-009)"
+		"decision": "Decided (owner, 2026-11-17): kept as it is, reachable by its address only; other brands' deployments use these pages (WT-009)"
 	},
 	"page:guest:/home-seven": {
 		"reason": "Alternative landing design for other brands, or a redirect; no link leads here in the DataArena deployment, reachable only by typing the address.",
-		"decision": "Needs Decision: link it from the landing page, or delete the page (WT-009)"
+		"decision": "Decided (owner, 2026-11-17): kept as it is, reachable by its address only; other brands' deployments use these pages (WT-009)"
 	},
 	"page:guest:/home-six": {
 		"reason": "Alternative landing design for other brands, or a redirect; no link leads here in the DataArena deployment, reachable only by typing the address.",
-		"decision": "Needs Decision: link it from the landing page, or delete the page (WT-009)"
+		"decision": "Decided (owner, 2026-11-17): kept as it is, reachable by its address only; other brands' deployments use these pages (WT-009)"
 	},
 	"page:guest:/home-three": {
 		"reason": "Alternative landing design for other brands, or a redirect; no link leads here in the DataArena deployment, reachable only by typing the address.",
-		"decision": "Needs Decision: link it from the landing page, or delete the page (WT-009)"
+		"decision": "Decided (owner, 2026-11-17): kept as it is, reachable by its address only; other brands' deployments use these pages (WT-009)"
 	},
 	"page:guest:/home-two": {
 		"reason": "Alternative landing design for other brands, or a redirect; no link leads here in the DataArena deployment, reachable only by typing the address.",
-		"decision": "Needs Decision: link it from the landing page, or delete the page (WT-009)"
+		"decision": "Decided (owner, 2026-11-17): kept as it is, reachable by its address only; other brands' deployments use these pages (WT-009)"
 	},
 	"page:guest:/services": {
 		"reason": "No link leads here in the DataArena deployment: the site header that links it is not rendered, and the landing page has no link to it. Reachable only by typing the address.",
-		"decision": "Needs Decision: link it from the landing page, or delete the page (WT-009)"
-	},
-	"page:user:/home": {
-		"reason": "A redirect to /dashboard that nothing links to.",
-		"decision": "Needs Decision: delete it (WT-010)"
+		"decision": "Decided (owner, 2026-11-17): kept as it is, reachable by its address only; other brands' deployments use these pages (WT-009)"
 	},
 	"page:agent:/products/airtime_pin": {
 		"reason": "The 'Recharge Cards' tile is drawn only when NEXT_PUBLIC_PROVIDER_NAME is 'Spike Mobile' or 'Teetop Digital' (src/client/components/Products/index.tsx). That name is fixed at build time and also changes the branding and layout of the whole app, so the DataArena walkthrough cannot show it without becoming a different deployment.",
