@@ -72,7 +72,7 @@ const ManualCables = ({ category, setCategory }: any) => {
 		textChange =
 			name =>
 			({ target: { value } }: any) => {
-				setState({ ...state, [name]: value });
+				setState(prev => ({ ...prev, [name]: value }));
 			},
 		[type, setType] = useState<any>([]),
 		{ handleFetch } = useValidation("smartCardNo", state, setNewState);
@@ -103,10 +103,10 @@ const ManualCables = ({ category, setCategory }: any) => {
 	useEffect(() => {
 		if (newState) {
 			console.log({ newState });
-			setState({
-				...state,
+			setState(prev => ({
+				...prev,
 				user: newState?.data?.customerName,
-			});
+			}));
 		}
 		// eslint-disable-next-line react-hooks/exhaustive-deps
 	}, [newState]);
@@ -269,7 +269,7 @@ const ManualAirtime = ({ category, setCategory }: any) => {
 		textChange =
 			name =>
 			({ target: { value } }: any) => {
-				setState({ ...state, [name]: value });
+				setState(prev => ({ ...prev, [name]: value }));
 			},
 		handleSubmit = async e => {
 			e?.preventDefault();
@@ -405,7 +405,7 @@ const ManualEducation = ({ category, setCategory }: any) => {
 		textChange =
 			name =>
 			({ target: { value } }: any) => {
-				setState({ ...state, [name]: value });
+				setState(prev => ({ ...prev, [name]: value }));
 			},
 		handleSubmit = async e => {
 			e?.preventDefault();
@@ -448,15 +448,15 @@ const ManualEducation = ({ category, setCategory }: any) => {
 			educations?.main_education?.map(
 				item =>
 					item?._id === state?.type &&
-					setState({
-						...state,
+					setState(prev => ({
+						...prev,
 						amount:
 							thisUser?.privilege === "user"
 								? item?.price
 								: item?.reseller_price
 									? item?.reseller_price
 									: item?.price,
-					})
+					}))
 			);
 		}
 		// eslint-disable-next-line react-hooks/exhaustive-deps
@@ -553,7 +553,7 @@ const ManualElectricity = ({ category, setCategory }: any) => {
 		textChange =
 			name =>
 			({ target: { value } }: any) => {
-				setState({ ...state, [name]: value });
+				setState(prev => ({ ...prev, [name]: value }));
 			},
 		{ handleFetch } = useValidation("meterNo", state, setNewState);
 
@@ -565,10 +565,10 @@ const ManualElectricity = ({ category, setCategory }: any) => {
 	useEffect(() => {
 		if (newState) {
 			console.log({ newState });
-			setState({
-				...state,
+			setState(prev => ({
+				...prev,
 				user: newState?.data?.user,
-			});
+			}));
 		}
 		// eslint-disable-next-line react-hooks/exhaustive-deps
 	}, [newState]);
