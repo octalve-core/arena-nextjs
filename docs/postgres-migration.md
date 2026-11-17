@@ -48,9 +48,9 @@ Modelled on the owner's AlEemaan project (`src/lib/db.ts`, `db-url.ts`, `tests/s
 - **Tests never reach a hosted database.** Tests run only against `TEST_DATABASE_URL`, whose database name must end in `_test` (a name without it is an error, not a guess), and the pooled address is set to the empty string for every test process and every server under test. Today's integration tests create and drop a database named `arena_it_*` on a local server; the PostgreSQL ones follow the same rule.
 - **Neon branches** are a cheap copy of a database: useful for a shared development database, for CI and for trying a destructive change. They are not needed for a migration of data, because there is none.
 
-## The query layer: Prisma or Drizzle
+## The query layer: Prisma
 
-Open; the owner confirms before stage 2. Both would sit **only inside the repositories**, so the choice is confined and can be reversed one repository at a time. I proposed Drizzle first, before I knew the owner already runs Prisma on Neon in AlEemaan. Knowing that, **I recommend Prisma**. The comparison, for this application:
+**Decided: Prisma** (owner, 2026-11-17, on my recommendation). Either would have sat **only inside the repositories**, so the choice is confined and can be reversed one repository at a time. I proposed Drizzle first, before I knew the owner already runs Prisma on Neon in AlEemaan; knowing that, I recommended Prisma. The comparison, for this application, is kept as the reasoning:
 
 | Concern                                                                                                    | Prisma                                                                                                         | Drizzle                                                            |
 | ---------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------ |
@@ -67,6 +67,8 @@ Open; the owner confirms before stage 2. Both would sit **only inside the reposi
 | Unique-violation handling (the funding key)                                                                | Error code `P2002`                                                                                             | The driver's `23505`                                               |
 
 Reading it: the **money code and the aggregations** (a few repositories, the part where mistakes cost money) favour Drizzle, because they are SQL that wants to be typed; with Prisma they are raw SQL written carefully and typed by hand. **Everything else**, and most of the 315 calls, favours Prisma, along with consistency with a stack the owner runs and has already tuned for Neon. The money repositories are few and already have tests that pin their behaviour (ADR 0014), so raw SQL there is a manageable cost; if it turned out not to be, those repositories could move to Drizzle without touching any caller.
+
+What that means in practice: the money repositories (wallet, transaction, wallet history, pending history, funding) and the report queries use `$queryRaw` / `$executeRaw` inside `prisma.$transaction`, with typed result shapes written by hand and covered by the ADR 0014 integration tests moved to PostgreSQL; everything else uses the generated client and `include`.
 
 ## Rules that hold in every stage
 

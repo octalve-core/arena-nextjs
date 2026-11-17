@@ -22,7 +22,7 @@ The plan, its stages and its gates are in [docs/postgres-migration.md](../postgr
 4. **Money is `numeric(14,2)`**, summed in the database; repositories return numbers rounded to two places. (Doubles drift: `0.1 x 10` is 0.9999999999999999.)
 5. **Provider payloads and other schemaless fields are `jsonb`.**
 6. **Aggregation pipelines become SQL in repositories; `populate` becomes joins; `$regex` search becomes `ILIKE`** (with `pg_trgm` if it is slow).
-7. **Migrations are files in git**, applied by the query layer's migration tool, on PostgreSQL 18 (Neon runs a current version). The query layer is **open between Prisma and Drizzle**; the comparison and my recommendation (Prisma) are in [postgres-migration.md](../postgres-migration.md#the-query-layer-prisma-or-drizzle). The owner confirms before the foundation stage.
+7. **Migrations are files in git**, applied by the query layer's migration tool, on PostgreSQL 18 (Neon runs a current version). The query layer is **Prisma** (owner, 2026-11-17, on my recommendation; Drizzle was the alternative). The comparison is in [postgres-migration.md](../postgres-migration.md#the-query-layer-prisma). Prisma stays confined to `src/server/repositories/`; money claims, row locks and the aggregations are raw SQL (`$queryRaw`) written inside its transactions.
 8. **No data is migrated.** There is no production data; development and the walkthrough start from an empty database and the seed script. A copy script is written only if that stops being true before the last stage.
 9. **The money guarantees carry over**: `inTransaction` becomes a PostgreSQL transaction (row locks where a balance is read then changed), conditional-update claims become `UPDATE ... WHERE ... RETURNING`, and the funding key becomes a unique constraint.
 10. **Neon, wired as the owner's AlEemaan project does** (`src/lib/db.ts`, `db-url.ts`, `tests/support/env.ts` there): two connection strings, `DATABASE_URL` (direct: migrations, the CLI, scripts) and `DATABASE_URL_POOLED` (the pooler's address, used by the running app); one validating module that fails closed and never prints an address (a pooled address that names another database than the direct one is an error, not a guess); one client per process, kept across hot reloads; generous transaction time limits, because a query is a network hop away and a Neon compute can be asleep; and tests that run only against `TEST_DATABASE_URL`, whose database name must end in `_test`, with the pooled address blanked so a hosted database can never be reached by a test. The pooler works in transaction mode, so nothing may rely on a session: advisory locks are transaction-scoped, no session `SET`, and row locks are taken only inside a transaction.
@@ -45,7 +45,7 @@ The plan, its stages and its gates are in [docs/postgres-migration.md](../postgr
 1. Where production PostgreSQL runs: **Neon** (owner, 2026-11-17).
 2. How long MongoDB stays read-only after cutover: **not needed**, there is no production and no cutover.
 3. How much downtime the cutover may take: **not applicable**, for the same reason.
-4. The query layer, **Prisma or Drizzle**: open; recommendation in the plan page. Confirm before the foundation stage.
+4. The query layer: **Prisma** (owner, 2026-11-17).
 
 ## Enforced by
 
