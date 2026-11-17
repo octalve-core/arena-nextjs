@@ -31,6 +31,7 @@ import { client } from "../../lib/cache";
 import ActivityModel from "../../models/activity.model";
 import { paystackBaseUrl } from "../../lib/paystack";
 import { PASSWORD_RULE, passwordProblem } from "../../../shared/password";
+import { coundownTimer } from "../../lib/countdown";
 
 const getMonnifyAccessToken = async () => {
 	if (
@@ -1275,17 +1276,6 @@ export const updateUserProfile = async (req: ApiRequest, res: ApiResponse) => {
 			error: [{ msg: `Server Error: ${error.message}` }],
 		});
 	}
-};
-
-export let coundownTimer = time => {
-	let toDate = new Date(time).getTime(),
-		now = new Date().getTime(),
-		distance = toDate - now;
-
-	let hours = Math.floor((distance % (1000 * 60 * 60 * 24)) / (1000 * 60 * 60));
-	let minutes = Math.floor((distance % (1000 * 60 * 60)) / (1000 * 60));
-
-	return `${hours}h:${minutes}m`;
 };
 
 export let validateEmail = email => {

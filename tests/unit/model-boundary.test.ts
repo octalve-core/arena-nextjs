@@ -10,7 +10,6 @@ import { describe, expect, it } from "vitest";
  * always tells the truth. The goal is the empty list.
  */
 const LEFT: Record<string, string[]> = {
-	"middleware/auth.ts": ["apikey", "jwt-token", "login", "user"],
 	"middleware/idempotency.ts": ["idempotency-key"],
 	"modules/airtime/airtime-converter.controller.ts": [
 		"airtime-converter",
