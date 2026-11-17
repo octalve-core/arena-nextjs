@@ -18,6 +18,11 @@ export const walletHistoryRepository = {
 	update: (id: unknown, data: object) =>
 		WalletHistory.findByIdAndUpdate(id, data, inSession({ new: true })),
 	remove: (id: unknown) => WalletHistory.findByIdAndDelete(id, inSession()),
+	/** The person's wallet top-ups, newest first, with who they are. */
+	topUpsOfUser: (userId: unknown) =>
+		WalletHistory.find({ user: userId, title: "wallet" })
+			.populate("user", "avatar lastName firstName email telephone")
+			.sort("-createdAt"),
 	nextSerial: (category: string, query?: object) =>
 		nextSerialNo(WalletHistory as any, category, query),
 };

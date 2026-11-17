@@ -35,12 +35,6 @@ const LEFT: Record<string, string[]> = {
 	"modules/transactions/transactions.routes.ts": ["transaction"],
 	"modules/upgrade/upgrade.controller.ts": ["become-agent", "use-case"],
 	"modules/usecase/usecase.routes.ts": ["use-case"],
-	"modules/user/user.controller.ts": [
-		"referral",
-		"transaction",
-		"user",
-		"wallet-history",
-	],
 	"modules/wallet/wallet.controller.ts": [
 		"bonus",
 		"card",
