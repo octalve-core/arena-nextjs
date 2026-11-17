@@ -1,6 +1,6 @@
 # 0014 — The money flows stay on MongoDB and gain transactions; Postgres is not adopted now
 
-Status: Accepted
+Status: Accepted, its decision to stay on MongoDB superseded by [ADR 0015](0015-the-data-moves-from-mongodb-to-postgresql-in-stages-behind-the-repositories.md) (2026-11-17); the transactions it introduced remain the interim and the specification for the PostgreSQL side
 Decided by: project owner · Date: 2026-11-16
 Recorded: 2026-11-16
 
