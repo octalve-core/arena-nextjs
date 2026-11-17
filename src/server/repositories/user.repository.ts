@@ -5,7 +5,38 @@ import { inSession } from "../lib/transaction";
 const SESSION_FIELDS =
 	"slug firstName lastName email isEmailVerified avatar privilege telephone status statusText";
 
+/** What the person's own profile shows (never the password or tokens). */
+const PROFILE_FIELDS =
+	"firstName active lastName email avatar slug telephone privilege isEmailVerified lastVisited gender bio";
+
 export const userRepository = {
+	/** The person signing in, by telephone or e-mail (any letter case), with everything the password check needs. */
+	findForSignIn: (identifier: string) =>
+		UserModel.findOne(
+			{
+				$or: [{ telephone: identifier }, { email: identifier?.toLowerCase() }],
+			},
+			null,
+			inSession()
+		),
+	/** Notes that the person was just seen. */
+	touchLastVisited: (id: unknown) =>
+		UserModel.findOneAndUpdate(
+			{ _id: id },
+			{ lastVisited: Date.now() },
+			inSession()
+		),
+	/** The person's profile with their avatar; `extended` adds the referral code and the administrator flag. */
+	findProfile: (id: unknown, extended = false) =>
+		UserModel.findById(id, null, inSession())
+			.select(
+				extended ? `${PROFILE_FIELDS} referralCode isAdmin` : PROFILE_FIELDS
+			)
+			.populate({
+				path: "avatar",
+				select: "url format type",
+				strictPopulate: false,
+			}),
 	findById: (id: unknown) => UserModel.findById(id),
 	/** The person a signed-in request is for, with only the fields `req.user` carries. */
 	findForSession: (id: unknown) =>

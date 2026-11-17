@@ -10,7 +10,6 @@ import {
 	pagination,
 } from "../../lib/api-helpers";
 import UserModel from "../../models/user.model";
-import LoginModel from "../../models/login.model";
 import jwt from "jsonwebtoken";
 import ContentModel from "../../models/content.model";
 import { removeGeneral } from "../file/file.routes";
@@ -24,14 +23,16 @@ import TransactionModel from "../../models/transaction.model";
 import WalletHistory from "../../models/wallet-history.model";
 import { isValidObjectId } from "../../middleware/auth";
 import UseCaseModel from "../../models/use-case.model";
-import JwtToken from "../../models/jwt-token.model";
 import ManualAccountModel from "../../models/manual-account.model";
 import ReferralModel from "../../models/referral.model";
 import { client } from "../../lib/cache";
-import ActivityModel from "../../models/activity.model";
 import { paystackBaseUrl } from "../../lib/paystack";
 import { PASSWORD_RULE, passwordProblem } from "../../../shared/password";
 import { coundownTimer } from "../../lib/countdown";
+import { activityRepository } from "../../repositories/activity.repository";
+import { jwtTokenRepository } from "../../repositories/jwt-token.repository";
+import { loginAttemptRepository } from "../../repositories/login-attempt.repository";
+import { userRepository } from "../../repositories/user.repository";
 
 const getMonnifyAccessToken = async () => {
 	if (
@@ -438,9 +439,7 @@ export const LoginUser = async (req: ApiRequest, res: ApiResponse) => {
 
 		let { email, password } = req.body;
 
-		let userData = await UserModel.findOne({
-			$or: [{ telephone: email }, { email: email?.toLowerCase() }],
-		});
+		let userData = await userRepository.findForSignIn(email);
 
 		// If no user in db
 		if (!userData) {
@@ -459,20 +458,13 @@ export const LoginUser = async (req: ApiRequest, res: ApiResponse) => {
 
 		// Know user found by email, comparing password
 		let isMatch = await bcrypt.compare(password, userData.password);
-		let findLogin = await LoginModel.findOne({ user: userData?._id });
+		let findLogin = await loginAttemptRepository.findByUser(userData?._id);
 
 		if (findLogin && !findLogin?.status) {
 			if (moment(findLogin?.duration).diff(moment(), "m") <= 0) {
-				await LoginModel.findByIdAndUpdate(
+				await loginAttemptRepository.reactivate(
 					findLogin?._id,
-					{
-						attempt: 0,
-						status: true,
-						statusText: "active",
-						duration: null,
-						no_of_suspension: findLogin?.no_of_suspension + 1,
-					},
-					{ new: true }
+					findLogin?.no_of_suspension
 				);
 			} else {
 				return ErrorResponse(
@@ -489,32 +481,15 @@ export const LoginUser = async (req: ApiRequest, res: ApiResponse) => {
 		// If error
 		if (!isMatch) {
 			if (findLogin) {
-				await LoginModel.findByIdAndUpdate(
-					findLogin?._id,
-					{
-						attempt: findLogin?.attempt + 1,
-					},
-					{ new: true }
-				);
+				await loginAttemptRepository.bumpAttempt(findLogin?._id);
 			} else {
-				findLogin = new LoginModel({
-					user: userData?._id,
-					userPath: "User",
-					attempt: 1,
-				});
-
-				await findLogin.save();
+				findLogin = await loginAttemptRepository.create(userData?._id);
 			}
 
 			if (Number(findLogin?.attempt) + 1 >= 5) {
-				await LoginModel.findByIdAndUpdate(
+				await loginAttemptRepository.suspend(
 					findLogin?._id,
-					{
-						status: false,
-						statusText: "suspended",
-						duration: moment().add(3, "h"),
-					},
-					{ new: true }
+					moment().add(3, "h").toDate()
 				);
 				return ErrorResponse(
 					res,
@@ -540,39 +515,17 @@ export const LoginUser = async (req: ApiRequest, res: ApiResponse) => {
 			id: userData._id,
 			expAt: moment().add(1, "d"),
 		});
-		await UserModel.findOneAndUpdate(
-			{ _id: userData._id },
-			{ lastVisited: Date.now() }
+		await userRepository.touchLastVisited(userData._id);
+
+		await loginAttemptRepository.clearAttempts(userData?._id);
+
+		await jwtTokenRepository.saveForChannel(
+			userData?._id,
+			req?.userAuth,
+			accesstoken
 		);
 
-		await LoginModel.findOneAndUpdate(
-			{ user: userData?._id },
-			{ attempt: 0 },
-			{ new: true }
-		);
-
-		let userJwt = await JwtToken.findOne({
-			user: userData?._id,
-			channel: req?.userAuth,
-		});
-
-		if (userJwt) {
-			await JwtToken.findByIdAndUpdate(
-				userJwt?._id,
-				{ token: accesstoken },
-				{ new: true }
-			);
-		} else {
-			let newJwt = new JwtToken({
-				user: userData?._id,
-				token: accesstoken,
-				channel: req?.userAuth,
-			});
-
-			await newJwt.save();
-		}
-
-		let newActivity = new ActivityModel({
+		await activityRepository.record({
 			user: userData?._id,
 			message: `Successful Login`,
 			reference: userData?._id,
@@ -581,17 +534,7 @@ export const LoginUser = async (req: ApiRequest, res: ApiResponse) => {
 			isAdmin: userData?.isAdmin,
 		});
 
-		await newActivity?.save();
-
-		let user = await UserModel.findById(userData?._id)
-			.select(
-				"firstName active lastName email avatar slug telephone privilege isEmailVerified lastVisited gender bio"
-			)
-			.populate({
-				path: "avatar",
-				select: "url format type",
-				strictPopulate: false,
-			});
+		let user = await userRepository.findProfile(userData?._id);
 
 		res.json({
 			status: "Okay",
@@ -638,37 +581,14 @@ export const getUserDetails = async (req: ApiRequest, res: ApiResponse) => {
 				expAt: moment().add(1, "d"),
 			});
 
-			let userJwt = await JwtToken.findOne({
-				user: req?.user?._id,
-				channel: req?.userAuth,
-			});
-
-			if (userJwt) {
-				await JwtToken.findByIdAndUpdate(
-					userJwt?._id,
-					{ token: accesstoken },
-					{ new: true }
-				);
-			} else {
-				let newJwt = new JwtToken({
-					user: req?.user?._id,
-					token: accesstoken,
-					channel: req?.userAuth,
-				});
-
-				await newJwt.save();
-			}
+			await jwtTokenRepository.saveForChannel(
+				req?.user?._id,
+				req?.userAuth,
+				accesstoken
+			);
 		}
 
-		let user = await UserModel.findById(req?.user?._id)
-			.select(
-				"firstName active lastName email avatar slug telephone privilege isEmailVerified lastVisited gender bio referralCode isAdmin"
-			)
-			.populate({
-				path: "avatar",
-				select: "url format type",
-				strictPopulate: false,
-			});
+		let user = await userRepository.findProfile(req?.user?._id, true);
 
 		res.json({
 			data: user,
@@ -1071,7 +991,7 @@ export const validateResetOtp = async (req: ApiRequest, res: ApiResponse) => {
 			{ new: true }
 		);
 
-		let newActivity = new ActivityModel({
+		const newActivity = await activityRepository.record({
 			user: otpCheck?._id,
 			message: `Password reset`,
 			reference: otpCheck?._id,
@@ -1079,8 +999,6 @@ export const validateResetOtp = async (req: ApiRequest, res: ApiResponse) => {
 			deviceProperties: req?.deviceInfo,
 			isAdmin: false,
 		});
-
-		await newActivity?.save();
 
 		res.json({
 			msg: `Password reset successful`,
@@ -1158,7 +1076,7 @@ export const updateUserLogo = async (req: ApiRequest, res: ApiResponse) => {
 		if (req?.user?.avatar)
 			await ContentModel.findByIdAndDelete(req?.user?.avatar);
 
-		let newActivity = new ActivityModel({
+		const newActivity = await activityRepository.record({
 			user: req?.user?._id,
 			message: `Update Avatar`,
 			reference: req?.user?._id,
@@ -1167,17 +1085,7 @@ export const updateUserLogo = async (req: ApiRequest, res: ApiResponse) => {
 			isAdmin: false,
 		});
 
-		await newActivity?.save();
-
-		let user = await UserModel.findById(req?.user?._id)
-			.select(
-				"firstName active lastName email avatar slug telephone privilege isEmailVerified lastVisited gender bio"
-			)
-			.populate({
-				path: "avatar",
-				select: "url format type",
-				strictPopulate: false,
-			});
+		let user = await userRepository.findProfile(req?.user?._id);
 		res.json({ data: user, msg: "Profile picture updated successfully" });
 	} catch (error) {
 		if (savedData?.length > 0) {
@@ -1250,7 +1158,7 @@ export const updateUserProfile = async (req: ApiRequest, res: ApiResponse) => {
 			}
 		);
 
-		let newActivity = new ActivityModel({
+		const newActivity = await activityRepository.record({
 			user: req?.user?._id,
 			message: `Update Profile details`,
 			reference: req?.user?._id,
@@ -1259,17 +1167,7 @@ export const updateUserProfile = async (req: ApiRequest, res: ApiResponse) => {
 			isAdmin: false,
 		});
 
-		await newActivity?.save();
-
-		let user = await UserModel.findById(req?.user?._id)
-			.select(
-				"firstName active lastName email avatar slug telephone privilege isEmailVerified lastVisited gender bio"
-			)
-			.populate({
-				path: "avatar",
-				select: "url format type",
-				strictPopulate: false,
-			});
+		let user = await userRepository.findProfile(req?.user?._id);
 		res.json({ data: user, msg: "Profile updated successfully" });
 	} catch (error) {
 		return res.status(500).json({
@@ -2044,7 +1942,7 @@ export const updatePassword = async (req: ApiRequest, res: ApiResponse) => {
 			{ new: true }
 		);
 
-		let newActivity = new ActivityModel({
+		const newActivity = await activityRepository.record({
 			user: req?.user?._id,
 			message: `Update Password`,
 			reference: req?.user?._id,
@@ -2052,8 +1950,6 @@ export const updatePassword = async (req: ApiRequest, res: ApiResponse) => {
 			deviceProperties: req?.deviceInfo,
 			isAdmin: false,
 		});
-
-		await newActivity?.save();
 
 		res.json({ msg: "Password updated successfully" });
 	} catch (error) {
@@ -2110,7 +2006,7 @@ export const suspendRestoreUser = async (req: ApiRequest, res: ApiResponse) => {
 			.select("-password -token")
 			.populate("wallet");
 
-		let newActivity = new ActivityModel({
+		const newActivity = await activityRepository.record({
 			user: req?.user?._id,
 			message: `${!findThisIn?.status ? "activated" : "suspended"} ${
 				data?.firstName
@@ -2120,8 +2016,6 @@ export const suspendRestoreUser = async (req: ApiRequest, res: ApiResponse) => {
 			deviceProperties: req?.deviceInfo,
 			isAdmin: true,
 		});
-
-		await newActivity?.save();
 
 		res.json({
 			msg: `User ${!findThisIn?.status ? "activated" : "suspended"}`,
@@ -2194,7 +2088,7 @@ export const switchUserAgentUser = async (
 			.select("-password -token")
 			.populate("wallet");
 
-		let newActivity = new ActivityModel({
+		const newActivity = await activityRepository.record({
 			user: req?.user?._id,
 			message: `switched ${data?.firstName} ${findThisIn?.lastName} account to ${type}`,
 			reference: data?._id,
@@ -2202,8 +2096,6 @@ export const switchUserAgentUser = async (
 			deviceProperties: req?.deviceInfo,
 			isAdmin: true,
 		});
-
-		await newActivity?.save();
 
 		res.json({
 			msg: `User switched to ${type}`,
@@ -2448,7 +2340,7 @@ export const resetActivities = async (req: ApiRequest, res: ApiResponse) => {
 		let message = type;
 
 		if (type?.toLowerCase() === "login") {
-			await LoginModel.deleteMany({ user });
+			await loginAttemptRepository.removeForUser(user);
 			message = "Login deactivation";
 		}
 
@@ -2547,7 +2439,7 @@ export const resetActivities = async (req: ApiRequest, res: ApiResponse) => {
 			message = `${msg1} ${msg2} details`;
 		}
 
-		let newActivity = new ActivityModel({
+		const newActivity = await activityRepository.record({
 			user: req?.user?._id,
 			message: `reset ${message} for ${findUser?.lastName} ${findUser?.firstName}`,
 			domain: req?.userDomain,
@@ -2556,8 +2448,6 @@ export const resetActivities = async (req: ApiRequest, res: ApiResponse) => {
 			deviceProperties: req?.deviceInfo,
 			isAdmin: true,
 		});
-
-		await newActivity?.save();
 
 		let data = await UserModel.findById(user)
 			.select("-password -token")
@@ -2640,7 +2530,7 @@ export const deleteUser = async (req: ApiRequest, res: ApiResponse) => {
 
 		await UserModel.findByIdAndDelete(user);
 
-		let newActivity = new ActivityModel({
+		const newActivity = await activityRepository.record({
 			user: req?.user?._id,
 			message: `deleted ${findUser?.privilege} ${findUser?.lastName} ${findUser?.firstName} account`,
 			domain: req?.userDomain,
@@ -2650,8 +2540,6 @@ export const deleteUser = async (req: ApiRequest, res: ApiResponse) => {
 			isAdmin: true,
 			data: findUser,
 		});
-
-		await newActivity?.save();
 
 		res.json({
 			msg: `${newActivity?.message} deletion completed successfully`,
