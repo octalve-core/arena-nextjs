@@ -5,4 +5,11 @@ import { inSession } from "../lib/transaction";
 export const jwtTokenRepository = {
 	findForChannel: (userId: unknown, channel: string) =>
 		JwtToken.findOne({ user: userId, channel }, null, inSession()),
+	/** Makes `token` the one token the person's session on this channel holds (a newer login replaces the old one). */
+	saveForChannel: (userId: unknown, channel: string, token: string) =>
+		JwtToken.findOneAndUpdate(
+			{ user: String(userId), channel },
+			{ token },
+			inSession({ new: true, upsert: true, setDefaultsOnInsert: true })
+		),
 };
