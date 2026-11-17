@@ -52,7 +52,7 @@ const TVSub = () => {
 		textChange =
 			(name?) =>
 			({ target: { value } }: any) => {
-				setState({ ...state, [name]: value });
+				setState(prev => ({ ...prev, [name]: value }));
 			},
 		{ handleFetch, validateLoading } = useValidation(
 			"smartCardNo",
@@ -71,13 +71,13 @@ const TVSub = () => {
 
 	useEffect(() => {
 		if (clickedData) {
-			setState({
-				...state,
+			setState(prev => ({
+				...prev,
 				amount: clickedData?.price,
 				packagename: clickedData?.name,
 				productsCode: clickedData?.code,
 				type: clickedData?.type,
-			});
+			}));
 			setIsOpen(true);
 		}
 		// eslint-disable-next-line react-hooks/exhaustive-deps
@@ -90,8 +90,8 @@ const TVSub = () => {
 
 	useEffect(() => {
 		if (Array?.isArray(cables?.cable_package?.[state?.type?.toLowerCase()])) {
-			setState({
-				...state,
+			setState(prev => ({
+				...prev,
 				amount: cables?.cable_package?.[state?.type?.toLowerCase()]?.find(
 					item => item?.code?.toString() === state?.productsCode?.toString()
 				)
@@ -102,7 +102,7 @@ const TVSub = () => {
 							)?.price
 						).toFixed(2)
 					: 0,
-			});
+			}));
 		}
 		// eslint-disable-next-line react-hooks/exhaustive-deps
 	}, [state?.productsCode, state?.type, cables?.cable_package]);
@@ -110,20 +110,20 @@ const TVSub = () => {
 	useEffect(() => {
 		if (validateLoading) {
 			// console.log({ newState });
-			setState({
-				...state,
+			setState(prev => ({
+				...prev,
 				user: null,
-			});
+			}));
 		}
 		// eslint-disable-next-line react-hooks/exhaustive-deps
 	}, [validateLoading]);
 
 	useEffect(() => {
 		if (newState) {
-			setState({
-				...state,
+			setState(prev => ({
+				...prev,
 				user: newState?.data,
-			});
+			}));
 		}
 		// eslint-disable-next-line react-hooks/exhaustive-deps
 	}, [newState]);
