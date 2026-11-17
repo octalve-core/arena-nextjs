@@ -10,6 +10,12 @@ services:
     # (ADR 0014). It listens on 27018 inside the container too, so the address the replica set announces
     # (127.0.0.1:27018) is the one the app on the host connects to.
     command: ["mongod", "--replSet", "rs0", "--port", "27018", "--bind_ip_all"]
+    # Every database and index is open files: the integration tests create and drop one database per file, and with
+    # the container's default limit MongoDB aborted ("Too many open files") after a few hours of use.
+    ulimits:
+      nofile:
+        soft: 64000
+        hard: 64000
     ports:
       - "127.0.0.1:27018:27018"
     volumes:
