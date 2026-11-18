@@ -24,7 +24,7 @@ import { BsInstagram, BsTwitter } from "react-icons/bs";
 import { FaFacebookF } from "react-icons/fa";
 
 import Home from "../guest/home";
-import Home3 from "../agent/home";
+import ToDashboard from "./ToDashboard";
 import HomeThree from "../guest/home-three";
 
 // import HomeFive from "../guest/home-five";
@@ -111,7 +111,7 @@ const Routers = () => {
 				{showDashboardLayout ? <DefaultHeader /> : <></>}
 				{isHomePath ? (
 					auth?.user?.privilege === "agent" ? (
-						<Home3 />
+						<ToDashboard />
 					) : ["Spike Mobile"]?.includes(
 							process.env.NEXT_PUBLIC_PROVIDER_NAME
 					  ) || ["DataArena"]?.includes(process.env.NEXT_PUBLIC_AGENT_NAME) ? (

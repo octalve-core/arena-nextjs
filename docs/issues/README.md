@@ -48,6 +48,7 @@ Severity is a first estimate from reading the code. Items found by static analys
 | [ISS-0040](ISS-0040-money-changes-were-undone-by-hand-and-could-be-left-half-done.md)            | High     | A change to money was several writes with hand-written undo and could be left half done                           |
 | [ISS-0041](ISS-0041-a-payment-the-provider-reported-twice-could-be-credited-twice.md)            | High     | A payment the provider (or the app) reported twice could be credited twice                                        |
 | [ISS-0042](ISS-0042-the-registration-form-promised-a-password-rule-it-did-not-check.md)          | Medium   | The registration form promised a password rule it did not check, and the API held a weaker one                    |
+| [ISS-0043](ISS-0043-home-was-a-page-that-only-redirected-and-the-guest-pages-had-no-decision.md) | Low      | `/home` was a page that only redirected; the guest pages had no decision                                          |
 | [ISS-0044](ISS-0044-a-form-could-lose-the-last-digit-typed-while-it-was-checking-the-account.md) | High     | A form could lose the last digit typed while it was checking the account, and buy for the wrong meter             |
 
 New issue: copy [`template.md`](template.md).

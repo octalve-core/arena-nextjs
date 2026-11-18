@@ -108,7 +108,8 @@
 	"pnpm": {
 		"overrides": {
 			"axios": "^1.7.9",
-			"joi": "^17.13.9"
+			"joi": "^17.13.9",
+			"jest-environment-jsdom": "-"
 		},
 		"onlyBuiltDependencies": [
 			"esbuild"

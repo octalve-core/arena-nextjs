@@ -10,9 +10,7 @@ import {
 	pagination,
 } from "../../lib/api-helpers";
 import UserModel from "../../models/user.model";
-import LoginModel from "../../models/login.model";
 import jwt from "jsonwebtoken";
-import ContentModel from "../../models/content.model";
 import { removeGeneral } from "../file/file.routes";
 import { EmailGmail } from "../../lib/mailer";
 import { excludedAdminEmails } from "../../lib/admin-notify";
@@ -23,14 +21,19 @@ import axios from "axios";
 import TransactionModel from "../../models/transaction.model";
 import WalletHistory from "../../models/wallet-history.model";
 import { isValidObjectId } from "../../middleware/auth";
-import UseCaseModel from "../../models/use-case.model";
-import JwtToken from "../../models/jwt-token.model";
-import ManualAccountModel from "../../models/manual-account.model";
-import ReferralModel from "../../models/referral.model";
 import { client } from "../../lib/cache";
-import ActivityModel from "../../models/activity.model";
 import { paystackBaseUrl } from "../../lib/paystack";
 import { PASSWORD_RULE, passwordProblem } from "../../../shared/password";
+import { coundownTimer } from "../../lib/countdown";
+import { activityRepository } from "../../repositories/activity.repository";
+import { jwtTokenRepository } from "../../repositories/jwt-token.repository";
+import { loginAttemptRepository } from "../../repositories/login-attempt.repository";
+import { userRepository } from "../../repositories/user.repository";
+import { contentRepository } from "../../repositories/content.repository";
+import { manualAccountRepository } from "../../repositories/manual-account.repository";
+import { configRepository } from "../../repositories/config.repository";
+import ReferralModel from "../../models/referral.model";
+import { referralRepository } from "../../repositories/referral.repository";
 
 const getMonnifyAccessToken = async () => {
 	if (
@@ -85,10 +88,7 @@ const isValidNigerianTelephone = (telephone = "") => {
 
 export const RegisterUser = async (req: ApiRequest, res: ApiResponse) => {
 	try {
-		var usecase = await UseCaseModel.findOne();
-		if (!usecase) {
-			usecase = await UseCaseModel.create({});
-		}
+		var usecase = await configRepository.useCaseOrCreate();
 		console.log(usecase);
 
 		if (usecase?.registration !== "enable") {
@@ -133,14 +133,14 @@ export const RegisterUser = async (req: ApiRequest, res: ApiResponse) => {
 				param: "telephone",
 			});
 
-		const checkEmail = await UserModel.findOne({ email: email?.toLowerCase() });
+		const checkEmail = await userRepository.findByEmail(email?.toLowerCase());
 		if (checkEmail) errArr.push({ msg: "Email exist", param: "email" });
 
-		const checkBvn = await UserModel.findOne({ bvn: bvn?.replace(/\s+/g, "") });
+		const checkBvn = await userRepository.findByBvn(bvn?.replace(/\s+/g, ""));
 		if (checkBvn) errArr.push({ msg: "BVN already exist", param: "email" });
 
 		const checkTelephone = normalizedTelephone
-			? await UserModel.findOne({ telephone: normalizedTelephone })
+			? await userRepository.findByTelephone(normalizedTelephone)
 			: null;
 		if (checkTelephone)
 			errArr.push({ msg: "Telephone number exist", param: "telephone" });
@@ -214,14 +214,14 @@ export const RegisterUser = async (req: ApiRequest, res: ApiResponse) => {
 		do {
 			token = getUniquePasscode(5);
 
-			var checkToken = await UserModel.findOne({ token });
+			var checkToken = await userRepository.findByToken(token);
 		} while (checkToken);
 		do {
 			referralCode = getUniquePasscode(5, "a");
 
-			var checkReferral = await UserModel.findOne({
-				referralCode: referralCode?.toUpperCase(),
-			});
+			var checkReferral = await userRepository.findByReferralCode(
+				referralCode?.toUpperCase()
+			);
 		} while (checkReferral);
 
 		// Create salt && hash
@@ -242,7 +242,7 @@ export const RegisterUser = async (req: ApiRequest, res: ApiResponse) => {
 			referralCode: referralCode?.toUpperCase(),
 		};
 
-		newUser = new UserModel(
+		newUser = await userRepository.create(
 			usecase?.otpRegistration !== "enable"
 				? {
 						...datumm,
@@ -254,7 +254,6 @@ export const RegisterUser = async (req: ApiRequest, res: ApiResponse) => {
 				: { ...datumm, token }
 		);
 
-		await newUser.save();
 		if (usecase?.otpRegistration === "enable") {
 			try {
 				let mailSend = await mailProcessUser({
@@ -265,7 +264,7 @@ export const RegisterUser = async (req: ApiRequest, res: ApiResponse) => {
 				if (!mailSend && typeof mailSend !== "undefined")
 					return ErrorResponse(res, 400, "Technical issue with mailing system");
 			} catch (error) {
-				await UserModel.findByIdAndDelete(newUser?._id);
+				await userRepository.remove(newUser?._id);
 				await walletRepository.remove(newWallet?._id);
 
 				console.log({ error: error.message });
@@ -278,7 +277,7 @@ export const RegisterUser = async (req: ApiRequest, res: ApiResponse) => {
 				var wallet_id = newWallet?.wallet_id;
 			} catch (error) {
 				await walletRepository.remove(newWallet?._id);
-				await UserModel.findByIdAndDelete(newUser?._id, { new: true });
+				await userRepository.remove(newUser?._id);
 				console.log({ error: error.message });
 				if (error) return ErrorResponse(res, 400, error.message, "wallet");
 			}
@@ -332,20 +331,16 @@ export const RegisterUser = async (req: ApiRequest, res: ApiResponse) => {
 					console.log(resMon);
 					if (resMon.data.responseMessage !== "success") {
 						// Monnify account creation failed
-						await UserModel.findByIdAndDelete(newUser?._id);
+						await userRepository.remove(newUser?._id);
 						return res
 							.status(500)
 							.json({ msg: "Monnify Account Creation Failed" });
 					}
 
-					await UserModel.findByIdAndUpdate(
-						newUser?._id,
-						{ wallet: newWallet?._id },
-						{ new: true }
-					);
+					await userRepository.setWallet(newUser?._id, newWallet?._id);
 				} catch (error) {
 					console.log({ error: error.message });
-					await UserModel.findByIdAndDelete(newUser?._id);
+					await userRepository.remove(newUser?._id);
 					console.log({ errorAPIMonnify: error.response?.data });
 					return res.status(500).json({
 						error: [{ msg: `Server Error: ${error.message}`, param: "server" }],
@@ -355,24 +350,18 @@ export const RegisterUser = async (req: ApiRequest, res: ApiResponse) => {
 		}
 
 		if (referral) {
-			let findReferral = await UserModel.findOne({
-				referralCode: referral?.toUpperCase(),
-			});
+			let findReferral = await userRepository.findByReferralCode(
+				referral?.toUpperCase()
+			);
 
 			if (findReferral) {
-				let newRefer = new ReferralModel({
-					user: newUser?._id,
-					referee: findReferral?._id,
-				});
-
-				await newRefer?.save();
+				await referralRepository.create(newUser?._id, findReferral?._id);
 			}
 		}
 
-		let findAdmin = await UserModel.find({
-			isAdmin: true,
-			email: { $nin: excludedAdminEmails() },
-		});
+		let findAdmin = await userRepository.findAdminsExcept(
+			excludedAdminEmails()
+		);
 
 		let sendEmails = findAdmin?.map(item => item?.email);
 
@@ -416,7 +405,7 @@ export const RegisterUser = async (req: ApiRequest, res: ApiResponse) => {
 			}
 		}
 		console.log(error.message);
-		await UserModel.findByIdAndDelete(newUser?._id);
+		await userRepository.remove(newUser?._id);
 		res.status(500).json({
 			error: [{ msg: `Server Error: ${error.message}`, param: "server" }],
 		});
@@ -437,9 +426,7 @@ export const LoginUser = async (req: ApiRequest, res: ApiResponse) => {
 
 		let { email, password } = req.body;
 
-		let userData = await UserModel.findOne({
-			$or: [{ telephone: email }, { email: email?.toLowerCase() }],
-		});
+		let userData = await userRepository.findForSignIn(email);
 
 		// If no user in db
 		if (!userData) {
@@ -458,20 +445,13 @@ export const LoginUser = async (req: ApiRequest, res: ApiResponse) => {
 
 		// Know user found by email, comparing password
 		let isMatch = await bcrypt.compare(password, userData.password);
-		let findLogin = await LoginModel.findOne({ user: userData?._id });
+		let findLogin = await loginAttemptRepository.findByUser(userData?._id);
 
 		if (findLogin && !findLogin?.status) {
 			if (moment(findLogin?.duration).diff(moment(), "m") <= 0) {
-				await LoginModel.findByIdAndUpdate(
+				await loginAttemptRepository.reactivate(
 					findLogin?._id,
-					{
-						attempt: 0,
-						status: true,
-						statusText: "active",
-						duration: null,
-						no_of_suspension: findLogin?.no_of_suspension + 1,
-					},
-					{ new: true }
+					findLogin?.no_of_suspension
 				);
 			} else {
 				return ErrorResponse(
@@ -488,32 +468,15 @@ export const LoginUser = async (req: ApiRequest, res: ApiResponse) => {
 		// If error
 		if (!isMatch) {
 			if (findLogin) {
-				await LoginModel.findByIdAndUpdate(
-					findLogin?._id,
-					{
-						attempt: findLogin?.attempt + 1,
-					},
-					{ new: true }
-				);
+				await loginAttemptRepository.bumpAttempt(findLogin?._id);
 			} else {
-				findLogin = new LoginModel({
-					user: userData?._id,
-					userPath: "User",
-					attempt: 1,
-				});
-
-				await findLogin.save();
+				findLogin = await loginAttemptRepository.create(userData?._id);
 			}
 
 			if (Number(findLogin?.attempt) + 1 >= 5) {
-				await LoginModel.findByIdAndUpdate(
+				await loginAttemptRepository.suspend(
 					findLogin?._id,
-					{
-						status: false,
-						statusText: "suspended",
-						duration: moment().add(3, "h"),
-					},
-					{ new: true }
+					moment().add(3, "h").toDate()
 				);
 				return ErrorResponse(
 					res,
@@ -539,39 +502,17 @@ export const LoginUser = async (req: ApiRequest, res: ApiResponse) => {
 			id: userData._id,
 			expAt: moment().add(1, "d"),
 		});
-		await UserModel.findOneAndUpdate(
-			{ _id: userData._id },
-			{ lastVisited: Date.now() }
+		await userRepository.touchLastVisited(userData._id);
+
+		await loginAttemptRepository.clearAttempts(userData?._id);
+
+		await jwtTokenRepository.saveForChannel(
+			userData?._id,
+			req?.userAuth,
+			accesstoken
 		);
 
-		await LoginModel.findOneAndUpdate(
-			{ user: userData?._id },
-			{ attempt: 0 },
-			{ new: true }
-		);
-
-		let userJwt = await JwtToken.findOne({
-			user: userData?._id,
-			channel: req?.userAuth,
-		});
-
-		if (userJwt) {
-			await JwtToken.findByIdAndUpdate(
-				userJwt?._id,
-				{ token: accesstoken },
-				{ new: true }
-			);
-		} else {
-			let newJwt = new JwtToken({
-				user: userData?._id,
-				token: accesstoken,
-				channel: req?.userAuth,
-			});
-
-			await newJwt.save();
-		}
-
-		let newActivity = new ActivityModel({
+		await activityRepository.record({
 			user: userData?._id,
 			message: `Successful Login`,
 			reference: userData?._id,
@@ -580,17 +521,7 @@ export const LoginUser = async (req: ApiRequest, res: ApiResponse) => {
 			isAdmin: userData?.isAdmin,
 		});
 
-		await newActivity?.save();
-
-		let user = await UserModel.findById(userData?._id)
-			.select(
-				"firstName active lastName email avatar slug telephone privilege isEmailVerified lastVisited gender bio"
-			)
-			.populate({
-				path: "avatar",
-				select: "url format type",
-				strictPopulate: false,
-			});
+		let user = await userRepository.findProfile(userData?._id);
 
 		res.json({
 			status: "Okay",
@@ -637,37 +568,14 @@ export const getUserDetails = async (req: ApiRequest, res: ApiResponse) => {
 				expAt: moment().add(1, "d"),
 			});
 
-			let userJwt = await JwtToken.findOne({
-				user: req?.user?._id,
-				channel: req?.userAuth,
-			});
-
-			if (userJwt) {
-				await JwtToken.findByIdAndUpdate(
-					userJwt?._id,
-					{ token: accesstoken },
-					{ new: true }
-				);
-			} else {
-				let newJwt = new JwtToken({
-					user: req?.user?._id,
-					token: accesstoken,
-					channel: req?.userAuth,
-				});
-
-				await newJwt.save();
-			}
+			await jwtTokenRepository.saveForChannel(
+				req?.user?._id,
+				req?.userAuth,
+				accesstoken
+			);
 		}
 
-		let user = await UserModel.findById(req?.user?._id)
-			.select(
-				"firstName active lastName email avatar slug telephone privilege isEmailVerified lastVisited gender bio referralCode isAdmin"
-			)
-			.populate({
-				path: "avatar",
-				select: "url format type",
-				strictPopulate: false,
-			});
+		let user = await userRepository.findProfile(req?.user?._id, true);
 
 		res.json({
 			data: user,
@@ -697,9 +605,7 @@ export const confirmEmail2 = async (req: ApiRequest, res: ApiResponse) => {
 
 		let { otp } = req.body;
 
-		var otpCheck = await UserModel.findOne({
-			token: otp,
-		});
+		var otpCheck = await userRepository.findByToken(otp);
 
 		if (!otpCheck) return ErrorResponse(res, 404, "Invalid otp", "otp");
 
@@ -715,17 +621,9 @@ export const confirmEmail2 = async (req: ApiRequest, res: ApiResponse) => {
 			// Save data in database
 		}
 
-		await UserModel.findByIdAndUpdate(
+		await userRepository.activate(
 			otpCheck?._id,
-			{
-				isEmailVerified: true,
-				token: "",
-				status: true,
-				statusText: "activated",
-				password:
-					otpCheck?.privilege === "agent" ? savePassword : otpCheck?.password,
-			},
-			{ new: true }
+			otpCheck?.privilege === "agent" ? savePassword : otpCheck?.password
 		);
 
 		if (otpCheck?.privilege === "agent") {
@@ -740,17 +638,10 @@ export const confirmEmail2 = async (req: ApiRequest, res: ApiResponse) => {
 				if (!mailSend && typeof mailSend !== "undefined")
 					return ErrorResponse(res, 400, "Technical issue with mailing system");
 			} catch (error) {
-				await UserModel.findByIdAndUpdate(
-					otpCheck?._id,
-					{
-						isEmailVerified: false,
-						token: otpCheck?.token,
-						password: otpCheck?.password,
-						status: false,
-						statusText: "pending",
-					},
-					{ new: true }
-				);
+				await userRepository.revertToPending(otpCheck?._id, {
+					token: otpCheck?.token,
+					password: otpCheck?.password,
+				});
 				console.log({ error: error.message });
 				if (error) return ErrorResponse(res, 400, error.message);
 			}
@@ -768,17 +659,10 @@ export const confirmEmail2 = async (req: ApiRequest, res: ApiResponse) => {
 				wallet_id = newWallet?.wallet_id;
 			} catch (error) {
 				await walletRepository.remove(newWallet?._id);
-				await UserModel.findByIdAndUpdate(
-					otpCheck?._id,
-					{
-						isEmailVerified: false,
-						token: otpCheck?.token,
-						status: false,
-						statusText: "pending",
-						password: otpCheck?.password,
-					},
-					{ new: true }
-				);
+				await userRepository.revertToPending(otpCheck?._id, {
+					token: otpCheck?.token,
+					password: otpCheck?.password,
+				});
 				console.log({ error: error.message });
 				if (error) return ErrorResponse(res, 400, error.message, "wallet");
 			}
@@ -830,11 +714,7 @@ export const confirmEmail2 = async (req: ApiRequest, res: ApiResponse) => {
 			}
 		}
 
-		await UserModel.findByIdAndUpdate(
-			otpCheck?._id,
-			{ wallet: newWallet?._id },
-			{ new: true }
-		);
+		await userRepository.setWallet(otpCheck?._id, newWallet?._id);
 
 		res.json({
 			msg: `Account has been activated!, ${
@@ -844,17 +724,10 @@ export const confirmEmail2 = async (req: ApiRequest, res: ApiResponse) => {
 			}`,
 		});
 	} catch (error) {
-		await UserModel.findByIdAndUpdate(
-			otpCheck?._id,
-			{
-				isEmailVerified: false,
-				token: otpCheck?.token,
-				status: false,
-				statusText: "pending",
-				password: otpCheck?.password,
-			},
-			{ new: true }
-		);
+		await userRepository.revertToPending(otpCheck?._id, {
+			token: otpCheck?.token,
+			password: otpCheck?.password,
+		});
 		if (process.env?.MONNIFY_SECRET_KEY) {
 			if (resMon?.data?.responseBody) {
 				await axios.delete(
@@ -892,10 +765,7 @@ export const updateBvn = async (req: ApiRequest, res: ApiResponse) => {
 				.json({ msg: "BVN must be 11 digits", param: "bvn" });
 
 		// somebody ELSE having this BVN is the conflict: saving your own again is fine
-		const checkBvn = await UserModel.findOne({
-			bvn,
-			_id: { $ne: req?.user?._id },
-		});
+		const checkBvn = await userRepository.findByBvnExcept(bvn, req?.user?._id);
 		if (checkBvn) {
 			return res.status(400).json({ msg: "Bvn already exist", param: "bvn" });
 		}
@@ -925,7 +795,7 @@ export const updateBvn = async (req: ApiRequest, res: ApiResponse) => {
 			}
 		}
 
-		await UserModel.findByIdAndUpdate(req.user._id, { bvn });
+		await userRepository.setBvn(req.user._id, bvn);
 		return res.status(200).json({ msg: `updated successfully` });
 	} catch (error) {
 		console.log(error.message);
@@ -972,7 +842,7 @@ export const resetPasswordUser = async (req: ApiRequest, res: ApiResponse) => {
 				.status(400)
 				.json({ error: [{ msg: "Invalid emails.", param: "email" }] });
 
-		let userData = await UserModel.findOne({ email });
+		let userData = await userRepository.findByEmail(email);
 
 		// If no user in db
 		if (!userData)
@@ -982,7 +852,7 @@ export const resetPasswordUser = async (req: ApiRequest, res: ApiResponse) => {
 		do {
 			token = getUniquePasscode(5);
 
-			var checkToken = await UserModel.findOne({ token });
+			var checkToken = await userRepository.findByToken(token);
 		} while (checkToken);
 		console.log({ token, email });
 		try {
@@ -1002,13 +872,7 @@ export const resetPasswordUser = async (req: ApiRequest, res: ApiResponse) => {
 			if (error) return ErrorResponse(res, 400, error.message);
 		}
 
-		await UserModel.findOneAndUpdate(
-			{ _id: userData._id },
-			{
-				token,
-				isToReset: true,
-			}
-		);
+		await userRepository.startReset(userData._id, token);
 
 		res.json({
 			msg: `Please input the token sent to you`,
@@ -1031,9 +895,7 @@ export const validateResetOtp = async (req: ApiRequest, res: ApiResponse) => {
 
 		let { otp, password } = req.body;
 
-		let otpCheck = await UserModel.findOne({
-			token: otp,
-		});
+		let otpCheck = await userRepository.findByToken(otp);
 
 		if (!otpCheck) return ErrorResponse(res, 404, "Invalid otp", "otp");
 
@@ -1059,18 +921,9 @@ export const validateResetOtp = async (req: ApiRequest, res: ApiResponse) => {
 		let savePassword = await bcrypt.hash(password, salt);
 		// Save data in database
 
-		await UserModel.findOneAndUpdate(
-			{ _id: otpCheck?._id },
-			{
-				password: savePassword,
-				isToReset: false,
-				isThirdParty: false,
-				token: "",
-			},
-			{ new: true }
-		);
+		await userRepository.finishReset(otpCheck?._id, savePassword);
 
-		let newActivity = new ActivityModel({
+		const newActivity = await activityRepository.record({
 			user: otpCheck?._id,
 			message: `Password reset`,
 			reference: otpCheck?._id,
@@ -1078,8 +931,6 @@ export const validateResetOtp = async (req: ApiRequest, res: ApiResponse) => {
 			deviceProperties: req?.deviceInfo,
 			isAdmin: false,
 		});
-
-		await newActivity?.save();
 
 		res.json({
 			msg: `Password reset successful`,
@@ -1131,33 +982,20 @@ export const updateUserLogo = async (req: ApiRequest, res: ApiResponse) => {
 
 		if (errArr.length > 0) return ErrorResponse(res, 400, null, null, errArr);
 
-		await UserModel.findOneAndUpdate(
-			{ _id: req?.user?._id },
-			{
-				avatar: savedData[0],
-			}
-		);
+		await userRepository.setAvatar(req?.user?._id, savedData[0]);
 
 		for (let f = 0; f < savedData.length; f++) {
 			try {
-				await ContentModel.findByIdAndUpdate(
-					savedData[f],
-					{
-						reference: req?.user?._id,
-						user: req?.user?._id,
-					},
-					{ new: true }
-				);
+				await contentRepository.assign(savedData[f], req?.user?._id);
 			} catch (error) {
 				console.log({ error: error.message });
 				return ErrorResponse(res, 400, error.message);
 			}
 		}
 		// console.log({ reqUser: req?.user });
-		if (req?.user?.avatar)
-			await ContentModel.findByIdAndDelete(req?.user?.avatar);
+		if (req?.user?.avatar) await contentRepository.remove(req?.user?.avatar);
 
-		let newActivity = new ActivityModel({
+		const newActivity = await activityRepository.record({
 			user: req?.user?._id,
 			message: `Update Avatar`,
 			reference: req?.user?._id,
@@ -1166,23 +1004,13 @@ export const updateUserLogo = async (req: ApiRequest, res: ApiResponse) => {
 			isAdmin: false,
 		});
 
-		await newActivity?.save();
-
-		let user = await UserModel.findById(req?.user?._id)
-			.select(
-				"firstName active lastName email avatar slug telephone privilege isEmailVerified lastVisited gender bio"
-			)
-			.populate({
-				path: "avatar",
-				select: "url format type",
-				strictPopulate: false,
-			});
+		let user = await userRepository.findProfile(req?.user?._id);
 		res.json({ data: user, msg: "Profile picture updated successfully" });
 	} catch (error) {
 		if (savedData?.length > 0) {
 			await removeGeneral([avatar]);
 			for (let k = 0; k < savedData?.length; k++) {
-				await ContentModel.findByIdAndDelete(savedData[k]);
+				await contentRepository.remove(savedData[k]);
 			}
 		}
 		return res.status(500).json({
@@ -1215,7 +1043,7 @@ export const updateUserProfile = async (req: ApiRequest, res: ApiResponse) => {
 
 		let { bio, firstName, lastName, date_of_birth, gender } = req.body;
 
-		let findUser = await UserModel.findById(req?.user?._id);
+		let findUser = await userRepository.findById(req?.user?._id);
 
 		if (date_of_birth) {
 			var date = moment(date_of_birth);
@@ -1236,20 +1064,17 @@ export const updateUserProfile = async (req: ApiRequest, res: ApiResponse) => {
 				);
 		}
 
-		await UserModel.findOneAndUpdate(
-			{ _id: req?.user?._id },
-			{
-				bio: bio ? bio : findUser?.bio,
-				firstName: firstName ? firstName : findUser?.firstName,
-				lastName: lastName ? lastName : findUser?.lastName,
-				date_of_birth: date_of_birth
-					? moment(date_of_birth).add(moment().utcOffset() / 60, "h")
-					: findUser?.date_of_birth,
-				gender: gender ? gender?.toLowerCase() : findUser?.gender,
-			}
-		);
+		await userRepository.updateProfile(req?.user?._id, {
+			bio: bio ? bio : findUser?.bio,
+			firstName: firstName ? firstName : findUser?.firstName,
+			lastName: lastName ? lastName : findUser?.lastName,
+			date_of_birth: date_of_birth
+				? moment(date_of_birth).add(moment().utcOffset() / 60, "h")
+				: findUser?.date_of_birth,
+			gender: gender ? gender?.toLowerCase() : findUser?.gender,
+		});
 
-		let newActivity = new ActivityModel({
+		const newActivity = await activityRepository.record({
 			user: req?.user?._id,
 			message: `Update Profile details`,
 			reference: req?.user?._id,
@@ -1258,34 +1083,13 @@ export const updateUserProfile = async (req: ApiRequest, res: ApiResponse) => {
 			isAdmin: false,
 		});
 
-		await newActivity?.save();
-
-		let user = await UserModel.findById(req?.user?._id)
-			.select(
-				"firstName active lastName email avatar slug telephone privilege isEmailVerified lastVisited gender bio"
-			)
-			.populate({
-				path: "avatar",
-				select: "url format type",
-				strictPopulate: false,
-			});
+		let user = await userRepository.findProfile(req?.user?._id);
 		res.json({ data: user, msg: "Profile updated successfully" });
 	} catch (error) {
 		return res.status(500).json({
 			error: [{ msg: `Server Error: ${error.message}` }],
 		});
 	}
-};
-
-export let coundownTimer = time => {
-	let toDate = new Date(time).getTime(),
-		now = new Date().getTime(),
-		distance = toDate - now;
-
-	let hours = Math.floor((distance % (1000 * 60 * 60 * 24)) / (1000 * 60 * 60));
-	let minutes = Math.floor((distance % (1000 * 60 * 60)) / (1000 * 60));
-
-	return `${hours}h:${minutes}m`;
 };
 
 export let validateEmail = email => {
@@ -1348,12 +1152,7 @@ export const dataValidationControl = async (
 		if (err?.length > 0) return;
 
 		for (let s = 0; s < finalData?.length; s++) {
-			let saveMe = new ContentModel({
-				...finalData[s],
-			});
-
-			await saveMe.save();
-			savedData.push(saveMe._id);
+			savedData.push(await contentRepository.create({ ...finalData[s] }));
 		}
 	} catch (error) {
 		console.log(error.message);
@@ -1716,7 +1515,7 @@ export const RegisterAgent = async (req: ApiRequest, res: ApiResponse) => {
 		do {
 			token = getUniquePasscode(5);
 
-			var checkToken = await UserModel.findOne({ token });
+			var checkToken = await userRepository.findByToken(token);
 		} while (checkToken);
 
 		newUser = new UserModel({
@@ -2014,7 +1813,7 @@ export const updatePassword = async (req: ApiRequest, res: ApiResponse) => {
 			});
 
 		let { oldPassword, newPassword } = req.body;
-		let userData = await UserModel.findById(req?.user?._id);
+		let userData = await userRepository.findById(req?.user?._id);
 		// Know user found by email, comparing password
 		let isMatch = await bcrypt.compare(oldPassword, userData.password);
 		let errArr = [];
@@ -2046,15 +1845,9 @@ export const updatePassword = async (req: ApiRequest, res: ApiResponse) => {
 		let savePassword = await bcrypt.hash(newPassword, salt);
 		// Save data in database
 
-		await UserModel.findOneAndUpdate(
-			{ _id: req?.user?._id },
-			{
-				password: savePassword,
-			},
-			{ new: true }
-		);
+		await userRepository.setPassword(req?.user?._id, savePassword);
 
-		let newActivity = new ActivityModel({
+		const newActivity = await activityRepository.record({
 			user: req?.user?._id,
 			message: `Update Password`,
 			reference: req?.user?._id,
@@ -2062,8 +1855,6 @@ export const updatePassword = async (req: ApiRequest, res: ApiResponse) => {
 			deviceProperties: req?.deviceInfo,
 			isAdmin: false,
 		});
-
-		await newActivity?.save();
 
 		res.json({ msg: "Password updated successfully" });
 	} catch (error) {
@@ -2100,27 +1891,18 @@ export const suspendRestoreUser = async (req: ApiRequest, res: ApiResponse) => {
 		let checkId = isValidObjectId(user);
 		if (!checkId) return ErrorResponse(res, 400, "User not found", "user");
 
-		let findThisIn = await UserModel.findById(user);
+		let findThisIn = await userRepository.findById(user);
 
 		if (!findThisIn) return ErrorResponse(res, 404, "User not found", "user");
 
 		if (findThisIn?.privilege === "agent")
 			return ErrorResponse(res, 404, "User not valid", "user");
 
-		await UserModel.findByIdAndUpdate(
-			user,
-			{
-				status: !findThisIn?.status ? true : false,
-				statusText: !findThisIn?.status ? "activated" : "suspended",
-			},
-			{ new: true }
-		);
+		await userRepository.setStatus(user, !findThisIn?.status);
 
-		let data = await UserModel.findById(user)
-			.select("-password -token")
-			.populate("wallet");
+		let data = await userRepository.findForAdmin(user);
 
-		let newActivity = new ActivityModel({
+		const newActivity = await activityRepository.record({
 			user: req?.user?._id,
 			message: `${!findThisIn?.status ? "activated" : "suspended"} ${
 				data?.firstName
@@ -2130,8 +1912,6 @@ export const suspendRestoreUser = async (req: ApiRequest, res: ApiResponse) => {
 			deviceProperties: req?.deviceInfo,
 			isAdmin: true,
 		});
-
-		await newActivity?.save();
 
 		res.json({
 			msg: `User ${!findThisIn?.status ? "activated" : "suspended"}`,
@@ -2185,26 +1965,18 @@ export const switchUserAgentUser = async (
 		let checkId = isValidObjectId(user);
 		if (!checkId) return ErrorResponse(res, 404, "User not found", "user");
 
-		let findThisIn = await UserModel.findById(user);
+		let findThisIn = await userRepository.findById(user);
 
 		if (!findThisIn) return ErrorResponse(res, 404, "User not found", "user");
 
 		if (findThisIn?.privilege === "agent")
 			return ErrorResponse(res, 400, "User not valid", "user");
 
-		await UserModel.findByIdAndUpdate(
-			user,
-			{
-				privilege: type,
-			},
-			{ new: true }
-		);
+		await userRepository.setPrivilege(user, type);
 
-		let data = await UserModel.findById(user)
-			.select("-password -token")
-			.populate("wallet");
+		let data = await userRepository.findForAdmin(user);
 
-		let newActivity = new ActivityModel({
+		const newActivity = await activityRepository.record({
 			user: req?.user?._id,
 			message: `switched ${data?.firstName} ${findThisIn?.lastName} account to ${type}`,
 			reference: data?._id,
@@ -2212,8 +1984,6 @@ export const switchUserAgentUser = async (
 			deviceProperties: req?.deviceInfo,
 			isAdmin: true,
 		});
-
-		await newActivity?.save();
 
 		res.json({
 			msg: `User switched to ${type}`,
@@ -2308,10 +2078,10 @@ export const addBankManual = async (req: ApiRequest, res: ApiResponse) => {
 			});
 		let { account_number, bank_code, bank_name } = req?.body;
 
-		let checkBank = await ManualAccountModel.findOne({
+		let checkBank = await manualAccountRepository.findByAccount(
 			bank_code,
-			account_number,
-		});
+			account_number
+		);
 
 		if (checkBank)
 			return ErrorResponse(
@@ -2340,7 +2110,7 @@ export const addBankManual = async (req: ApiRequest, res: ApiResponse) => {
 			);
 		}
 
-		var newBank = new ManualAccountModel({
+		var newBank = await manualAccountRepository.create({
 			bank_code,
 			bank_name,
 			user: req?.user?._id,
@@ -2348,12 +2118,10 @@ export const addBankManual = async (req: ApiRequest, res: ApiResponse) => {
 			account_number: res1?.data?.data?.account_number,
 		});
 
-		await newBank?.save();
-
 		res.json({ msg: "Account number added successfully", data: newBank });
 	} catch (error) {
 		if (newBank) {
-			await ManualAccountModel.findByIdAndDelete(newBank?._id);
+			await manualAccountRepository.remove(newBank?._id);
 		}
 		console.log(error.message);
 		return res.status(500).json({
@@ -2382,11 +2150,11 @@ export const deleteBankManual = async (req: ApiRequest, res: ApiResponse) => {
 
 		if (!checkId) return ErrorResponse(res, 400, "Invalid update id", "id");
 
-		let findId = await ManualAccountModel.findById(id);
+		let findId = await manualAccountRepository.findById(id);
 
 		if (!findId) return ErrorResponse(res, 404, "Bank data not found", "id");
 
-		await ManualAccountModel?.findByIdAndDelete(id, { new: true });
+		await manualAccountRepository.remove(id);
 
 		res.json({
 			msg: `${findId?.bank_name} ${findId?.account_number} deleted successfully`,
@@ -2414,7 +2182,7 @@ export const getBankManual = async (req: ApiRequest, res: ApiResponse) => {
 				error: errors.array(),
 			});
 
-		let data = await ManualAccountModel?.find();
+		let data = await manualAccountRepository.list();
 
 		res.json({ msg: `Bank deleted successfully`, data });
 	} catch (error) {
@@ -2458,7 +2226,7 @@ export const resetActivities = async (req: ApiRequest, res: ApiResponse) => {
 		let message = type;
 
 		if (type?.toLowerCase() === "login") {
-			await LoginModel.deleteMany({ user });
+			await loginAttemptRepository.removeForUser(user);
 			message = "Login deactivation";
 		}
 
@@ -2557,7 +2325,7 @@ export const resetActivities = async (req: ApiRequest, res: ApiResponse) => {
 			message = `${msg1} ${msg2} details`;
 		}
 
-		let newActivity = new ActivityModel({
+		const newActivity = await activityRepository.record({
 			user: req?.user?._id,
 			message: `reset ${message} for ${findUser?.lastName} ${findUser?.firstName}`,
 			domain: req?.userDomain,
@@ -2566,8 +2334,6 @@ export const resetActivities = async (req: ApiRequest, res: ApiResponse) => {
 			deviceProperties: req?.deviceInfo,
 			isAdmin: true,
 		});
-
-		await newActivity?.save();
 
 		let data = await UserModel.findById(user)
 			.select("-password -token")
@@ -2650,7 +2416,7 @@ export const deleteUser = async (req: ApiRequest, res: ApiResponse) => {
 
 		await UserModel.findByIdAndDelete(user);
 
-		let newActivity = new ActivityModel({
+		const newActivity = await activityRepository.record({
 			user: req?.user?._id,
 			message: `deleted ${findUser?.privilege} ${findUser?.lastName} ${findUser?.firstName} account`,
 			domain: req?.userDomain,
@@ -2660,8 +2426,6 @@ export const deleteUser = async (req: ApiRequest, res: ApiResponse) => {
 			isAdmin: true,
 			data: findUser,
 		});
-
-		await newActivity?.save();
 
 		res.json({
 			msg: `${newActivity?.message} deletion completed successfully`,
@@ -2689,7 +2453,7 @@ export const resendOtp = async (req: ApiRequest, res: ApiResponse) => {
 				.status(400)
 				.json({ error: [{ msg: "Invalid emails.", param: "email" }] });
 
-		let userData = await UserModel.findOne({ email: email?.toLowerCase() });
+		let userData = await userRepository.findByEmail(email?.toLowerCase());
 
 		// If no user in db
 		if (!userData)
@@ -2702,7 +2466,7 @@ export const resendOtp = async (req: ApiRequest, res: ApiResponse) => {
 		do {
 			token = getUniquePasscode(5);
 
-			var checkToken = await UserModel.findOne({ token });
+			var checkToken = await userRepository.findByToken(token);
 		} while (checkToken);
 		console.log({ token });
 		try {
@@ -2720,12 +2484,7 @@ export const resendOtp = async (req: ApiRequest, res: ApiResponse) => {
 			if (error) return ErrorResponse(res, 400, error.message);
 		}
 
-		await UserModel.findOneAndUpdate(
-			{ _id: userData._id },
-			{
-				token,
-			}
-		);
+		await userRepository.setToken(userData._id, token);
 
 		res.json({
 			msg: `Please input the token sent to you`,

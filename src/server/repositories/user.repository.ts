@@ -1,10 +1,133 @@
 import UserModel from "../models/user.model";
 import { inSession } from "../lib/transaction";
 
+/** The fields a signed-in request needs about the person (never the password or tokens). */
+const SESSION_FIELDS =
+	"slug firstName lastName email isEmailVerified avatar privilege telephone status statusText";
+
+/** What the person's own profile shows (never the password or tokens). */
+const PROFILE_FIELDS =
+	"firstName active lastName email avatar slug telephone privilege isEmailVerified lastVisited gender bio";
+
 export const userRepository = {
+	/** The person signing in, by telephone or e-mail (any letter case), with everything the password check needs. */
+	findForSignIn: (identifier: string) =>
+		UserModel.findOne(
+			{
+				$or: [{ telephone: identifier }, { email: identifier?.toLowerCase() }],
+			},
+			null,
+			inSession()
+		),
+	/** Notes that the person was just seen. */
+	touchLastVisited: (id: unknown) =>
+		UserModel.findOneAndUpdate(
+			{ _id: id },
+			{ lastVisited: Date.now() },
+			inSession()
+		),
+	/** The person's profile with their avatar; `extended` adds the referral code and the administrator flag. */
+	findProfile: (id: unknown, extended = false) =>
+		UserModel.findById(id, null, inSession())
+			.select(
+				extended ? `${PROFILE_FIELDS} referralCode isAdmin` : PROFILE_FIELDS
+			)
+			.populate({
+				path: "avatar",
+				select: "url format type",
+				strictPopulate: false,
+			}),
 	findById: (id: unknown) => UserModel.findById(id),
+	/** The person a signed-in request is for, with only the fields `req.user` carries. */
+	findForSession: (id: unknown) =>
+		UserModel.findById(id).select(`${SESSION_FIELDS} isAdmin`),
+	/** The person who is trying to log in, found by e-mail, with only the fields the suspension check needs. */
+	findForLogin: (email: string) =>
+		UserModel.findOne({ email }).select(SESSION_FIELDS),
 	findByEmail: (email: string) => UserModel.findOne({ email }),
 	findByTelephone: (telephone: string) => UserModel.findOne({ telephone }),
+	findByBvn: (bvn: string) => UserModel.findOne({ bvn }),
+	/** Somebody other than `id` who has this BVN (saving your own again is not a conflict). */
+	findByBvnExcept: (bvn: string, id: unknown) =>
+		UserModel.findOne({ bvn, _id: { $ne: id } }),
+	/** The person holding this one-time code (e-mail confirmation or password reset). */
+	findByToken: (token: string) => UserModel.findOne({ token }),
+	findByReferralCode: (referralCode: string) =>
+		UserModel.findOne({ referralCode }),
+	/** Everyone marked as an administrator, except the given e-mail addresses. */
+	findAdminsExcept: (excludedEmails: string[]) =>
+		UserModel.find({ isAdmin: true, email: { $nin: excludedEmails } }),
+	/** Saves a new person and returns the saved record. */
+	create: async (data: object) => {
+		const person = new UserModel(data);
+		await person.save();
+		return person;
+	},
+	/** Removes a person (a half-finished registration being undone). */
+	remove: (id: unknown) => UserModel.findByIdAndDelete(id),
+	setWallet: (id: unknown, walletId: unknown) =>
+		UserModel.findByIdAndUpdate(id, { wallet: walletId }, { new: true }),
+	setBvn: (id: unknown, bvn: string) =>
+		UserModel.findByIdAndUpdate(id, { bvn }),
+	/** The one-time code was right: the e-mail is verified and the account is active. */
+	activate: (id: unknown, password: string) =>
+		UserModel.findByIdAndUpdate(
+			id,
+			{
+				isEmailVerified: true,
+				token: "",
+				status: true,
+				statusText: "activated",
+				password,
+			},
+			{ new: true }
+		),
+	/** Puts an account back to awaiting its e-mail code, as it was before `activate` (activation failed after it). */
+	revertToPending: (
+		id: unknown,
+		before: { token?: string; password?: string }
+	) =>
+		UserModel.findByIdAndUpdate(
+			id,
+			{
+				isEmailVerified: false,
+				token: before.token,
+				password: before.password,
+				status: false,
+				statusText: "pending",
+			},
+			{ new: true }
+		),
+	/** Replaces the e-mail code the person must enter (a new one was sent). */
+	setToken: (id: unknown, token: string) =>
+		UserModel.findOneAndUpdate({ _id: id }, { token }),
+	setPassword: (id: unknown, password: string) =>
+		UserModel.findOneAndUpdate({ _id: id }, { password }, { new: true }),
+	setAvatar: (id: unknown, contentId: unknown) =>
+		UserModel.findOneAndUpdate({ _id: id }, { avatar: contentId }),
+	/** Changes the profile details the person may edit (what is in `patch` is written as given). */
+	updateProfile: (id: unknown, patch: object) =>
+		UserModel.findOneAndUpdate({ _id: id }, patch),
+	/** Active or suspended, as an administrator sets it. */
+	setStatus: (id: unknown, active: boolean) =>
+		UserModel.findByIdAndUpdate(
+			id,
+			{ status: active, statusText: active ? "activated" : "suspended" },
+			{ new: true }
+		),
+	/** The person as an administrator sees them: no password or code, with their wallet. */
+	findForAdmin: (id: unknown) =>
+		UserModel.findById(id).select("-password -token").populate("wallet"),
+	/** A reset code was sent: the account waits for it. */
+	startReset: (id: unknown, token: string) =>
+		UserModel.findOneAndUpdate({ _id: id }, { token, isToReset: true }),
+	/** The reset code was right: the new password is set and the code is used up. */
+	finishReset: (id: unknown, password: string) =>
+		UserModel.findOneAndUpdate(
+			{ _id: id },
+			{ password, isToReset: false, isThirdParty: false, token: "" },
+			{ new: true }
+		),
 	setPrivilege: (id: unknown, privilege: string) =>
 		UserModel.findByIdAndUpdate(id, { privilege }, inSession({ new: true })),
 	/** Everyone with a privilege ("agent", "user", "reseller", "topuser"), or everyone. */
