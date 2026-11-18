@@ -7,7 +7,8 @@ const DECIDED = ["approved", "declined"];
 
 /**
  * Narrows `find` to fundings of the people whose name, e-mail or telephone number contains `search`, or whose
- * amount equals it. (A search that matches nothing leaves `$or` empty, as it always has.)
+ * amount equals it. A search that matches nobody leaves `$or` empty, which Mongoose drops: the list is simply
+ * everything, as it has always been (the test "a word nobody matches" pins the answer).
  */
 const withSearch = async (find: any, search: any) => {
 	if (!search) return find;

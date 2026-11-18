@@ -312,6 +312,13 @@ describe("funds waiting for the agent (getManualApproval)", () => {
 		expect(byMail.body.data.map((p: any) => p.amount)).toEqual([250]);
 		const byAmount = await list(boss, { type: "transfer", search: "250" });
 		expect(byAmount.body.data.map((p: any) => p.amount)).toEqual([250]);
+		// LEGACY (ISS-0045, kept as it was): a word nobody matches leaves the search empty, so EVERYTHING is listed
+		const nobody = await list(boss, {
+			type: "transfer",
+			search: "zzzz-nobody",
+		});
+		expect(nobody.status).toBe(200);
+		expect(nobody.body.data).toHaveLength(2);
 	});
 });
 
@@ -360,6 +367,13 @@ describe("fundings by provider (getWalletFundingHistory)", () => {
 		expect(byName.body.data.map((p: any) => p.amount)).toEqual([222]);
 		const byAmount = await list(boss, { provider: "paystack", search: "111" });
 		expect(byAmount.body.data.map((p: any) => p.amount)).toEqual([111]);
+		// LEGACY (ISS-0045, kept as it was): a word nobody matches lists everything
+		const nobody = await list(boss, {
+			provider: "paystack",
+			search: "zzzz-nobody",
+		});
+		expect(nobody.status).toBe(200);
+		expect(nobody.body.data).toHaveLength(2);
 	});
 });
 
