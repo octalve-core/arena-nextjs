@@ -16,25 +16,8 @@ import {
 	successTransaction,
 } from "./transactions.controller";
 import { UserActive, UserAgentAuth, UserAuth } from "../../middleware/auth";
-// import TransactionModel from "../../models/transaction.model";
 
 let router = new Router();
-
-// router.patch(async (req: ApiRequest, res: ApiResponse) => {
-// 	try {
-// 		await TransactionModel.updateMany(
-// 			{},
-// 			{ provider: "honourworld" },
-// 			{ new: true }
-// 		);
-// 		res.json({ msg: "Done" });
-// 	} catch (error) {
-// 		console.log(error);
-// 		return res.status(500).json({
-// 			msg: error,
-// 		});
-// 	}
-// });
 
 router
 	.route("/")
