@@ -1,7 +1,23 @@
 import PendingHistoryModel from "../models/pending-history.model";
 import { inSession } from "../lib/transaction";
+import { paged } from "./paging";
+import { userRepository } from "./user.repository";
 
 const DECIDED = ["approved", "declined"];
+
+/**
+ * Narrows `find` to fundings of the people whose name, e-mail or telephone number contains `search`, or whose
+ * amount equals it. A search that matches nobody leaves `$or` empty, which Mongoose drops: the list is simply
+ * everything, as it has always been (the test "a word nobody matches" pins the answer).
+ */
+const withSearch = async (find: any, search: any) => {
+	if (!search) return find;
+	const users = await userRepository.idsMatching(search);
+	let any: any[] = [];
+	if (!isNaN(search)) any = [...any, { amount: search }];
+	if (users.length > 0) any = [...any, { user: { $in: users } }];
+	return { ...find, $or: any };
+};
 
 /** Fundings and transfers that wait for (or record) the agent's decision. */
 export const pendingHistoryRepository = {
@@ -58,4 +74,96 @@ export const pendingHistoryRepository = {
 					select: "avatar lastName firstName email telephone",
 				},
 			}),
+
+	/**
+	 * Approved live fundings grouped by month, week and day (+01 time zone) for each funding provider: what the
+	 * agent's provider statistics chart. Aggregation pipelines: rewritten as SQL in stage 4 of ADR 0015.
+	 */
+	fundingByProvider: async () => {
+		const group = (unit: "month" | "week" | "day") => {
+			const part: Record<string, object> = {
+				week: { $week: { date: "$createdAt", timezone: "+01" } },
+				day: { $dayOfYear: { date: "$createdAt", timezone: "+01" } },
+				month: { $month: { date: "$createdAt", timezone: "+01" } },
+			};
+			return {
+				$group: {
+					_id: {
+						[unit]: part[unit],
+						year: { $year: { date: "$createdAt", timezone: "+01" } },
+					},
+					total: { $sum: "$amount" },
+					count: { $sum: 1 },
+				},
+			};
+		};
+		const one = async (provider: string) => {
+			const match = {
+				$match: { domain: "live", action: "approved", provider },
+			};
+			const [monthly, daily, weekly] = await Promise.all([
+				PendingHistoryModel.aggregate([match, group("month")]),
+				PendingHistoryModel.aggregate([match, group("day")]),
+				PendingHistoryModel.aggregate([match, group("week")]),
+			]);
+			return { monthly, daily, weekly };
+		};
+		const [flutterwave, monnify, paystack, budpay, manual] = await Promise.all(
+			["flutterwave", "monnify", "paystack", "budpay", "manual"].map(one)
+		);
+		return { flutterwave, monnify, paystack, budpay, manual };
+	},
+
+	/**
+	 * One page of fundings and transfers still waiting for the agent (not approved), of one type ("virtual",
+	 * "card", "transfer"), in a domain, newest first, with the people and wallet entries, and how many there are.
+	 */
+	pageAwaitingApproval: async (
+		options: { domain: string; type: string; search?: any },
+		requestQuery: Record<string, unknown> | undefined
+	) => {
+		let find: any = {
+			domain: options.domain,
+			action: { $nin: ["approved"] },
+			type: options.type,
+		};
+		find = await withSearch(find, options.search);
+		const data = await paged(
+			PendingHistoryModel.find(find),
+			requestQuery,
+			"-createdAt"
+		)
+			.populate("user", "avatar lastName firstName email telephone")
+			.populate("wallet wallet2")
+			.populate({
+				path: "wallet2",
+				populate: {
+					path: "user",
+					select: "avatar lastName firstName email telephone",
+				},
+			});
+		return { data, total: await PendingHistoryModel.countDocuments(find) };
+	},
+	/** One page of the fundings made through one provider, newest first, without the provider's payload. */
+	pageOfProviderFundings: async (
+		options: { provider: string; search?: any },
+		requestQuery: Record<string, unknown> | undefined
+	) => {
+		let find: any = {
+			provider: options.provider?.toLowerCase(),
+			wallet: { $exists: true },
+		};
+		find = await withSearch(find, options.search);
+		const data = await paged(
+			PendingHistoryModel.find(find),
+			requestQuery,
+			"-createdAt"
+		)
+			.populate(
+				"user wallet",
+				"avatar lastName firstName email type balance amount prevBalance item_id"
+			)
+			.select("-data");
+		return { data, total: await PendingHistoryModel.countDocuments(find) };
+	},
 };

@@ -48,6 +48,18 @@ export const userRepository = {
 		UserModel.find({ privilege: { $nin: ["agent", "superadmin"] } }).populate(
 			"wallet"
 		),
+	/** The ids of everyone whose name, e-mail or telephone number contains `search` (any letter case). */
+	idsMatching: async (search: unknown) =>
+		(
+			await UserModel.find({
+				$or: [
+					{ firstName: { $regex: search, $options: "i" } },
+					{ lastName: { $regex: search, $options: "i" } },
+					{ email: { $regex: search, $options: "i" } },
+					{ telephone: { $regex: search, $options: "i" } },
+				],
+			})
+		).map((u: any) => u._id),
 	setContact: (id: unknown, patch: { telephone?: string; email?: string }) =>
 		UserModel.findByIdAndUpdate(id, patch),
 	/** The person signing in, by telephone or e-mail (any letter case), with everything the password check needs. */
