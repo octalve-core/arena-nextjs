@@ -22,8 +22,6 @@ const LEFT: Record<string, string[]> = {
 	"modules/education/education.controller.ts": ["content", "education-plan"],
 	"modules/faqs/faqs.routes.ts": ["faq"],
 	"modules/feedback/feedback.controller.ts": ["contact"],
-	"modules/keys/keys.controller.ts": ["apikey"],
-	"modules/notification/notification.controller.ts": ["notification", "user"],
 	"modules/settings/settings.routes.ts": ["settings"],
 	"modules/setup/setup.routes.ts": ["setup-lock", "user"],
 	"modules/transactions/transactions.controller.ts": [
