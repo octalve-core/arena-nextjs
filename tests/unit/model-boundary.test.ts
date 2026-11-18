@@ -11,12 +11,6 @@ import { describe, expect, it } from "vitest";
  */
 const LEFT: Record<string, string[]> = {
 	"middleware/idempotency.ts": ["idempotency-key"],
-	"modules/airtime/airtime-converter.controller.ts": [
-		"airtime-converter",
-		"conversion-number",
-		"use-case",
-		"user",
-	],
 	"modules/data/data.controller.ts": ["data-plan"],
 	"modules/direct/direct.controller.ts": ["education-plan"],
 	"modules/education/education.controller.ts": ["content", "education-plan"],
@@ -26,7 +20,6 @@ const LEFT: Record<string, string[]> = {
 	"modules/notification/notification.controller.ts": ["notification", "user"],
 	"modules/settings/settings.routes.ts": ["settings"],
 	"modules/setup/setup.routes.ts": ["setup-lock", "user"],
-	"modules/upgrade/upgrade.controller.ts": ["become-agent", "use-case"],
 	"modules/usecase/usecase.routes.ts": ["use-case"],
 };
 

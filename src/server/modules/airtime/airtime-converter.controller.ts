@@ -2,21 +2,19 @@ import type { ApiRequest, ApiResponse } from "../../http/types";
 import { validationResult } from "express-validator";
 import axios from "axios";
 import {
-	APIfeatures,
 	ErrorResponse,
 	numberWithCommas,
 	pagination,
 } from "../../lib/api-helpers";
-import AirtimeConverter from "../../models/airtime-converter.model";
 import { isValidObjectId } from "../../middleware/auth";
-import UserModel from "../../models/user.model";
-import { getSerialNo } from "../data/data.controller";
+import { airtimeConverterRepository } from "../../repositories/airtime-converter.repository";
+import { conversionNumberRepository } from "../../repositories/conversion-number.repository";
+import { configRepository } from "../../repositories/config.repository";
+import { userRepository } from "../../repositories/user.repository";
 import { ServiceError, respondServiceError } from "../../lib/service-error";
 import { purchaseContextOf } from "../../lib/request-context";
 import { completeConversion } from "./airtime-converter.service";
 import { notifyAgents } from "../notification/notify-agents";
-import ConversionNumber from "../../models/conversion-number.model";
-import UseCaseModel from "../../models/use-case.model";
 import { client } from "../../lib/cache";
 import moment from "moment";
 import { paystackBaseUrl } from "../../lib/paystack";
@@ -181,31 +179,25 @@ export const getConverterHistory = async (
 			);
 		let { user } = req?.params;
 
-		let find = req?.user?.privilege === "agent" ? {} : { user: req?.user?._id };
+		let criteria: { user?: unknown } =
+			req?.user?.privilege === "agent" ? {} : { user: req?.user?._id };
 
 		if (user) {
 			let checkId = isValidObjectId(user);
 
 			if (!checkId) return ErrorResponse(res, 404, "User not found", "user");
-			let checkUser = await UserModel.findById(user);
+			let checkUser = await userRepository.findById(user);
 			if (!checkUser) return ErrorResponse(res, 404, "User not found", "user");
-			find = { ...find, user };
+			criteria = { ...criteria, user };
 		}
 
-		let features = new APIfeatures(
-			AirtimeConverter.find(find),
-			req?.query,
-			"-createdAt"
-		)
-			.paginating()
-			.sorting();
-
-		let data = await features.query.populate("user");
-
-		let totalData = await AirtimeConverter.find(find);
+		let { data, total } = await airtimeConverterRepository.pageOf(
+			criteria,
+			req?.query
+		);
 
 		let paginate = pagination(
-			totalData?.length,
+			total,
 			req?.query?.page,
 			req?.query?.limit,
 			data?.length
@@ -226,7 +218,7 @@ export const getConverterHistory = async (
 
 export const addConversion = async (req: ApiRequest, res: ApiResponse) => {
 	try {
-		let usecase = await UseCaseModel.find();
+		let usecase = await configRepository.useCases();
 
 		if (usecase?.[0]?.airtimeToCash !== "enable")
 			return ErrorResponse(
@@ -310,9 +302,7 @@ export const addConversion = async (req: ApiRequest, res: ApiResponse) => {
 			let today = moment(moment().subtract(24, "hours"));
 			let date = today.toISOString();
 
-			var item_id = await getSerialNo(
-				res,
-				AirtimeConverter,
+			var item_id = await airtimeConverterRepository.nextSerial(
 				`${process.env?.AGENT_ACCOUNT_NAME?.toUpperCase()
 					?.split(" ")
 					?.join("|")}|AC`,
@@ -328,9 +318,7 @@ export const addConversion = async (req: ApiRequest, res: ApiResponse) => {
 			return ErrorResponse(res, 400, error.message, "model");
 		}
 
-		var send_number = await ConversionNumber.findOne({
-			network: network?.toUpperCase(),
-		});
+		var send_number = await conversionNumberRepository.findByNetwork(network);
 
 		if (!send_number)
 			return ErrorResponse(
@@ -345,7 +333,7 @@ export const addConversion = async (req: ApiRequest, res: ApiResponse) => {
 
 		returnAmount = Number(commission) * Number(amount);
 
-		var newConvert = new AirtimeConverter({
+		var newConvert = airtimeConverterRepository.build({
 			reference,
 			bank_name,
 			account_number,
@@ -359,7 +347,7 @@ export const addConversion = async (req: ApiRequest, res: ApiResponse) => {
 			returnAmount,
 		});
 
-		await newConvert?.save();
+		await airtimeConverterRepository.save(newConvert);
 
 		try {
 			await notifyAgents({
@@ -378,7 +366,7 @@ export const addConversion = async (req: ApiRequest, res: ApiResponse) => {
 		res.json({ msg: "Conversion submitted for processing", data: newConvert });
 	} catch (error) {
 		if (newConvert) {
-			await AirtimeConverter.findByIdAndDelete(newConvert?._id);
+			await airtimeConverterRepository.remove(newConvert?._id);
 		}
 		console.log(error.message);
 		return res.status(500).json({
@@ -405,9 +393,7 @@ export const addNumber = async (req: ApiRequest, res: ApiResponse) => {
 			});
 		let { network, telephone, percentage } = req?.body;
 
-		let findNum = await ConversionNumber.findOne({
-			network: network?.toUpperCase(),
-		});
+		let findNum = await conversionNumberRepository.findByNetwork(network);
 
 		if (findNum)
 			return ErrorResponse(
@@ -417,20 +403,20 @@ export const addNumber = async (req: ApiRequest, res: ApiResponse) => {
 				"network"
 			);
 
-		newConversion = new ConversionNumber({
+		newConversion = conversionNumberRepository.build({
 			telephone,
 			percentage,
 			network: network?.toUpperCase(),
 			user: req?.user?._id,
 		});
 
-		await newConversion?.save();
+		await conversionNumberRepository.save(newConversion);
 
 		res.json({ msg: "Mobile Number added successfully", data: newConversion });
 	} catch (error) {
 		if (newConversion) {
 			// the number belongs to ConversionNumber (it was deleted from the AirtimeConverter model)
-			await ConversionNumber.findByIdAndDelete(newConversion?._id);
+			await conversionNumberRepository.remove(newConversion?._id);
 		}
 		console.log(error.message);
 		return res.status(500).json({
@@ -460,20 +446,16 @@ export const updateNumber = async (req: ApiRequest, res: ApiResponse) => {
 
 		if (!checkId) return ErrorResponse(res, 400, "Invalid update id", "id");
 
-		let findId = await ConversionNumber.findById(id);
+		let findId = await conversionNumberRepository.findById(id);
 
 		if (!findId) return ErrorResponse(res, 404, "Updated data not found", "id");
 
-		await ConversionNumber?.findByIdAndUpdate(
-			id,
-			{
-				telephone: telephone ? telephone : findId?.telephone,
-				percentage: percentage ? percentage : findId?.percentage,
-			},
-			{ new: true }
-		);
+		await conversionNumberRepository.update(id, {
+			telephone: telephone ? telephone : findId?.telephone,
+			percentage: percentage ? percentage : findId?.percentage,
+		});
 
-		let newUpdate = await ConversionNumber.findById(id);
+		let newUpdate = await conversionNumberRepository.findById(id);
 
 		res.json({ msg: "Mobile Number updated successfully", data: newUpdate });
 	} catch (error) {
@@ -548,7 +530,7 @@ export const declinedUpdate = async (req: ApiRequest, res: ApiResponse) => {
 
 		if (!checkId) return ErrorResponse(res, 400, "Invalid update id", "id");
 
-		let findId = await AirtimeConverter.findById(id);
+		let findId = await airtimeConverterRepository.findById(id);
 
 		if (!findId) return ErrorResponse(res, 404, "Updated data not found", "id");
 
@@ -558,17 +540,9 @@ export const declinedUpdate = async (req: ApiRequest, res: ApiResponse) => {
 		if (findId?.statusText === "declined")
 			return ErrorResponse(res, 400, "Conversion already declined", "status");
 
-		await AirtimeConverter.findByIdAndUpdate(
-			id,
-			{
-				status: false,
-				statusText: "declined",
-				reason,
-			},
-			{ new: true }
-		);
+		await airtimeConverterRepository.decline(id, reason);
 
-		let sendData = await AirtimeConverter.findById(id).populate("user");
+		let sendData = await airtimeConverterRepository.findDetailed(id);
 
 		res.json({ msg: "Conversion marked declined", data: sendData });
 	} catch (error) {
@@ -588,7 +562,7 @@ export const getConverterNumber = async (req: ApiRequest, res: ApiResponse) => {
 				"This service not available for test channel",
 				"domain"
 			);
-		let totalData = await ConversionNumber.find({}).select("-user");
+		let totalData = await conversionNumberRepository.listPublic();
 
 		res.json({
 			msg: "Airtime conversion number successfully retrieved",

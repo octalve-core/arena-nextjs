@@ -1,9 +1,39 @@
 import AirtimeConverter from "../models/airtime-converter.model";
 import { inSession } from "../lib/transaction";
+import { nextSerialNo } from "../lib/serial";
+import { paged } from "./paging";
 
 /** Airtime-to-cash conversion requests. */
 export const airtimeConverterRepository = {
 	findById: (id: unknown) => AirtimeConverter.findById(id),
+	/** A new conversion request, not saved yet (the caller keeps it, so it can be removed if something goes wrong after the save). */
+	build: (data: object) => new AirtimeConverter(data),
+	save: (doc: { save: () => Promise<unknown> }) => doc.save(),
+	remove: (id: unknown) => AirtimeConverter.findByIdAndDelete(id),
+	/** The next serial number in a category, counting the matching earlier requests (the person's last 24 hours, usually). */
+	nextSerial: (category: string, query?: object) =>
+		nextSerialNo(AirtimeConverter as any, category, query),
+	/** A page of conversions (all, or one person's), newest first, with who asked, and how many in all. */
+	pageOf: async (
+		criteria: { user?: unknown },
+		requestQuery: Record<string, unknown> | undefined
+	) => {
+		const find = criteria.user === undefined ? {} : { user: criteria.user };
+		const data = await paged(
+			AirtimeConverter.find(find),
+			requestQuery,
+			"-createdAt"
+		).populate("user");
+		const total = await AirtimeConverter.countDocuments(find);
+		return { data, total };
+	},
+	/** Marks a conversion declined, with the agent's reason. */
+	decline: (id: unknown, reason: unknown) =>
+		AirtimeConverter.findByIdAndUpdate(
+			id,
+			{ status: false, statusText: "declined", reason },
+			{ new: true }
+		),
 	/** The conversion with the person who asked, as the agent's list shows it. */
 	findDetailed: (id: unknown) => AirtimeConverter.findById(id).populate("user"),
 	/**
