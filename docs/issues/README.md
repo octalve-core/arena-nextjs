@@ -52,6 +52,7 @@ Severity is a first estimate from reading the code. Items found by static analys
 | [ISS-0044](ISS-0044-a-form-could-lose-the-last-digit-typed-while-it-was-checking-the-account.md)          | High     | A form could lose the last digit typed while it was checking the account, and buy for the wrong meter             |
 | [ISS-0045](ISS-0045-a-search-that-matches-nobody-lists-everything-in-the-funding-lists.md)                | Low      | A search that matches nobody lists everything in the agent's funding lists                                        |
 | [ISS-0046](ISS-0046-the-wallet-and-funding-schemas-drop-fields-the-code-writes.md)                        | Medium   | The wallet and funding schemas drop fields the code writes (a withdrawal's bank details are never stored)         |
+| [ISS-0047](ISS-0047-a-customer-can-read-anyones-transactions-and-delete-other-peoples-pending-ones.md)    | High     | A customer can read anyone's transactions and delete other people's pending ones                                  |
 | [ISS-0048](ISS-0048-two-features-that-do-nothing-the-agents-notification-list-and-the-api-key-upgrade.md) | Medium   | Two features do nothing they promise: the agent's notification list and the API key upgrade                       |
 
 New issue: copy [`template.md`](template.md).

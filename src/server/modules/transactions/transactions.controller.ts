@@ -7,21 +7,23 @@ import {
 	deleteTransaction as removeTransaction,
 	recordManualTransaction,
 } from "./transactions.service";
-import { transactionRepository } from "../../repositories/transaction.repository";
+import {
+	transactionRepository,
+	type TransactionCriteria,
+} from "../../repositories/transaction.repository";
+import { userRepository } from "../../repositories/user.repository";
+import { apiKeyRepository } from "../../repositories/api-key.repository";
+import { webhookRepository } from "../../repositories/webhook.repository";
 import { purchaseContextOf } from "../../lib/request-context";
 import { ServiceError, respondServiceError } from "../../lib/service-error";
 import { validationResult } from "express-validator";
 import { isValidObjectId } from "../../middleware/auth";
-import { APIfeatures, ErrorResponse, pagination } from "../../lib/api-helpers";
-import TransactionModel from "../../models/transaction.model";
-import UserModel from "../../models/user.model";
+import { ErrorResponse, pagination } from "../../lib/api-helpers";
 import axios from "axios";
 import moment from "moment";
 import { hmacSha512, rawBodyOf, signatureValid } from "../../lib/webhook";
 import { dayRangeFor } from "../../lib/date-range";
 import { client } from "../../lib/cache";
-import ApikeyModel from "../../models/apikey.model";
-import WebhookModel from "../../models/webhook.model";
 
 export const getCachedProduct = async (
 	req: ApiRequest,
@@ -75,7 +77,7 @@ export const getTransactions = async (req: ApiRequest, res: ApiResponse) => {
 			caseType,
 		} = req?.query;
 
-		let find: any = { domain: req?.userDomain };
+		let criteria: TransactionCriteria = { domain: req?.userDomain };
 
 		let typeArr = [
 			"all",
@@ -97,20 +99,16 @@ export const getTransactions = async (req: ApiRequest, res: ApiResponse) => {
 				streamline === "week"
 			) {
 				let today = moment();
-				let date = today.startOf(streamline).subtract(1, "hour").toISOString();
-
-				find = {
-					...find,
-					createdAt: {
-						$gte: date,
-					},
-				};
+				criteria.since = today
+					.startOf(streamline)
+					.subtract(1, "hour")
+					.toISOString();
 			}
 		}
 
 		if (type && type === "all") {
 			if (req?.user?.privilege !== "agent") {
-				find = { ...find, user: req?.user?._id };
+				criteria.user = req?.user?._id;
 				req.query = {
 					...req?.query,
 					limit: req?.query?.limit ? req?.query?.limit : 400,
@@ -123,7 +121,7 @@ export const getTransactions = async (req: ApiRequest, res: ApiResponse) => {
 				};
 			}
 		} else {
-			find = { ...find, user: req?.user?._id };
+			criteria.user = req?.user?._id;
 			req.query = {
 				...req?.query,
 				limit: req?.query?.limit ? req?.query?.limit : 200,
@@ -132,73 +130,32 @@ export const getTransactions = async (req: ApiRequest, res: ApiResponse) => {
 		console.log({ query: req?.query });
 		if (type && type !== "all") {
 			if (!user) {
-				find = { ...find, type };
+				criteria.type = type;
 			} else {
 				let checkId = isValidObjectId(user);
 
 				if (!checkId) return ErrorResponse(res, 404, "User not found", "user");
-				let checkUser = await UserModel.findById(user);
+				let checkUser = await userRepository.findById(user);
 				if (!checkUser)
 					return ErrorResponse(res, 404, "User not found", "user");
-				find = { ...find, user };
+				criteria.user = user;
 			}
 		}
 
-		if (category && category?.length > 0)
-			find = {
-				...find,
-				transactionType: { $regex: category, $options: "i" },
-			};
-		if (caseType && caseType?.length > 0)
-			find = {
-				...find,
-				type: { $regex: caseType, $options: "i" },
-			};
-		if (network && network?.length > 0)
-			find = {
-				...find,
-				"properties.network": { $regex: network, $options: "i" },
-			};
-		if (status && Number(status))
-			find = {
-				...find,
-				code: Number(status),
-			};
+		if (category && category?.length > 0) criteria.categoryLike = category;
+		if (caseType && caseType?.length > 0) criteria.typeLike = caseType;
+		if (network && network?.length > 0) criteria.networkLike = network;
+		if (status && Number(status)) criteria.code = Number(status);
+		if (search && search?.length > 0) criteria.search = search;
 
-		if (search && search?.length > 0) {
-			let find2 = [
-				{
-					item_id: { $regex: search, $options: "i" },
-				},
-				{
-					description: { $regex: search, $options: "i" },
-				},
-				{
-					reference: { $regex: search, $options: "i" },
-				},
-			];
-			find = {
-				...find,
-				$or: [...find2],
-			};
-		}
-
-		let features = new APIfeatures(
-			TransactionModel.find(find),
+		let { data, total } = await transactionRepository.pageOf(
+			criteria,
 			req?.query,
-			"-createdAt"
-		)
-			.paginating()
-			.sorting();
-
-		let data = await features.query
-			.populate("user", "firstName lastName email telephone")
-			.select(`${req?.user?.privilege === "agent" ? "" : "-profit"}`);
-
-		let totalData = await TransactionModel.find(find);
+			req?.user?.privilege === "agent"
+		);
 
 		let paginate = pagination(
-			totalData?.length,
+			total,
 			req?.query?.page,
 			req?.query?.limit,
 			data?.length
@@ -231,7 +188,7 @@ export const getDataTransactions = async (
 	res: ApiResponse
 ) => {
 	try {
-		let find: any = { domain: req?.userDomain },
+		let criteria: TransactionCriteria = { domain: req?.userDomain },
 			{ type, search, streamline, category, network, status, caseType } =
 				req.query;
 
@@ -241,9 +198,10 @@ export const getDataTransactions = async (
 		};
 
 		if (type === "all") {
-			find = { ...find, user: req?.user?._id };
+			criteria.user = req?.user?._id;
 		} else {
-			find = { ...find, type: "data", status: true, code: 200 };
+			criteria.type = "data";
+			criteria.delivered = true;
 		}
 
 		if (streamline) {
@@ -253,80 +211,33 @@ export const getDataTransactions = async (
 				streamline === "week"
 			) {
 				let today = moment();
-				let date = today.startOf(streamline).subtract(1, "hour").toISOString();
-
-				find = {
-					...find,
-					createdAt: {
-						$gte: date,
-					},
-				};
+				criteria.since = today
+					.startOf(streamline)
+					.subtract(1, "hour")
+					.toISOString();
 			} else {
 				const range = dayRangeFor(String(streamline));
-				if (range)
-					find = {
-						...find,
-						createdAt: { $gte: range.from, $lt: range.to },
-					};
+				if (range) {
+					criteria.since = range.from;
+					criteria.before = range.to;
+				}
 			}
 		}
 
-		if (category && category?.length > 0)
-			find = {
-				...find,
-				transactionType: { $regex: category, $options: "i" },
-			};
-		if (caseType && caseType?.length > 0)
-			find = {
-				...find,
-				type: { $regex: caseType, $options: "i" },
-			};
-		if (network && network?.length > 0)
-			find = {
-				...find,
-				"properties.network": { $regex: network, $options: "i" },
-			};
-		if (status && Number(status))
-			find = {
-				...find,
-				code: Number(status),
-			};
+		if (category && category?.length > 0) criteria.categoryLike = category;
+		if (caseType && caseType?.length > 0) criteria.typeLike = caseType;
+		if (network && network?.length > 0) criteria.networkLike = network;
+		if (status && Number(status)) criteria.code = Number(status);
+		if (search && search?.length > 0) criteria.search = search;
 
-		if (search && search?.length > 0) {
-			let find2 = [
-				{
-					item_id: { $regex: search, $options: "i" },
-				},
-				{
-					description: { $regex: search, $options: "i" },
-				},
-				{
-					reference: { $regex: search, $options: "i" },
-				},
-			];
-
-			find = {
-				...find,
-				$or: [...find2],
-			};
-		}
-
-		let features = new APIfeatures(
-			TransactionModel.find(find),
+		let { data, total } = await transactionRepository.pageOf(
+			criteria,
 			req?.query,
-			"-createdAt"
-		)
-			.paginating()
-			.sorting();
-
-		let data = await features.query
-			.populate("user", "firstName lastName email telephone")
-			.select(`${req?.user?.privilege === "agent" ? "" : "-profit"}`);
-
-		let totalData = await TransactionModel.find(find);
+			req?.user?.privilege === "agent"
+		);
 
 		let paginate = pagination(
-			totalData?.length,
+			total,
 			req?.query?.page,
 			req?.query?.limit,
 			data?.length
@@ -400,7 +311,7 @@ export const deleteTransaction = async (req: ApiRequest, res: ApiResponse) => {
 		let { id } = req?.params;
 		let checkId = isValidObjectId(id);
 		if (!checkId) return ErrorResponse(res, 400, "Transaction not found");
-		let findTrans = await TransactionModel.findById(id);
+		let findTrans = await transactionRepository.findById(id);
 		if (!findTrans)
 			return ErrorResponse(res, 404, "Transaction not found", "id");
 		if (req?.user?.privilege !== "agent")
@@ -474,7 +385,7 @@ export const deleteMultipleTransaction = async (
 			return ErrorResponse(res, 404, "Transaction id(s) not found", "id");
 		for (let i = 0; i < id.length; i++) {
 			if (!isValidObjectId(id?.[i])) continue;
-			const findTrans = await TransactionModel.findById(id?.[i]);
+			const findTrans = await transactionRepository.findById(id?.[i]);
 			if (!findTrans) continue;
 			if (
 				findTrans?.user?.toString() !== req?.user?._id?.toString() &&
@@ -521,7 +432,7 @@ export const failTransaction = async (req: ApiRequest, res: ApiResponse) => {
 		let checkId = isValidObjectId(id);
 		if (!checkId) return ErrorResponse(res, 400, "Transaction not found");
 
-		let findTrans = await TransactionModel.findById(id);
+		let findTrans = await transactionRepository.findById(id);
 
 		if (!findTrans)
 			return ErrorResponse(res, 404, "Transaction not found", "id");
@@ -604,7 +515,7 @@ export const failedMultipleTransaction = async (
 			let checkId = isValidObjectId(id?.[i]);
 
 			if (checkId) {
-				let findTrans = await TransactionModel.findById(id?.[i]);
+				let findTrans = await transactionRepository.findById(id?.[i]);
 
 				if (findTrans?.properties?.resData?.code === 400)
 					await failPending(findTrans);
@@ -640,7 +551,7 @@ export const successTransaction = async (req: ApiRequest, res: ApiResponse) => {
 		let { id } = req?.params;
 		let checkId = isValidObjectId(id);
 		if (!checkId) return ErrorResponse(res, 400, "Transaction not found");
-		let findTrans = await TransactionModel.findById(id);
+		let findTrans = await transactionRepository.findById(id);
 		if (!findTrans)
 			return ErrorResponse(res, 404, "Transaction not found", "id");
 		if (req?.user?.privilege !== "agent")
@@ -707,7 +618,7 @@ export const successMultipleTransaction = async (
 			return ErrorResponse(res, 404, "Transaction id(s) not found", "id");
 		for (let i = 0; i < id.length; i++) {
 			if (!isValidObjectId(id?.[i])) continue;
-			const findTrans = await TransactionModel.findById(id?.[i]);
+			const findTrans = await transactionRepository.findById(id?.[i]);
 			if (findTrans && findTrans?.properties?.resData?.code === 400)
 				await confirmPending(findTrans);
 		}
@@ -732,108 +643,26 @@ export const getTransactionsStat = async (
 
 		if (!year) year = moment().format("YYYY");
 
-		let finder: any = {
-				status: true,
-				code: 200,
-				domain: "live",
-			},
-			nFind = [
-				{
-					$group: {
-						_id: {
-							month: { $month: { date: "$createdAt", timezone: "+01" } },
-							year: { $year: { date: "$createdAt", timezone: "+01" } },
-						},
-						total: { $sum: "$amount" },
-						count: { $sum: 1 },
-					},
-				},
-			],
-			nFindDaily = [
-				{
-					$group: {
-						_id: {
-							day: { $dayOfYear: { date: "$createdAt", timezone: "+01" } },
-							year: { $year: { date: "$createdAt", timezone: "+01" } },
-						},
-						total: { $sum: "$amount" },
-						count: { $sum: 1 },
-					},
-				},
-			],
-			nFindWeekly = [
-				{
-					$group: {
-						_id: {
-							week: { $week: { date: "$createdAt", timezone: "+01" } },
-							year: { $year: { date: "$createdAt", timezone: "+01" } },
-						},
-						total: { $sum: "$amount" },
-						count: { $sum: 1 },
-					},
-				},
-			],
-			mFind: any = {
-				$match: {
-					...finder,
-					type: "data",
-				},
-			},
-			mFindAirtime: any = {
-				$match: {
-					...finder,
-					type: "airtime",
-				},
-			},
-			mFindElectricity: any = {
-				$match: {
-					...finder,
-					type: "electricity",
-				},
-			},
-			mFindCables: any = {
-				$match: {
-					...finder,
-					type: "cables",
-				},
-			},
-			mFindBiz: any = {
-				$match: {
-					...finder,
-					type: "biz",
-				},
-			},
-			find1F = [mFindElectricity, ...nFind],
-			find2F = [mFindElectricity, ...nFindDaily],
-			find3F = [mFindElectricity, ...nFindWeekly],
-			find1M = [mFind, ...nFind],
-			find2M = [mFind, ...nFindDaily],
-			find3M = [mFind, ...nFindWeekly],
-			find1P = [mFindAirtime, ...nFind],
-			find2P = [mFindAirtime, ...nFindDaily],
-			find3P = [mFindAirtime, ...nFindWeekly],
-			find1B = [mFindCables, ...nFind],
-			find2B = [mFindCables, ...nFindDaily],
-			find3B = [mFindCables, ...nFindWeekly],
-			find1I = [mFindBiz, ...nFind],
-			find2I = [mFindBiz, ...nFindDaily],
-			find3I = [mFindBiz, ...nFindWeekly];
-
-		let dash1Electricity = await TransactionModel.aggregate(find1F),
-			dash2Electricity = await TransactionModel.aggregate(find2F),
-			dash3Electricity = await TransactionModel.aggregate(find3F),
-			dash1Data = await TransactionModel.aggregate(find1M),
-			dash2Data = await TransactionModel.aggregate(find2M),
-			dash3Data = await TransactionModel.aggregate(find3M),
-			dash1Airtime = await TransactionModel.aggregate(find1P),
-			dash2Airtime = await TransactionModel.aggregate(find2P),
-			dash3Airtime = await TransactionModel.aggregate(find3P),
-			dash1Cables = await TransactionModel.aggregate(find1B),
-			dash2Cables = await TransactionModel.aggregate(find2B),
-			dash3Cables = await TransactionModel.aggregate(find3B),
-			dash1Biz = await TransactionModel.aggregate(find1I),
-			dash2Biz = await TransactionModel.aggregate(find2I),
-			dash3Biz = await TransactionModel.aggregate(find3I);
+		const totalsOf = (type: string) =>
+			transactionRepository.periodTotals({ type });
+		const [electricity, data, airtime, cables, biz] = await Promise.all(
+			["electricity", "data", "airtime", "cables", "biz"].map(totalsOf)
+		);
+		let dash1Electricity = electricity.monthly,
+			dash2Electricity = electricity.daily,
+			dash3Electricity = electricity.weekly,
+			dash1Data = data.monthly,
+			dash2Data = data.daily,
+			dash3Data = data.weekly,
+			dash1Airtime = airtime.monthly,
+			dash2Airtime = airtime.daily,
+			dash3Airtime = airtime.weekly,
+			dash1Cables = cables.monthly,
+			dash2Cables = cables.daily,
+			dash3Cables = cables.weekly,
+			dash1Biz = biz.monthly,
+			dash2Biz = biz.daily,
+			dash3Biz = biz.weekly;
 
 		let daily = [],
 			weekly = [],
@@ -1011,74 +840,15 @@ export const findTransactionsStat = async (
 
 		if (!year) year = moment().format("YYYY");
 
-		let finder: any = {
-			status: true,
-			code: 200,
-			domain: "live",
-		};
-
-		// if (provider)
-		// 	finder = { ...finder, provider: { $regex: provider, $options: "i" } };
-		if (type) finder = { ...finder, type: { $regex: type, $options: "i" } };
-		if (category)
-			finder = {
-				...finder,
-				transactionType: { $regex: category, $options: "i" },
-			};
-		if (network)
-			finder = {
-				...finder,
-				"properties.network": { $regex: network, $options: "i" },
-			};
-
-		let nFind = [
-				{
-					$group: {
-						_id: {
-							month: { $month: { date: "$createdAt", timezone: "+01" } },
-							year: { $year: { date: "$createdAt", timezone: "+01" } },
-						},
-						total: { $sum: "$amount" },
-						count: { $sum: 1 },
-					},
-				},
-			],
-			nFindDaily = [
-				{
-					$group: {
-						_id: {
-							day: { $dayOfYear: { date: "$createdAt", timezone: "+01" } },
-							year: { $year: { date: "$createdAt", timezone: "+01" } },
-						},
-						total: { $sum: "$amount" },
-						count: { $sum: 1 },
-					},
-				},
-			],
-			nFindWeekly = [
-				{
-					$group: {
-						_id: {
-							week: { $week: { date: "$createdAt", timezone: "+01" } },
-							year: { $year: { date: "$createdAt", timezone: "+01" } },
-						},
-						total: { $sum: "$amount" },
-						count: { $sum: 1 },
-					},
-				},
-			],
-			mFind: any = {
-				$match: {
-					...finder,
-				},
-			},
-			find1M = [mFind, ...nFind],
-			find2M = [mFind, ...nFindDaily],
-			find3M = [mFind, ...nFindWeekly];
-
-		let dash1Data = await TransactionModel.aggregate(find1M),
-			dash2Data = await TransactionModel.aggregate(find2M),
-			dash3Data = await TransactionModel.aggregate(find3M);
+		let {
+			monthly: dash1Data,
+			daily: dash2Data,
+			weekly: dash3Data,
+		} = await transactionRepository.periodTotals({
+			typeLike: type,
+			categoryLike: category,
+			networkLike: network,
+		});
 
 		let daily = [],
 			weekly = [],
@@ -1161,72 +931,14 @@ export const getDataTransactionsStat = async (
 
 		if (!year) year = moment().format("YYYY");
 
-		let finder: any = {
-			status: true,
-			code: 200,
-			domain: "live",
-			type: "data",
-		};
-
-		if (category)
-			finder = {
-				...finder,
-				transactionType: { $regex: category, $options: "i" },
-			};
-		if (network)
-			finder = {
-				...finder,
-				"properties.network": { $regex: network, $options: "i" },
-			};
-
-		let nFind = [
-				{
-					$group: {
-						_id: {
-							month: { $month: { date: "$createdAt", timezone: "+01" } },
-							year: { $year: { date: "$createdAt", timezone: "+01" } },
-						},
-						total: { $sum: "$profit" },
-						count: { $sum: 1 },
-					},
-				},
-			],
-			nFindDaily = [
-				{
-					$group: {
-						_id: {
-							day: { $dayOfYear: { date: "$createdAt", timezone: "+01" } },
-							year: { $year: { date: "$createdAt", timezone: "+01" } },
-						},
-						total: { $sum: "$profit" },
-						count: { $sum: 1 },
-					},
-				},
-			],
-			nFindWeekly = [
-				{
-					$group: {
-						_id: {
-							week: { $week: { date: "$createdAt", timezone: "+01" } },
-							year: { $year: { date: "$createdAt", timezone: "+01" } },
-						},
-						total: { $sum: "$profit" },
-						count: { $sum: 1 },
-					},
-				},
-			],
-			mFind: any = {
-				$match: {
-					...finder,
-				},
-			},
-			find1M = [mFind, ...nFind],
-			find2M = [mFind, ...nFindDaily],
-			find3M = [mFind, ...nFindWeekly];
-
-		let dash1Data = await TransactionModel.aggregate(find1M),
-			dash2Data = await TransactionModel.aggregate(find2M),
-			dash3Data = await TransactionModel.aggregate(find3M);
+		let {
+			monthly: dash1Data,
+			daily: dash2Data,
+			weekly: dash3Data,
+		} = await transactionRepository.periodTotals(
+			{ type: "data", categoryLike: category, networkLike: network },
+			"profit"
+		);
 
 		let daily = [],
 			weekly = [],
@@ -1321,21 +1033,14 @@ export const manageTransactionWebhook = async (
 };
 
 export const manageWebhookCalls = async (user, transaction) => {
-	let userFind = await UserModel.findById(user),
-		userApi = await ApikeyModel.findOne({ user }),
-		findTrans = await TransactionModel.findOne({
-			channel: "api",
-			_id: transaction,
-		});
+	let userFind = await userRepository.findById(user),
+		userApi = await apiKeyRepository.findForUser(user),
+		findTrans = await transactionRepository.findApiTransaction(transaction);
 
 	if (findTrans && userApi?.webhook && userFind) {
-		let findWebook = await WebhookModel.findOne({ user, transaction });
+		let findWebook = await webhookRepository.forTransaction(user, transaction);
 		if (!findWebook) {
-			findWebook = new WebhookModel({
-				user,
-				transaction,
-			});
-			await findWebook?.save();
+			findWebook = await webhookRepository.create(user, transaction);
 		}
 		let body: any = {
 			code: findTrans?.code,
@@ -1363,13 +1068,13 @@ export const manageWebhookCalls = async (user, transaction) => {
 				},
 			});
 
-			await WebhookModel.findByIdAndUpdate(findWebook?._id, {
+			await webhookRepository.recordAttempt(findWebook?._id, {
 				attempt: findWebook?.attempt + 1,
 				code: resp?.status,
 				response: resp?.data,
 			});
 		} catch (error) {
-			await WebhookModel.findByIdAndUpdate(findWebook?._id, {
+			await webhookRepository.recordAttempt(findWebook?._id, {
 				attempt: findWebook?.attempt + 1,
 				code: error?.response?.status || 400,
 				response: error?.response?.data,
