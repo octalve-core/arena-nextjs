@@ -26,13 +26,6 @@ const LEFT: Record<string, string[]> = {
 	"modules/notification/notification.controller.ts": ["notification", "user"],
 	"modules/settings/settings.routes.ts": ["settings"],
 	"modules/setup/setup.routes.ts": ["setup-lock", "user"],
-	"modules/transactions/transactions.controller.ts": [
-		"apikey",
-		"transaction",
-		"user",
-		"webhook",
-	],
-	"modules/transactions/transactions.routes.ts": ["transaction"],
 	"modules/upgrade/upgrade.controller.ts": ["become-agent", "use-case"],
 	"modules/usecase/usecase.routes.ts": ["use-case"],
 };

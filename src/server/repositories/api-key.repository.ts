@@ -10,4 +10,6 @@ export const apiKeyRepository = {
 			null,
 			inSession()
 		),
+	/** The person's key record (with the address the reseller wants to be told at). */
+	findForUser: (user: unknown) => ApikeyModel.findOne({ user }),
 };
