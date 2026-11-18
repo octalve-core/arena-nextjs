@@ -1,4 +1,3 @@
-import { todaysSalesFilter } from "../../../shared/roles";
 import { isFundingProvider } from "../../lib/funding-providers";
 import type { ApiRequest, ApiResponse } from "../../http/types";
 import {
@@ -11,6 +10,12 @@ import {
 	openWallet,
 } from "./wallet.service";
 import { walletRepository } from "../../repositories/wallet.repository";
+import { transactionRepository } from "../../repositories/transaction.repository";
+import { walletHistoryRepository } from "../../repositories/wallet-history.repository";
+import { pendingHistoryRepository } from "../../repositories/pending-history.repository";
+import { cardRepository } from "../../repositories/card.repository";
+import { bonusRepository } from "../../repositories/bonus.repository";
+import { userRepository } from "../../repositories/user.repository";
 import {
 	existingFunding,
 	notifyFunding,
@@ -32,17 +37,14 @@ import {
 	numberWithCommas,
 	pagination,
 } from "../../lib/api-helpers";
-import CardModel from "../../models/card.model";
 import NotificationModel from "../../models/notification.model";
 import PendingHistoryModel from "../../models/pending-history.model";
-import TransactionModel from "../../models/transaction.model";
 import UserModel from "../../models/user.model";
 import WalletHistory from "../../models/wallet-history.model";
 import { getSerialNo } from "../data/data.controller";
 import sha512 from "js-sha512";
 import UseCaseModel from "../../models/use-case.model";
 import Flutterwave from "flutterwave-node-v3";
-import BonusModel from "../../models/bonus.model";
 import { referralSystem } from "../electricity/electricity.controller";
 import bcrypt from "bcryptjs";
 import { client } from "../../lib/cache";
@@ -532,43 +534,40 @@ export const getWalletHistory = async (req: ApiRequest, res: ApiResponse) => {
 			limit: req?.query?.limit ? req?.query?.limit : 500,
 		};
 
-		let find: any = { domain: req?.userDomain };
-
 		let typeArr = ["all", "commission", "bonus", "wallet", "referral"];
 
 		if (!typeArr?.includes(type))
 			return ErrorResponse(res, 404, "Wallet type not found");
 
-		if (type && type === "all") {
+		// who and what the list is about: everyone's for an agent asking for "all", otherwise the person's own,
+		// or the person asked about (never mixed with a title when one is asked about)
+		let userId: unknown, title: string | undefined;
+		if (type === "all") {
 			if (req?.user?.privilege !== "agent") {
-				find = { ...find, user: req?.user?._id };
+				userId = req?.user?._id;
 				req.query = {
 					...req?.query,
 					limit: req?.query?.limit ? req?.query?.limit : 200,
 				};
-			}
-			if (req?.user?.privilege === "agent") {
+			} else {
 				req.query = {
 					...req?.query,
 					limit: req?.query?.limit ? req?.query?.limit : 500,
 				};
 			}
 		} else {
-			find = { ...find, user: req?.user?._id };
+			userId = req?.user?._id;
 			req.query = {
 				...req?.query,
 				limit: req?.query?.limit ? req?.query?.limit : 100,
 			};
-		}
-
-		if (type && type !== "all") {
 			if (!user) {
-				find = { ...find, title: type };
+				title = type;
 			} else {
 				let checkId = isValidObjectId(user);
 
 				if (!checkId) return ErrorResponse(res, 404, "User not found", "user");
-				let checkUser = await UserModel.findById(user);
+				let checkUser = await userRepository.findById(user);
 				if (!checkUser)
 					return ErrorResponse(res, 404, "User not found", "user", [
 						{
@@ -577,62 +576,17 @@ export const getWalletHistory = async (req: ApiRequest, res: ApiResponse) => {
 							suggestions: typeArr,
 						},
 					]);
-				find = { ...find, user };
+				userId = user;
 			}
 		}
 
-		if (search) {
-			let find2 = [
-				{
-					item_id: { $regex: search, $options: "i" },
-				},
-				{
-					description: { $regex: search, $options: "i" },
-				},
-			];
-			if (!isNaN(search)) {
-				find2 = [
-					...find2,
-					{
-						// @ts-expect-error typing debt: legacy JS, not yet typed
-						prevBalance: search,
-					},
-					{
-						// @ts-expect-error typing debt: legacy JS, not yet typed
-						balance: search,
-					},
-					{
-						// @ts-expect-error typing debt: legacy JS, not yet typed
-						usage: search,
-					},
-					{
-						// @ts-expect-error typing debt: legacy JS, not yet typed
-						amount: search,
-					},
-				];
-			}
-			find = {
-				...find,
-				$or: [...find2],
-			};
-		}
-
-		let features = new APIfeatures(
-			WalletHistory.find(find),
-			req?.query,
-			"-createdAt"
-		)
-			.paginating()
-			.sorting();
-
-		let data = await features.query
-			.populate("transaction")
-			.populate("user", "firstName lastName email telephone");
-
-		let totalData = await WalletHistory.find(find);
+		const { data, total } = await walletHistoryRepository.pageOfHistory(
+			{ domain: req?.userDomain, userId, title, search },
+			req?.query
+		);
 
 		let paginate = pagination(
-			totalData?.length,
+			total,
 			req?.query?.page,
 			req?.query?.limit,
 			data?.length
@@ -682,8 +636,6 @@ export const getManualApproval = async (req: ApiRequest, res: ApiResponse) => {
 			};
 		}
 
-		let find: any = { domain: req?.userDomain, action: { $nin: ["approved"] } };
-
 		let typeArr = ["virtual", "card", "transfer"];
 
 		if (!typeArr?.includes(type))
@@ -701,68 +653,13 @@ export const getManualApproval = async (req: ApiRequest, res: ApiResponse) => {
 				]
 			);
 
-		if (type) {
-			find = { ...find, type };
-		}
-
-		if (search) {
-			let searchUsers = await UserModel.find({
-					$or: [
-						{
-							firstName: { $regex: search, $options: "i" },
-						},
-						{
-							lastName: { $regex: search, $options: "i" },
-						},
-						{ email: { $regex: search, $options: "i" } },
-						{ telephone: { $regex: search, $options: "i" } },
-					],
-				}),
-				users = [];
-
-			for (let i = 0; i < searchUsers.length; i++) {
-				users?.push(searchUsers?.[i]?._id);
-			}
-
-			let find2 = [];
-			if (!isNaN(search)) {
-				find2 = [
-					...find2,
-					{
-						amount: search,
-					},
-				];
-			}
-			if (searchUsers?.length > 0) find2 = [...find2, { user: { $in: users } }];
-			find = {
-				...find,
-				$or: [...find2],
-			};
-		}
-
-		let features = new APIfeatures(
-			PendingHistoryModel.find(find),
-			req?.query,
-			"-createdAt"
-		)
-			.paginating()
-			.sorting();
-
-		let data = await features.query
-			.populate("user", "avatar lastName firstName email telephone")
-			.populate("wallet wallet2")
-			.populate({
-				path: "wallet2",
-				populate: {
-					path: "user",
-					select: "avatar lastName firstName email telephone",
-				},
-			});
-
-		let totalData = await PendingHistoryModel.find(find);
+		const { data, total } = await pendingHistoryRepository.pageAwaitingApproval(
+			{ domain: req?.userDomain, type, search },
+			req?.query
+		);
 
 		let paginate = pagination(
-			totalData?.length,
+			total,
 			req?.query?.page,
 			req?.query?.limit,
 			data?.length
@@ -1385,101 +1282,17 @@ export const getWalletUser = async (req: ApiRequest, res: ApiResponse) => {
 			}
 		}
 
-		let getHistory = await WalletHistory?.find({
-			type: "debit",
-			title: "wallet",
-			user: req?.user?._id,
-			domain: req?.userDomain,
-			usage: { $nin: ["wallet"] },
-		});
-		let getHistoryCommission = await WalletHistory?.find({
-			type: "credit",
-			title: "commission",
-			user: req?.user?._id,
-			domain: req?.userDomain,
-		});
-		let getHistoryWallet = await WalletHistory?.find({
-			type: "credit",
-			title: "wallet",
-			user: req?.user?._id,
-			domain: req?.userDomain,
-		});
-		let getHistoryBonus = await WalletHistory?.find({
-			type: "credit",
-			title: "bonus",
-			user: req?.user?._id,
-			domain: req?.userDomain,
-		});
-		let purchase = getHistory?.reduce((ac, i) => (ac += i?.amount), 0);
-		// console.log({ getHistory, purchase });
-		let commissionTotal = getHistoryCommission?.reduce(
-			(ac, i) => (ac += i?.amount),
-			0
+		const {
+			purchase,
+			commission: commissionTotal,
+			wallet: walletTotal,
+			bonus: bonusTotal,
+		} = await walletHistoryRepository.totalsOfUser(
+			req?.user?._id,
+			req?.userDomain
 		);
-		let walletTotal = getHistoryWallet?.reduce((ac, i) => (ac += i?.amount), 0);
-		let bonusTotal = getHistoryBonus?.reduce((ac, i) => (ac += i?.amount), 0);
-		let nFind = [
-				{
-					$group: {
-						_id: {
-							month: { $month: { date: "$createdAt", timezone: "+01" } },
-							year: { $year: { date: "$createdAt", timezone: "+01" } },
-						},
-						total: { $sum: "$amount" },
-						count: { $sum: 1 },
-					},
-				},
-			],
-			mFind: any = {
-				$match: {
-					user: (mongoose.Types.ObjectId as any)(req?.user._id),
-					domain: req?.userDomain,
-					status: true,
-					code: 200,
-				},
-			},
-			lFind: any = {
-				$match: {
-					domain: req?.userDomain,
-					status: true,
-					code: 200,
-				},
-			},
-			find1 =
-				req?.user?.privilege === "agent"
-					? [lFind, ...nFind]
-					: [mFind, ...nFind],
-			find1F = [mFind, ...nFind];
-
-		let nFind2 = [
-				{
-					$group: {
-						_id: {
-							day: { $dayOfYear: { date: "$createdAt", timezone: "+01" } },
-							month: { $month: { date: "$createdAt", timezone: "+01" } },
-							year: { $year: { date: "$createdAt", timezone: "+01" } },
-						},
-						total: { $sum: "$amount" },
-						count: { $sum: 1 },
-					},
-				},
-			],
-			find2 =
-				req?.user?.privilege === "agent"
-					? [lFind, ...nFind2]
-					: [mFind, ...nFind2],
-			find2F = [mFind, ...nFind2];
-
-		let dash1 = await TransactionModel.aggregate(find1);
-		let dash2 = await TransactionModel.aggregate(find2);
-		let dash3 = await TransactionModel.aggregate(find1F);
-		let dash4 = await TransactionModel.aggregate(find2F);
-
-		let today = moment();
-		let date = today.startOf("day").subtract(1, "hour").toISOString(),
-			todayCount = await TransactionModel.find(
-				todaysSalesFilter(req?.user, req?.userDomain, date)
-			);
+		const { dash1, dash2, dash3, dash4, dayCount } =
+			await transactionRepository.salesSummary(req?.user, req?.userDomain);
 
 		let main: any = {
 			msg: "Wallet details successfully retrieved",
@@ -1521,7 +1334,7 @@ export const getWalletUser = async (req: ApiRequest, res: ApiResponse) => {
 							item?._id?.year == moment().format("YYYY")
 					)?.total,
 					total: dash1?.reduce?.((a, i) => (a += i?.total), 0),
-					dayCount: todayCount?.length,
+					dayCount: dayCount,
 					agent: ["agent", "superadmin"]?.includes(
 						req.user.privilege.toLowerCase()
 					)
@@ -1561,68 +1374,8 @@ export const getWalletUser = async (req: ApiRequest, res: ApiResponse) => {
 
 export const getWalletStat = async (req: ApiRequest, res: ApiResponse) => {
 	try {
-		let nFind = [
-				{
-					$group: {
-						_id: {
-							month: { $month: { date: "$createdAt", timezone: "+01" } },
-							year: { $year: { date: "$createdAt", timezone: "+01" } },
-						},
-						total: { $sum: "$amount" },
-						count: { $sum: 1 },
-					},
-				},
-			],
-			mFind: any = {
-				$match: {
-					user: (mongoose.Types.ObjectId as any)(req?.user._id),
-					domain: req?.userDomain,
-					status: true,
-					code: 200,
-				},
-			},
-			lFind: any = {
-				$match: {
-					domain: req?.userDomain,
-					status: true,
-					code: 200,
-				},
-			},
-			find1 =
-				req?.user?.privilege === "agent"
-					? [lFind, ...nFind]
-					: [mFind, ...nFind],
-			find1F = [mFind, ...nFind];
-
-		let nFind2 = [
-				{
-					$group: {
-						_id: {
-							day: { $dayOfYear: { date: "$createdAt", timezone: "+01" } },
-							month: { $month: { date: "$createdAt", timezone: "+01" } },
-							year: { $year: { date: "$createdAt", timezone: "+01" } },
-						},
-						total: { $sum: "$amount" },
-						count: { $sum: 1 },
-					},
-				},
-			],
-			find2 =
-				req?.user?.privilege === "agent"
-					? [lFind, ...nFind2]
-					: [mFind, ...nFind2],
-			find2F = [mFind, ...nFind2];
-
-		let dash1 = await TransactionModel.aggregate(find1);
-		let dash2 = await TransactionModel.aggregate(find2);
-		let dash3 = await TransactionModel.aggregate(find1F);
-		let dash4 = await TransactionModel.aggregate(find2F);
-
-		let today = moment();
-		let date = today.startOf("day").subtract(1, "hour").toISOString(),
-			todayCount = await TransactionModel.find(
-				todaysSalesFilter(req?.user, req?.userDomain, date)
-			);
+		const { dash1, dash2, dash3, dash4, dayCount } =
+			await transactionRepository.salesSummary(req?.user, req?.userDomain);
 
 		let main: any = {
 			msg: "Wallet details successfully retrieved",
@@ -1639,7 +1392,7 @@ export const getWalletStat = async (req: ApiRequest, res: ApiResponse) => {
 						item?._id?.year == moment().format("YYYY")
 				)?.total,
 				total: dash1?.reduce?.((a, i) => (a += i?.total), 0),
-				dayCount: todayCount?.length,
+				dayCount: dayCount,
 				agent: ["agent", "superadmin"]?.includes(
 					req.user.privilege.toLowerCase()
 				)
@@ -1983,7 +1736,7 @@ export const getCardSaved = async (req: ApiRequest, res: ApiResponse) => {
 				"This service not available for test channel",
 				"domain"
 			);
-		let cards = await CardModel.find({ user: req?.user?._id });
+		let cards = await cardRepository.findByUser(req?.user?._id);
 
 		res.json({ msg: "Saved card successfully retrieved", data: cards });
 	} catch (error) {
@@ -2009,12 +1762,12 @@ export const deleteCardSaved = async (req: ApiRequest, res: ApiResponse) => {
 				error: errors.array(),
 			});
 
-		let checkBank = await CardModel.findOne({
-			user: req?.user?._id,
-			_id: req?.query?.cardId,
-		});
+		let checkBank = await cardRepository.findOwned(
+			req?.user?._id,
+			req?.query?.cardId
+		);
 
-		if (checkBank) await CardModel.findByIdAndDelete(checkBank?._id);
+		if (checkBank) await cardRepository.remove(checkBank?._id);
 		else return ErrorResponse(res, 404, "Card not found", "card");
 
 		res.json({
@@ -2231,8 +1984,6 @@ export const getWalletManualHistory = async (
 	res: ApiResponse
 ) => {
 	try {
-		let find: any = { case: "manual", domain: req?.userDomain };
-
 		if (req?.user?.privilege !== "agent") {
 			req.query = {
 				...req?.query,
@@ -2246,27 +1997,13 @@ export const getWalletManualHistory = async (
 			};
 		}
 
-		let features = new APIfeatures(
-			WalletHistory.find(find),
-			req?.query,
-			"-createdAt"
-		)
-			.paginating()
-			.sorting();
-
-		let data = await features.query.populate("transaction").populate({
-			path: "user",
-			select: "firstName lastName email telephone wallet",
-			populate: {
-				path: "wallet",
-				select: "wallet_id",
-			},
-		});
-
-		let totalData = await WalletHistory.find(find);
+		const { data, total } = await walletHistoryRepository.pageOfManual(
+			req?.userDomain,
+			req?.query
+		);
 
 		let paginate = pagination(
-			totalData?.length,
+			total,
 			req?.query?.page,
 			req?.query?.limit,
 			data?.length
@@ -2298,10 +2035,6 @@ export const getWalletBonusHistory = async (
 	res: ApiResponse
 ) => {
 	try {
-		let find: any = {
-			domain: req?.userDomain,
-		};
-
 		if (req?.user?.privilege === "agent") {
 			req.query = {
 				...req?.query,
@@ -2309,23 +2042,13 @@ export const getWalletBonusHistory = async (
 			};
 		}
 
-		let features = new APIfeatures(
-			BonusModel.find(find),
-			req?.query,
-			"-createdAt"
-		)
-			.paginating()
-			.sorting();
-
-		let data = await features.query.populate(
-			"user recipients",
-			"firstName lastName email telephone wallet avatar privilege isAdmin"
+		const { data, total } = await bonusRepository.pageOfDomain(
+			req?.userDomain,
+			req?.query
 		);
 
-		let totalData = await BonusModel.find(find);
-
 		let paginate = pagination(
-			totalData?.length,
+			total,
 			req?.query?.page,
 			req?.query?.limit,
 			data?.length
@@ -3353,108 +3076,22 @@ export const getWalletProviderStat = async (
 
 		if (!year) year = moment().format("YYYY");
 
-		let nFind = [
-				{
-					$group: {
-						_id: {
-							month: { $month: { date: "$createdAt", timezone: "+01" } },
-							year: { $year: { date: "$createdAt", timezone: "+01" } },
-						},
-						total: { $sum: "$amount" },
-						count: { $sum: 1 },
-					},
-				},
-			],
-			nFindDaily = [
-				{
-					$group: {
-						_id: {
-							day: { $dayOfYear: { date: "$createdAt", timezone: "+01" } },
-							year: { $year: { date: "$createdAt", timezone: "+01" } },
-						},
-						total: { $sum: "$amount" },
-						count: { $sum: 1 },
-					},
-				},
-			],
-			nFindWeekly = [
-				{
-					$group: {
-						_id: {
-							week: { $week: { date: "$createdAt", timezone: "+01" } },
-							year: { $year: { date: "$createdAt", timezone: "+01" } },
-						},
-						total: { $sum: "$amount" },
-						count: { $sum: 1 },
-					},
-				},
-			],
-			mFind: any = {
-				$match: {
-					domain: "live",
-					action: "approved",
-					provider: "monnify",
-				},
-			},
-			mFindPaystack: any = {
-				$match: {
-					domain: "live",
-					action: "approved",
-					provider: "paystack",
-				},
-			},
-			mFindFlutterwave: any = {
-				$match: {
-					domain: "live",
-					action: "approved",
-					provider: "flutterwave",
-				},
-			},
-			mFindBudpay: any = {
-				$match: {
-					domain: "live",
-					action: "approved",
-					provider: "budpay",
-				},
-			},
-			mFindManual: any = {
-				$match: {
-					domain: "live",
-					action: "approved",
-					provider: "manual",
-				},
-			},
-			find1F = [mFindFlutterwave, ...nFind],
-			find2F = [mFindFlutterwave, ...nFindDaily],
-			find3F = [mFindFlutterwave, ...nFindWeekly],
-			find1M = [mFind, ...nFind],
-			find2M = [mFind, ...nFindDaily],
-			find3M = [mFind, ...nFindWeekly],
-			find1P = [mFindPaystack, ...nFind],
-			find2P = [mFindPaystack, ...nFindDaily],
-			find3P = [mFindPaystack, ...nFindWeekly],
-			find1B = [mFindBudpay, ...nFind],
-			find2B = [mFindBudpay, ...nFindDaily],
-			find3B = [mFindBudpay, ...nFindWeekly],
-			find1I = [mFindManual, ...nFind],
-			find2I = [mFindManual, ...nFindDaily],
-			find3I = [mFindManual, ...nFindWeekly];
-
-		let dash1Flutter = await PendingHistoryModel.aggregate(find1F),
-			dash2Flutter = await PendingHistoryModel.aggregate(find2F),
-			dash3Flutter = await PendingHistoryModel.aggregate(find3F),
-			dash1Monnify = await PendingHistoryModel.aggregate(find1M),
-			dash2Monnify = await PendingHistoryModel.aggregate(find2M),
-			dash3Monnify = await PendingHistoryModel.aggregate(find3M),
-			dash1Paystack = await PendingHistoryModel.aggregate(find1P),
-			dash2Paystack = await PendingHistoryModel.aggregate(find2P),
-			dash3Paystack = await PendingHistoryModel.aggregate(find3P),
-			dash1Budpay = await PendingHistoryModel.aggregate(find1B),
-			dash2Budpay = await PendingHistoryModel.aggregate(find2B),
-			dash3Budpay = await PendingHistoryModel.aggregate(find3B),
-			dash1Manual = await PendingHistoryModel.aggregate(find1I),
-			dash2Manual = await PendingHistoryModel.aggregate(find2I),
-			dash3Manual = await PendingHistoryModel.aggregate(find3I);
+		const stats = await pendingHistoryRepository.fundingByProvider();
+		const dash1Flutter = stats.flutterwave.monthly,
+			dash2Flutter = stats.flutterwave.daily,
+			dash3Flutter = stats.flutterwave.weekly,
+			dash1Monnify = stats.monnify.monthly,
+			dash2Monnify = stats.monnify.daily,
+			dash3Monnify = stats.monnify.weekly,
+			dash1Paystack = stats.paystack.monthly,
+			dash2Paystack = stats.paystack.daily,
+			dash3Paystack = stats.paystack.weekly,
+			dash1Budpay = stats.budpay.monthly,
+			dash2Budpay = stats.budpay.daily,
+			dash3Budpay = stats.budpay.weekly,
+			dash1Manual = stats.manual.monthly,
+			dash2Manual = stats.manual.daily,
+			dash3Manual = stats.manual.weekly;
 
 		let daily = [],
 			weekly = [],
@@ -4030,11 +3667,6 @@ export const getWalletFundingHistory = async (
 		};
 
 		let { provider, search } = req?.query;
-		let find: any = {
-			provider: provider?.toLowerCase(),
-			wallet: { $exists: true },
-		};
-
 		// a provider nobody has paid through yet answers an empty list, not "Invalid provider type"
 		if (!isFundingProvider(provider))
 			return ErrorResponse(
@@ -4044,60 +3676,14 @@ export const getWalletFundingHistory = async (
 				"provider"
 			);
 
-		if (search) {
-			let searchUsers = await UserModel.find({
-					$or: [
-						{
-							firstName: { $regex: search, $options: "i" },
-						},
-						{
-							lastName: { $regex: search, $options: "i" },
-						},
-						{ email: { $regex: search, $options: "i" } },
-						{ telephone: { $regex: search, $options: "i" } },
-					],
-				}),
-				users = [];
-
-			for (let i = 0; i < searchUsers.length; i++) {
-				users?.push(searchUsers?.[i]?._id);
-			}
-
-			let find2 = [];
-			if (!isNaN(search)) {
-				find2 = [
-					...find2,
-					{
-						amount: search,
-					},
-				];
-			}
-			if (searchUsers?.length > 0) find2 = [...find2, { user: { $in: users } }];
-			find = {
-				...find,
-				$or: [...find2],
-			};
-		}
-
-		let features = new APIfeatures(
-			PendingHistoryModel.find(find),
-			req?.query,
-			"-createdAt"
-		)
-			.paginating()
-			.sorting();
-
-		let data = await features.query
-			.populate(
-				"user wallet",
-				"avatar lastName firstName email type balance amount prevBalance item_id"
-			)
-			.select("-data");
-
-		let totalData = await PendingHistoryModel.find(find);
+		const { data, total } =
+			await pendingHistoryRepository.pageOfProviderFundings(
+				{ provider, search },
+				req?.query
+			);
 
 		let paginate = pagination(
-			totalData?.length,
+			total,
 			req?.query?.page,
 			req?.query?.limit,
 			data?.length
