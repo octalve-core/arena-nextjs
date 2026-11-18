@@ -6,6 +6,7 @@
 | [DEPLOYMENT.md](DEPLOYMENT.md)                        | Environment, build/run, cutover from the legacy deployments, proxy/IP notes |
 | [open-items.md](open-items.md)                        | What is not done or not verified                                            |
 | [legacy-repos.md](legacy-repos.md)                    | Where every legacy file went; intentional behaviour differences             |
+| [postgres-migration.md](postgres-migration.md)        | The plan and stages for moving the data from MongoDB to PostgreSQL          |
 | [adr/](adr/README.md)                                 | Architecture decisions and their enforcement                                |
 | [issues/](issues/README.md)                           | Known defects (mostly inherited) and deviations                             |
 | [functions/](functions/index.md)                      | **API reference** (generated from the routes)                               |

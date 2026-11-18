@@ -67,16 +67,16 @@
 		"id": "WT-009",
 		"title": "Guest pages /about, /services, /blogs, /home and six alternative landing designs (/home-one..seven) are not linked from anywhere in the DataArena deployment (the header that links them is not rendered)",
 		"where": "guest",
-		"status": "Needs Decision",
-		"resolution": "Link them from the landing page or delete them. Left as is: deleting pages is a product decision.",
+		"status": "Decided",
+		"resolution": "Owner, 2026-11-17: keep the pages, unlinked. They belong to the legacy site header that other brands' deployments render; in this deployment they are reachable by address only (ISS-0043).",
 		"match": "^$"
 	},
 	{
 		"id": "WT-010",
 		"title": "/home (agent and user) only redirects to /dashboard and nothing links to it",
 		"where": "agent, user /home",
-		"status": "Needs Decision",
-		"resolution": "Delete the page. Left as is.",
+		"status": "Fixed",
+		"resolution": "ISS-0043: /home is no longer a page for signed-in people (owner, 2026-11-17); the agent is still sent from the front page to the dashboard (shell/ToDashboard.tsx). Test: tests/unit/page-registry.test.ts",
 		"match": "^$"
 	},
 	{
