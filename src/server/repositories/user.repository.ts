@@ -97,6 +97,8 @@ export const userRepository = {
 	findForLogin: (email: string) =>
 		UserModel.findOne({ email }).select(SESSION_FIELDS),
 	findByEmail: (email: string) => UserModel.findOne({ email }),
+	/** The agent (the one person who runs the system). */
+	findAgent: () => UserModel.findOne({ privilege: "agent" }),
 	findByTelephone: (telephone: string) => UserModel.findOne({ telephone }),
 	findByBvn: (bvn: string) => UserModel.findOne({ bvn }),
 	/** Somebody other than `id` who has this BVN (saving your own again is not a conflict). */

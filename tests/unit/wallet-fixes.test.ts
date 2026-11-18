@@ -276,7 +276,8 @@ describe("Paystack webhook (ISS-0002, ISS-0022)", () => {
 		await hook(
 			event("transfer.success", { transfer_code: "TRF_1", reason: "r" })
 		);
-		expect(db.pendingFindOne).toHaveBeenCalledWith({
+		// the query (the repository adds the unit-of-work options after it)
+		expect(db.pendingFindOne.mock.calls[0][0]).toEqual({
 			"data.transfer_code": "TRF_1",
 		});
 		expect(db.pendingUpdate).toHaveBeenCalledWith(

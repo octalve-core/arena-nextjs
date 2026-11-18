@@ -7,4 +7,5 @@ export const notificationRepository = {
 		await doc.save(inSession());
 		return doc;
 	},
+	remove: (id: unknown) => NotificationModel.findByIdAndDelete(id, inSession()),
 };

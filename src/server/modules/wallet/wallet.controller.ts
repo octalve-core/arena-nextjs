@@ -16,6 +16,8 @@ import { pendingHistoryRepository } from "../../repositories/pending-history.rep
 import { cardRepository } from "../../repositories/card.repository";
 import { bonusRepository } from "../../repositories/bonus.repository";
 import { userRepository } from "../../repositories/user.repository";
+import { configRepository } from "../../repositories/config.repository";
+import { notificationRepository } from "../../repositories/notification.repository";
 import {
 	existingFunding,
 	notifyFunding,
@@ -37,13 +39,7 @@ import {
 	numberWithCommas,
 	pagination,
 } from "../../lib/api-helpers";
-import NotificationModel from "../../models/notification.model";
-import PendingHistoryModel from "../../models/pending-history.model";
-import UserModel from "../../models/user.model";
-import WalletHistory from "../../models/wallet-history.model";
-import { getSerialNo } from "../data/data.controller";
 import sha512 from "js-sha512";
-import UseCaseModel from "../../models/use-case.model";
 import Flutterwave from "flutterwave-node-v3";
 import { referralSystem } from "../electricity/electricity.controller";
 import bcrypt from "bcryptjs";
@@ -96,14 +92,14 @@ export const WebhookLinkCebiz = async (req: ApiRequest, res: ApiResponse) => {
 			eventType?.split(".")[0] === "transaction" &&
 			eventType?.split(".")[1] === "successful"
 		) {
-			const usecase = await UseCaseModel.find();
+			const usecase = await configRepository.useCases();
 			const autoFund = usecase?.[0]?.autoFund === "enable";
 			const walletId = await walletRepository.findByWalletId(
 				customer?.wallet_id
 			);
-			const findPender = await PendingHistoryModel?.findOne({
-				"data.data.reference": data?.reference,
-			});
+			const findPender = await pendingHistoryRepository.findByNestedReference(
+				data?.reference
+			);
 
 			if (!findPender && walletId) {
 				if (!data?.reference) return fundingNeedsReference(res);
@@ -164,7 +160,7 @@ export const WebhookLinkPaystack = async (
 		let eventSplit = event?.split(".");
 
 		if (eventSplit?.[0] === "customeridentification") {
-			let user = await UserModel?.findOne({ email: data?.email }),
+			let user = await userRepository.findByEmail(data?.email),
 				wallet = await walletRepository.findByUser(user?._id);
 
 			await walletRepository.setCustomerIdentification(
@@ -174,15 +170,13 @@ export const WebhookLinkPaystack = async (
 					: data
 			);
 			if (eventSplit?.[1] === "failed") {
-				let findAgent = await UserModel?.findOne({ privilege: "agent" });
-				let newNotification = new NotificationModel({
+				let findAgent = await userRepository.findAgent();
+				await notificationRepository.create({
 					user: user?._id,
 					title: "Paystack",
 					recipients: [findAgent?._id, user?._id],
 					message: `Customer identification failed: ${req?.body?.reason}`,
 				});
-
-				await newNotification?.save();
 			}
 		}
 
@@ -193,12 +187,7 @@ export const WebhookLinkPaystack = async (
 			const reference =
 				typeof data?.reference === "string" ? data.reference : "";
 			let findPender = reference
-				? await PendingHistoryModel?.findOne({
-						$or: [
-							{ "data.reference": reference },
-							{ "data.data.reference": reference },
-						],
-					})
+				? await pendingHistoryRepository.findByEitherReference(reference)
 				: null;
 			if (findPender) {
 				if (findPender?.statusText?.toLowerCase() !== "success") {
@@ -231,9 +220,7 @@ export const WebhookLinkPaystack = async (
 				}
 			}
 			if (!findPender) {
-				let userFind = await UserModel?.findOne({
-					email: data?.customer?.email,
-				});
+				let userFind = await userRepository.findByEmail(data?.customer?.email);
 				let duplicate = false;
 				if (eventSplit?.[1] === "success") {
 					if (!reference) return fundingNeedsReference(res);
@@ -255,7 +242,7 @@ export const WebhookLinkPaystack = async (
 						await payReferralAfterFunding(
 							req,
 							res,
-							await UseCaseModel.find(),
+							await configRepository.useCases(),
 							amount,
 							"paystack"
 						);
@@ -275,26 +262,20 @@ export const WebhookLinkPaystack = async (
 			const transferCode =
 				typeof data?.transfer_code === "string" ? data.transfer_code : "";
 			let findPender = transferCode
-				? await PendingHistoryModel?.findOne({
-						"data.transfer_code": transferCode,
-					})
+				? await pendingHistoryRepository.findByTransferCode(transferCode)
 				: null;
 
 			if (findPender?.statusText?.toLowerCase() !== "success") {
-				await PendingHistoryModel?.findByIdAndUpdate(
-					findPender?._id,
-					{
-						status: eventSplit?.[1]?.toLowerCase() === "success" ? true : false,
-						statusText: eventSplit?.[1],
-						data: req?.body?.reason
-							? { ...data, reason: req?.body?.reason }
-							: data,
-					},
-					{ new: true }
-				);
+				await pendingHistoryRepository.update(findPender?._id, {
+					status: eventSplit?.[1]?.toLowerCase() === "success" ? true : false,
+					statusText: eventSplit?.[1],
+					data: req?.body?.reason
+						? { ...data, reason: req?.body?.reason }
+						: data,
+				});
 			}
 
-			let newNotification = new NotificationModel({
+			await notificationRepository.create({
 				user: findPender?.user,
 				title: "Paystack",
 				recipients: [findPender?.user],
@@ -302,7 +283,6 @@ export const WebhookLinkPaystack = async (
 					eventSplit?.[1]
 				}: ${data?.reason}`,
 			});
-			await newNotification?.save();
 		}
 
 		res.json({ msg: "Viola" });
@@ -337,7 +317,7 @@ export const WebhookMonnify = async (req: ApiRequest, res: ApiResponse) => {
 			"monnify-webhook"
 		);
 
-		const usecase = await UseCaseModel.find();
+		const usecase = await configRepository.useCases();
 		const autoFund = usecase?.[0]?.autoFund === "enable";
 		let walletId;
 
@@ -348,17 +328,15 @@ export const WebhookMonnify = async (req: ApiRequest, res: ApiResponse) => {
 				eventData?.product?.reference
 			);
 		} else {
-			let userId = await UserModel.findOne({
-				email: eventData?.customer?.email,
-			});
+			let userId = await userRepository.findByEmail(eventData?.customer?.email);
 			if (userId) {
 				walletId = await walletRepository.findByUser(userId?._id);
 			}
 		}
 
-		let findPender = await PendingHistoryModel?.findOne({
-			"data.transactionReference": eventData?.transactionReference,
-		});
+		let findPender = await pendingHistoryRepository.findByMonnifyReference(
+			eventData?.transactionReference
+		);
 
 		if (!findPender && walletId) {
 			if (!eventData?.transactionReference) return fundingNeedsReference(res);
@@ -433,16 +411,16 @@ export const WebhookFlutterwave = async (req: ApiRequest, res: ApiResponse) => {
 			return ErrorResponse(res, 400, "Invalid signature");
 		}
 
-		const usecase = await UseCaseModel.find();
+		const usecase = await configRepository.useCases();
 		const autoFund = usecase?.[0]?.autoFund === "enable";
 
-		let userFind = await UserModel.findOne({ email: data?.customer?.email });
+		let userFind = await userRepository.findByEmail(data?.customer?.email);
 
 		const walletId = await walletRepository.findByUser(userFind?._id);
 
-		let findPender = await PendingHistoryModel?.findOne({
-			"data.flw_ref": data?.flw_ref,
-		});
+		let findPender = await pendingHistoryRepository.findByFlutterwaveRef(
+			data?.flw_ref
+		);
 
 		if (!findPender && walletId && data?.status?.includes("success")) {
 			if (!data?.flw_ref) return fundingNeedsReference(res);
@@ -718,7 +696,7 @@ export const updateManualApproval = async (
 
 export const fundWallet = async (req: ApiRequest, res: ApiResponse) => {
 	try {
-		var usecase = await UseCaseModel.find();
+		var usecase = await configRepository.useCases();
 
 		var billerKey = process.env?.PAYSTACK_KEY;
 
@@ -860,7 +838,7 @@ export const updateWalletFunding = async (
 	res: ApiResponse
 ) => {
 	try {
-		var usecase = await UseCaseModel.find();
+		var usecase = await configRepository.useCases();
 
 		if (usecase?.[0]?.fundWallet !== "enable")
 			return ErrorResponse(
@@ -989,16 +967,16 @@ export const updateWalletFunding = async (
 				: funded.history;
 		} else {
 			// still waiting for the customer (PIN, OTP ...): keep the record of the payment up to date
-			await PendingHistoryModel.findOneAndUpdate(
-				{ "data.reference": reference, user: req?.user?._id },
+			await pendingHistoryRepository.updateOpenCardPayment(
+				reference,
+				req?.user?._id,
 				{
 					data: dataRes,
 					statusText: dataRes?.status,
 					type: "card",
 					action: usecase?.[0]?.autoFund !== "enable" ? "pending" : "approved",
 					provider: "paystack",
-				},
-				{ new: true }
+				}
 			);
 		}
 		if (newlyFunded)
@@ -1922,7 +1900,7 @@ export const withdrawToExternalAccount = async (
 			);
 
 		try {
-			var pender = new PendingHistoryModel({
+			var pender = await pendingHistoryRepository.create({
 				data: res3?.data?.data,
 				statusText: res3?.data?.data?.status,
 				user: req?.user?._id,
@@ -1935,20 +1913,14 @@ export const withdrawToExternalAccount = async (
 				},
 			});
 
-			await pender?.save();
-
 			if (res3?.data?.data?.status.toLowerCase() === "success") {
-				await PendingHistoryModel?.findByIdAndUpdate(
-					pender?._id,
-					{
-						data: res3?.data?.data,
-						statusText: res3?.data?.data?.status,
-						status: true,
-					},
-					{ new: true }
-				);
+				await pendingHistoryRepository.update(pender?._id, {
+					data: res3?.data?.data,
+					statusText: res3?.data?.data?.status,
+					status: true,
+				});
 
-				var newNotification = new NotificationModel({
+				var newNotification = await notificationRepository.create({
 					user: req?.user?._id,
 					recipients: [req?.user?._id],
 					message: `Withdrawal ${res3?.data?.data?.status} of ${
@@ -1957,7 +1929,6 @@ export const withdrawToExternalAccount = async (
 					title: "Paystack",
 					id: pender?._id,
 				});
-				await newNotification.save();
 			}
 		} catch (error) {
 			console.log({ error: error.message });
@@ -1967,10 +1938,10 @@ export const withdrawToExternalAccount = async (
 		res.json({ msg: res3?.data.message });
 	} catch (error) {
 		if (newNotification) {
-			await NotificationModel.findByIdAndDelete(newNotification?._id);
+			await notificationRepository.remove(newNotification?._id);
 		}
 		if (pender) {
-			await PendingHistoryModel.findByIdAndDelete(pender?._id);
+			await pendingHistoryRepository.remove(pender?._id);
 		}
 		console.log(error.message);
 		return res.status(500).json({
@@ -2222,7 +2193,7 @@ export const generateWalletAccount = async (
 				"domain"
 			);
 
-		let user = await UserModel.findOne({ email });
+		let user = await userRepository.findByEmail(email);
 
 		if (!user) return ErrorResponse(res, 404, "User does not exist", "email");
 
@@ -2313,7 +2284,7 @@ export const getProviderBalance = async (req: ApiRequest, res: ApiResponse) => {
 
 // export const fundWalletFlutterwave = async (req: ApiRequest, res: ApiResponse) => {
 // 	try {
-// 		var usecase = await UseCaseModel.find();
+// 		var usecase = await configRepository.useCases();
 
 // 		if (usecase?.[0]?.fundWallet !== "enable")
 // 			return ErrorResponse(
@@ -2636,7 +2607,7 @@ export const getProviderBalance = async (req: ApiRequest, res: ApiResponse) => {
 
 // export const updateWalletFundingFlutterwave = async (req: ApiRequest, res: ApiResponse) => {
 // 	try {
-// 		var usecase = await UseCaseModel.find();
+// 		var usecase = await configRepository.useCases();
 
 // 		if (usecase?.[0]?.fundWallet !== "enable")
 // 			return ErrorResponse(
@@ -2809,7 +2780,7 @@ export const fundWalletFlutterwave = async (
 	res: ApiResponse
 ) => {
 	try {
-		var usecase = await UseCaseModel.find();
+		var usecase = await configRepository.useCases();
 
 		if (usecase?.[0]?.fundWallet !== "enable")
 			return ErrorResponse(
@@ -2908,9 +2879,8 @@ export const fundWalletFlutterwave = async (
 				"status"
 			);
 
-		let findTransaction = await WalletHistory.findOne({
-			"data.flw_ref": flw_ref,
-		});
+		let findTransaction =
+			await walletHistoryRepository.findByFlutterwaveRef(flw_ref);
 
 		if (findTransaction)
 			return ErrorResponse(
@@ -3377,7 +3347,7 @@ export const generateTransactionReference = async (
 	res: ApiResponse
 ) => {
 	try {
-		let usecase = await UseCaseModel.find(),
+		let usecase = await configRepository.useCases(),
 			{ amount } = req?.query;
 
 		if (usecase?.[0]?.cardFundingMini > Number(amount))
@@ -3403,9 +3373,7 @@ export const generateTransactionReference = async (
 		try {
 			let today = moment(moment().subtract(24, "hours"));
 			let date = today.toISOString();
-			var wallet_item_id = await getSerialNo(
-				res,
-				WalletHistory,
+			var wallet_item_id = await walletHistoryRepository.nextSerial(
 				`${process.env?.AGENT_ACCOUNT_NAME?.toUpperCase()
 					?.split(" ")
 					?.join("|")}|WH|W`,
@@ -3436,7 +3404,7 @@ export const generateTransactionReference = async (
 
 export const fundWalletMonnify = async (req: ApiRequest, res: ApiResponse) => {
 	try {
-		var usecase = await UseCaseModel.find();
+		var usecase = await configRepository.useCases();
 
 		if (usecase?.[0]?.fundWallet !== "enable")
 			return ErrorResponse(

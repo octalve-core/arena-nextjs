@@ -30,6 +30,48 @@ export const pendingHistoryRepository = {
 		PendingHistoryModel.findById(id, null, inSession()),
 	remove: (id: unknown) =>
 		PendingHistoryModel.findByIdAndDelete(id, inSession()),
+	/** The funding recorded from the client's verification of a payment (the provider's answer is nested once more). */
+	findByNestedReference: (reference: unknown) =>
+		PendingHistoryModel.findOne(
+			{ "data.data.reference": reference },
+			null,
+			inSession()
+		),
+	/** The funding for a payment reference, whether the webhook (`data.reference`) or the client (`data.data.reference`) stored it. */
+	findByEitherReference: (reference: string) =>
+		PendingHistoryModel.findOne(
+			{
+				$or: [
+					{ "data.reference": reference },
+					{ "data.data.reference": reference },
+				],
+			},
+			null,
+			inSession()
+		),
+	findByTransferCode: (transferCode: string) =>
+		PendingHistoryModel.findOne(
+			{ "data.transfer_code": transferCode },
+			null,
+			inSession()
+		),
+	findByMonnifyReference: (transactionReference: unknown) =>
+		PendingHistoryModel.findOne(
+			{ "data.transactionReference": transactionReference },
+			null,
+			inSession()
+		),
+	findByFlutterwaveRef: (flwRef: unknown) =>
+		PendingHistoryModel.findOne({ "data.flw_ref": flwRef }, null, inSession()),
+	update: (id: unknown, data: object) =>
+		PendingHistoryModel.findByIdAndUpdate(id, data, inSession({ new: true })),
+	/** Updates a person's still-open card payment, found by the reference the provider gave. */
+	updateOpenCardPayment: (reference: unknown, userId: unknown, data: object) =>
+		PendingHistoryModel.findOneAndUpdate(
+			{ "data.reference": reference, user: userId },
+			data,
+			inSession({ new: true })
+		),
 	findByFundingKey: (fundingKey: string) =>
 		PendingHistoryModel.findOne({ fundingKey }, null, inSession()),
 
