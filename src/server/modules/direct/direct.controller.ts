@@ -3,7 +3,7 @@ import axios from "axios";
 import { validationResult } from "express-validator";
 import { ErrorResponse } from "../../lib/api-helpers";
 import { client } from "../../lib/cache";
-import EducationPlanModel from "../../models/education-plan.model";
+import { educationRepository } from "../../repositories/education.repository";
 
 export const getEducationTypes = async (req: ApiRequest, res: ApiResponse) => {
 	try {
@@ -13,13 +13,9 @@ export const getEducationTypes = async (req: ApiRequest, res: ApiResponse) => {
 				error: errors.array(),
 			});
 
-		let totalEducation = await EducationPlanModel.find({})
-			.sort("-createdAt")
-			.select(
-				req?.userAuth === "api"
-					? "topuserPrice type price resellerPrice image"
-					: ""
-			);
+		let totalEducation = await educationRepository.listPlans(
+			req?.userAuth === "api"
+		);
 
 		var returnedData = [];
 

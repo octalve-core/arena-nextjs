@@ -53,5 +53,6 @@ Severity is a first estimate from reading the code. Items found by static analys
 | [ISS-0045](ISS-0045-a-search-that-matches-nobody-lists-everything-in-the-funding-lists.md)             | Low      | A search that matches nobody lists everything in the agent's funding lists                                        |
 | [ISS-0046](ISS-0046-the-wallet-and-funding-schemas-drop-fields-the-code-writes.md)                     | Medium   | The wallet and funding schemas drop fields the code writes (a withdrawal's bank details are never stored)         |
 | [ISS-0047](ISS-0047-a-customer-can-read-anyones-transactions-and-delete-other-peoples-pending-ones.md) | High     | A customer can read anyone's transactions and delete other people's pending ones                                  |
+| [ISS-0049](ISS-0049-an-education-plan-with-an-incomplete-picture-is-created-without-one-silently.md)   | Low      | An education plan with an incomplete picture is created without one, silently                                     |
 
 New issue: copy [`template.md`](template.md).
