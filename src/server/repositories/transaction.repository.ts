@@ -19,6 +19,16 @@ export const transactionRepository = {
 	update: (id: unknown, data: object) =>
 		TransactionModel.findByIdAndUpdate(id, data, inSession({ new: true })),
 	remove: (id: unknown) => TransactionModel.findByIdAndDelete(id, inSession()),
+	/** What the person has spent on completed purchases, in all. */
+	totalSuccessfulAmount: async (userId: unknown) => {
+		const done = await TransactionModel.find({ user: userId, status: true });
+		return done.reduce((sum: number, t: any) => sum + Number(t?.amount), 0);
+	},
+	/** Everything the person bought, newest first, with who they are. */
+	historyOfUser: (userId: unknown) =>
+		TransactionModel.find({ user: userId })
+			.populate("user", "avatar lastName firstName email telephone")
+			.sort("-createdAt"),
 	nextSerial: (category: string, query?: object) =>
 		nextSerialNo(TransactionModel as any, category, query),
 

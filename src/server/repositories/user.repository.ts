@@ -1,5 +1,6 @@
 import UserModel from "../models/user.model";
 import { inSession } from "../lib/transaction";
+import { paged } from "./paging";
 
 /** The fields a signed-in request needs about the person (never the password or tokens). */
 const SESSION_FIELDS =
@@ -9,7 +10,46 @@ const SESSION_FIELDS =
 const PROFILE_FIELDS =
 	"firstName active lastName email avatar slug telephone privilege isEmailVerified lastVisited gender bio";
 
+/** Everyone except agents, narrowed by a word found in the name, e-mail or telephone number (any letter case). */
+const customersMatching = (search?: unknown) => ({
+	privilege: { $nin: ["agent"] },
+	...(search
+		? {
+				$or: [
+					{ firstName: { $regex: search, $options: "i" } },
+					{ lastName: { $regex: search, $options: "i" } },
+					{ email: { $regex: search, $options: "i" } },
+					{ telephone: { $regex: search, $options: "i" } },
+				],
+			}
+		: {}),
+});
+
 export const userRepository = {
+	/** One page of customers for an administrator (no password or code, with wallets) and how many match in all. */
+	pageOfCustomers: async (
+		search: unknown,
+		requestQuery: Record<string, unknown> | undefined
+	) => {
+		const find = customersMatching(search);
+		const data = await paged(UserModel.find(find), requestQuery, "-createdAt")
+			.select("-password -token")
+			.populate("wallet");
+		return { data, total: await UserModel.countDocuments(find) };
+	},
+	/** Every customer for an administrator, newest first (no password or code, with wallets). */
+	allCustomers: (search: unknown) =>
+		UserModel.find(customersMatching(search))
+			.select("-password -token")
+			.populate("wallet")
+			.sort("-createdAt"),
+	/** Everyone who holds money in the system: all but the agent and the super administrator, with their wallets. */
+	withWallets: () =>
+		UserModel.find({ privilege: { $nin: ["agent", "superadmin"] } }).populate(
+			"wallet"
+		),
+	setContact: (id: unknown, patch: { telephone?: string; email?: string }) =>
+		UserModel.findByIdAndUpdate(id, patch),
 	/** The person signing in, by telephone or e-mail (any letter case), with everything the password check needs. */
 	findForSignIn: (identifier: string) =>
 		UserModel.findOne(

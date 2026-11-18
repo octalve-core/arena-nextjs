@@ -4,12 +4,10 @@ import bcrypt from "bcryptjs";
 import moment from "moment";
 import { validationResult } from "express-validator";
 import {
-	APIfeatures,
 	ErrorResponse,
 	getUniquePasscode,
 	pagination,
 } from "../../lib/api-helpers";
-import UserModel from "../../models/user.model";
 import jwt from "jsonwebtoken";
 import { removeGeneral } from "../file/file.routes";
 import { EmailGmail } from "../../lib/mailer";
@@ -18,8 +16,6 @@ import { randomBytes } from "node:crypto";
 import { walletRepository } from "../../repositories/wallet.repository";
 import { openWallet } from "../wallet/wallet.service";
 import axios from "axios";
-import TransactionModel from "../../models/transaction.model";
-import WalletHistory from "../../models/wallet-history.model";
 import { isValidObjectId } from "../../middleware/auth";
 import { client } from "../../lib/cache";
 import { paystackBaseUrl } from "../../lib/paystack";
@@ -29,10 +25,11 @@ import { activityRepository } from "../../repositories/activity.repository";
 import { jwtTokenRepository } from "../../repositories/jwt-token.repository";
 import { loginAttemptRepository } from "../../repositories/login-attempt.repository";
 import { userRepository } from "../../repositories/user.repository";
+import { transactionRepository } from "../../repositories/transaction.repository";
+import { walletHistoryRepository } from "../../repositories/wallet-history.repository";
 import { contentRepository } from "../../repositories/content.repository";
 import { manualAccountRepository } from "../../repositories/manual-account.repository";
 import { configRepository } from "../../repositories/config.repository";
-import ReferralModel from "../../models/referral.model";
 import { referralRepository } from "../../repositories/referral.repository";
 
 const getMonnifyAccessToken = async () => {
@@ -1188,27 +1185,15 @@ export const getReferrals = async (req: ApiRequest, res: ApiResponse) => {
 				error: errors.array(),
 			});
 
-		let find: any = { referee: req?.user?._id };
+		const everyone = seesAllRecords(req?.user) && req?.query?.allCases;
 
-		if (seesAllRecords(req?.user) && req?.query?.allCases) delete find.referee;
-
-		let features = new APIfeatures(
-			ReferralModel.find(find),
-			req?.query,
-			"-createdAt"
-		)
-			.paginating()
-			.sorting();
-
-		let data = await features.query.populate(
-			"user referee",
-			"firstName lastName email telephone"
+		const { data, total } = await referralRepository.page(
+			everyone ? undefined : req?.user?._id,
+			req?.query
 		);
 
-		let totalData = await ReferralModel.find(find);
-
 		let paginate = pagination(
-			totalData?.length,
+			total,
 			req?.query?.page,
 			req?.query?.limit,
 			data.length
@@ -1256,40 +1241,13 @@ export const getUsers = async (req: ApiRequest, res: ApiResponse) => {
 
 		let { search } = req?.query;
 
-		let find: any = { privilege: { $nin: ["agent"] } };
-
-		if (search) {
-			find = {
-				...find,
-				$or: [
-					{
-						firstName: { $regex: search, $options: "i" },
-					},
-					{
-						lastName: { $regex: search, $options: "i" },
-					},
-					{ email: { $regex: search, $options: "i" } },
-					{ telephone: { $regex: search, $options: "i" } },
-				],
-			};
-		}
-
-		let features = new APIfeatures(
-			UserModel.find(find),
-			req?.query,
-			"-createdAt"
-		)
-			.paginating()
-			.sorting();
-
-		let data = await features.query
-			.select("-password -token")
-			.populate("wallet");
-
-		let totalData = await UserModel.find(find).populate("wallet");
+		const { data, total } = await userRepository.pageOfCustomers(
+			search,
+			req?.query
+		);
 
 		let paginate = pagination(
-			totalData?.length,
+			total,
 			req?.query?.page,
 			req?.query?.limit,
 			data.length
@@ -1339,14 +1297,13 @@ export const getUserTotalAmount = async (req: ApiRequest, res: ApiResponse) => {
 
 		let { notransact } = req?.query;
 
-		let find: any = { privilege: { $nin: ["agent", "superadmin"] } };
 		let walletValue = [],
 			bonusValue = [],
 			commissionValue = [],
 			referralValue = [],
 			transactionValue = [];
 
-		let totalData = await UserModel.find(find).populate("wallet");
+		let totalData = await userRepository.withWallets();
 
 		for (let i = 0; i < totalData.length; i++) {
 			if (totalData?.[i]?.wallet) {
@@ -1356,14 +1313,11 @@ export const getUserTotalAmount = async (req: ApiRequest, res: ApiResponse) => {
 				referralValue?.push(totalData?.[i]?.wallet?.referral);
 
 				if (!notransact) {
-					let findTrans = await TransactionModel.find({
-						user: totalData?.[i]?._id,
-						status: true,
-					});
-
-					let amount = findTrans?.reduce((a, i) => (a += Number(i?.amount)), 0);
-
-					transactionValue?.push(amount);
+					transactionValue?.push(
+						await transactionRepository.totalSuccessfulAmount(
+							totalData?.[i]?._id
+						)
+					);
 				}
 			}
 		}
@@ -1438,7 +1392,7 @@ export const getUsersWalletPurchase = async (
 		let checkId = isValidObjectId(user);
 		if (!checkId) return ErrorResponse(res, 400, "User not found", "user");
 
-		let findThisIn = await UserModel.findById(user);
+		let findThisIn = await userRepository.findById(user);
 
 		if (!findThisIn) return ErrorResponse(res, 404, "User not found", "user");
 
@@ -1446,18 +1400,9 @@ export const getUsersWalletPurchase = async (
 			return ErrorResponse(res, 404, "User not valid", "user");
 
 		if (type === "purchase")
-			var purchaseHistory = await TransactionModel.find({
-				user,
-			})
-				.populate("user", "avatar lastName firstName email telephone")
-				.sort("-createdAt");
+			var purchaseHistory = await transactionRepository.historyOfUser(user);
 		if (type === "wallet")
-			var walletHistory = await WalletHistory.find({
-				user,
-				title: "wallet",
-			})
-				.populate("user", "avatar lastName firstName email telephone")
-				.sort("-createdAt");
+			var walletHistory = await walletHistoryRepository.topUpsOfUser(user);
 
 		let main: any = {
 			msg: `${findThisIn?.lastName} ${type} history retrieved successfully`,
@@ -1488,7 +1433,7 @@ export const RegisterAgent = async (req: ApiRequest, res: ApiResponse) => {
 
 		let { firstName, lastName, email, telephone } = req.body;
 
-		let findAgent = await UserModel?.find({ privilege: "agent" });
+		let findAgent = await userRepository.findByPrivilege("agent");
 
 		if (findAgent?.length > 0)
 			return ErrorResponse(
@@ -1502,10 +1447,10 @@ export const RegisterAgent = async (req: ApiRequest, res: ApiResponse) => {
 		if (!validateEmail(email))
 			errArr.push({ msg: "Invalid email", param: "email" });
 
-		const checkEmail = await UserModel.findOne({ email });
+		const checkEmail = await userRepository.findByEmail(email);
 		if (checkEmail) errArr.push({ msg: "Email exist", param: "email" });
 
-		const checkTelephone = await UserModel.findOne({ telephone });
+		const checkTelephone = await userRepository.findByTelephone(telephone);
 		if (checkTelephone)
 			errArr.push({ msg: "Telephone number exist", param: "telephone" });
 
@@ -1518,7 +1463,7 @@ export const RegisterAgent = async (req: ApiRequest, res: ApiResponse) => {
 			var checkToken = await userRepository.findByToken(token);
 		} while (checkToken);
 
-		newUser = new UserModel({
+		newUser = await userRepository.create({
 			firstName,
 			lastName,
 			email,
@@ -1530,14 +1475,12 @@ export const RegisterAgent = async (req: ApiRequest, res: ApiResponse) => {
 			privilege: "agent",
 		});
 
-		await newUser.save();
-
 		try {
 			var newWallet = await openWallet(newUser?._id, telephone);
 			var wallet_id = newWallet?.wallet_id;
 		} catch (error) {
 			await walletRepository.remove(newWallet?._id);
-			await UserModel.findByIdAndDelete(newUser?._id);
+			await userRepository.remove(newUser?._id);
 			console.log({ error: error.message });
 			if (error) return ErrorResponse(res, 400, error.message);
 		}
@@ -1557,7 +1500,7 @@ export const RegisterAgent = async (req: ApiRequest, res: ApiResponse) => {
 				);
 			} catch (error) {
 				await walletRepository.remove(newWallet?._id);
-				await UserModel.findByIdAndDelete(newUser?._id);
+				await userRepository.remove(newUser?._id);
 				console.log({ error: error.message });
 				console.log({ errorAPIMonnify: error.response?.data });
 				return ErrorResponse(
@@ -1592,7 +1535,7 @@ export const RegisterAgent = async (req: ApiRequest, res: ApiResponse) => {
 				);
 			} catch (error) {
 				await walletRepository.remove(newWallet?._id);
-				await UserModel.findByIdAndDelete(newUser?._id);
+				await userRepository.remove(newUser?._id);
 				console.log({ error: error.message });
 				console.log({ errorAPIMonnify: error.response?.data });
 				return ErrorResponse(
@@ -1629,7 +1572,7 @@ export const RegisterAgent = async (req: ApiRequest, res: ApiResponse) => {
 		// 		);
 		// 	} catch (error) {
 		// 		await walletRepository.remove(newWallet?._id);
-		// 		await UserModel.findByIdAndDelete(newUser?._id);
+		// 		await userRepository.remove(newUser?._id);
 		// 		console.log({ error: error.message });
 		// 		console.log({ errorAPIPaystack: error.response?.data });
 		// 		return ErrorResponse(
@@ -1652,7 +1595,7 @@ export const RegisterAgent = async (req: ApiRequest, res: ApiResponse) => {
 			if (!mailSend && typeof mailSend !== "undefined")
 				return ErrorResponse(res, 400, "Technical issue with mailing system");
 		} catch (error) {
-			await UserModel.findByIdAndDelete(newUser?._id);
+			await userRepository.remove(newUser?._id);
 			await walletRepository.remove(newWallet?._id);
 
 			if (process.env?.MONNIFY_SECRET_KEY) {
@@ -1723,7 +1666,7 @@ export const RegisterAgent = async (req: ApiRequest, res: ApiResponse) => {
 		});
 	} catch (error) {
 		console.log(error.message);
-		await UserModel.findByIdAndDelete(newUser?._id);
+		await userRepository.remove(newUser?._id);
 		await walletRepository.remove(newWallet?._id);
 
 		if (process.env?.MONNIFY_SECRET_KEY) {
@@ -2020,28 +1963,7 @@ export const getAllUsers = async (req: ApiRequest, res: ApiResponse) => {
 
 		let { search } = req?.query;
 
-		let find: any = { privilege: { $nin: ["agent"] } };
-
-		if (search) {
-			find = {
-				...find,
-				$or: [
-					{
-						firstName: { $regex: search, $options: "i" },
-					},
-					{
-						lastName: { $regex: search, $options: "i" },
-					},
-					{ email: { $regex: search, $options: "i" } },
-					{ telephone: { $regex: search, $options: "i" } },
-				],
-			};
-		}
-
-		let totalData = await UserModel.find(find)
-			.select("-password -token")
-			.populate("wallet")
-			.sort("-createdAt");
+		let totalData = await userRepository.allCustomers(search);
 
 		let main: any = {
 			result: totalData?.length,
@@ -2220,7 +2142,7 @@ export const resetActivities = async (req: ApiRequest, res: ApiResponse) => {
 		let checkUser = isValidObjectId(user);
 		if (!checkUser) return ErrorResponse(res, 400, "User not found", "user");
 
-		let findUser = await UserModel.findById(user);
+		let findUser = await userRepository.findById(user);
 		if (!findUser) return ErrorResponse(res, 400, "User not found", "user");
 
 		let message = type;
@@ -2261,7 +2183,7 @@ export const resetActivities = async (req: ApiRequest, res: ApiResponse) => {
 				console.log({ error: error.message });
 				if (error) return ErrorResponse(res, 400, error.message);
 			}
-			await UserModel.findByIdAndUpdate(user, { password: savePassword });
+			await userRepository.setPassword(user, savePassword);
 			message = `New Password sent to ${findUser?.email}, password`;
 		}
 
@@ -2270,7 +2192,7 @@ export const resetActivities = async (req: ApiRequest, res: ApiResponse) => {
 				msg2 = "";
 			if (telephone) {
 				let errArr = [];
-				const checkTelephone = await UserModel.findOne({ telephone });
+				const checkTelephone = await userRepository.findByTelephone(telephone);
 				if (
 					checkTelephone &&
 					checkTelephone?._id?.toString() !== user?.toString()
@@ -2303,21 +2225,19 @@ export const resetActivities = async (req: ApiRequest, res: ApiResponse) => {
 				if (errArr?.length > 0)
 					return ErrorResponse(res, 400, null, null, errArr);
 
-				await UserModel.findByIdAndUpdate(user, { telephone });
+				await userRepository.setContact(user, { telephone });
 				msg1 = "Telephone, ";
 			}
 			if (email) {
 				if (!validateEmail(email))
 					return ErrorResponse(res, 400, "Invalid email", "email");
-				const checkEmail = await UserModel.findOne({
-					email: email?.toLowerCase(),
-				});
+				const checkEmail = await userRepository.findByEmail(
+					email?.toLowerCase()
+				);
 				if (checkEmail && checkEmail?._id?.toString() !== user?.toString())
 					return ErrorResponse(res, 400, "Email exist", "email");
 
-				await UserModel.findByIdAndUpdate(user, {
-					email: email?.toLowerCase(),
-				});
+				await userRepository.setContact(user, { email: email?.toLowerCase() });
 
 				msg2 = "Email, ";
 			}
@@ -2335,9 +2255,7 @@ export const resetActivities = async (req: ApiRequest, res: ApiResponse) => {
 			isAdmin: true,
 		});
 
-		let data = await UserModel.findById(user)
-			.select("-password -token")
-			.populate("wallet");
+		let data = await userRepository.findForAdmin(user);
 
 		res.json({ msg: `${message} reset completed successfully`, data });
 	} catch (error) {
@@ -2367,7 +2285,7 @@ export const deleteUser = async (req: ApiRequest, res: ApiResponse) => {
 		let checkUser = isValidObjectId(user);
 		if (!checkUser) return ErrorResponse(res, 400, "User not found", "user");
 
-		let findUser = await UserModel.findById(user);
+		let findUser = await userRepository.findById(user);
 		if (!findUser) return ErrorResponse(res, 400, "User not found", "user");
 
 		if (isProtectedAccount(findUser))
@@ -2414,7 +2332,7 @@ export const deleteUser = async (req: ApiRequest, res: ApiResponse) => {
 
 		await walletRepository.remove(newWallet?._id);
 
-		await UserModel.findByIdAndDelete(user);
+		await userRepository.remove(user);
 
 		const newActivity = await activityRepository.record({
 			user: req?.user?._id,
