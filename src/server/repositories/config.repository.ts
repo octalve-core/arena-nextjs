@@ -7,5 +7,10 @@ export const configRepository = {
 	/** The use case document, made with its defaults when none exists yet. */
 	useCaseOrCreate: async () =>
 		(await UseCaseModel.findOne()) ?? UseCaseModel.create({}),
+	/**
+	 * The use-case documents as a list (there is one). Some callers still take the list (`referralSystem`
+	 * reads `usecase?.[0]`), so the funding code passes it on as it got it.
+	 */
+	useCases: () => UseCaseModel.find(),
 	settings: async () => (await SettingsModel.find())?.[0],
 };

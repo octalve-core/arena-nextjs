@@ -12,6 +12,9 @@ export const walletHistoryRepository = {
 	find: (query: object) => WalletHistory.find(query, null, inSession()),
 	findOne: (query: object) => WalletHistory.findOne(query, null, inSession()),
 	findById: (id: unknown) => WalletHistory.findById(id, null, inSession()),
+	/** The wallet entry made for this Flutterwave payment reference, if any. */
+	findByFlutterwaveRef: (flwRef: unknown) =>
+		WalletHistory.findOne({ "data.flw_ref": flwRef }, null, inSession()),
 	findForTransaction: (transactionId: unknown) =>
 		WalletHistory.findOne({ transaction: transactionId }, null, inSession()),
 	removeForTransaction: (transactionId: unknown) =>

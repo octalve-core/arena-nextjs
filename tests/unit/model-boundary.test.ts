@@ -35,13 +35,6 @@ const LEFT: Record<string, string[]> = {
 	"modules/transactions/transactions.routes.ts": ["transaction"],
 	"modules/upgrade/upgrade.controller.ts": ["become-agent", "use-case"],
 	"modules/usecase/usecase.routes.ts": ["use-case"],
-	"modules/wallet/wallet.controller.ts": [
-		"notification",
-		"pending-history",
-		"use-case",
-		"user",
-		"wallet-history",
-	],
 };
 
 const server = path.resolve(__dirname, "../../src/server");
