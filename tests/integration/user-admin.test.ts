@@ -528,6 +528,9 @@ describe("deleting a customer (deleteUser)", () => {
 		expect(log).toMatchObject({ isAdmin: true });
 		expect(log.message).toContain("deleted user");
 		expect(log.data).toMatchObject({ firstName: "Gone", email: a.email });
+		// ISS-0050: the record of a deletion never keeps the password hash or the e-mail code
+		expect(log.data.password).toBeUndefined();
+		expect(log.data.token).toBeUndefined();
 	});
 
 	it("will not delete an agent or a super administrator, an unknown person or something that is not an id", async () => {

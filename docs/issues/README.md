@@ -55,7 +55,7 @@ Severity is a first estimate from reading the code. Items found by static analys
 | [ISS-0047](ISS-0047-a-customer-can-read-anyones-transactions-and-delete-other-peoples-pending-ones.md)    | High     | A customer can read anyone's transactions and delete other people's pending ones                                  |
 | [ISS-0048](ISS-0048-two-features-that-do-nothing-the-agents-notification-list-and-the-api-key-upgrade.md) | Medium   | Two features do nothing they promise: the agent's notification list and the API key upgrade                       |
 | [ISS-0049](ISS-0049-an-education-plan-with-an-incomplete-picture-is-created-without-one-silently.md)      | Low      | An education plan with an incomplete picture is created without one, silently                                     |
-| [ISS-0050](ISS-0050-the-airtime-conversion-list-sends-the-whole-user-record-with-the-password-hash.md)    | High     | The airtime conversion list sends the whole user record, password hash included                                   |
+| [ISS-0050](ISS-0050-the-airtime-conversion-list-sends-the-whole-user-record-with-the-password-hash.md)    | High     | The airtime conversion list sends the whole user record, password hash included                                   | Fixed                                    |
 | [ISS-0051](ISS-0051-the-first-read-of-the-settings-and-the-feature-switches-answers-with-no-data.md)      | Low      | The first read of the commission settings and of the feature switches answers with no data                        |
 
 New issue: copy [`template.md`](template.md).

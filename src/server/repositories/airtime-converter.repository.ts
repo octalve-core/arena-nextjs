@@ -3,6 +3,9 @@ import { inSession } from "../lib/transaction";
 import { nextSerialNo } from "../lib/serial";
 import { paged } from "./paging";
 
+/** What the screens show about the person who asked (never the whole record: ISS-0050). */
+const REQUESTER = "avatar lastName firstName email telephone";
+
 /** Airtime-to-cash conversion requests. */
 export const airtimeConverterRepository = {
 	findById: (id: unknown) => AirtimeConverter.findById(id),
@@ -23,7 +26,7 @@ export const airtimeConverterRepository = {
 			AirtimeConverter.find(find),
 			requestQuery,
 			"-createdAt"
-		).populate("user");
+		).populate("user", REQUESTER);
 		const total = await AirtimeConverter.countDocuments(find);
 		return { data, total };
 	},
@@ -35,7 +38,8 @@ export const airtimeConverterRepository = {
 			{ new: true }
 		),
 	/** The conversion with the person who asked, as the agent's list shows it. */
-	findDetailed: (id: unknown) => AirtimeConverter.findById(id).populate("user"),
+	findDetailed: (id: unknown) =>
+		AirtimeConverter.findById(id).populate("user", REQUESTER),
 	/**
 	 * Marks a conversion delivered only while it is not completed yet, and returns it as it was, or null when
 	 * somebody completed it first. This is the claim: only the caller that gets a document back pays out

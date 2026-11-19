@@ -375,7 +375,6 @@ export const RegisterUser = async (req: ApiRequest, res: ApiResponse) => {
 			} catch (error) {}
 		}
 
-		console.log({ token, email }, "registration");
 		res.status(201).json({
 			status: "Okay",
 			msg: `Welcome ${lastName} ${firstName} ${
@@ -851,7 +850,6 @@ export const resetPasswordUser = async (req: ApiRequest, res: ApiResponse) => {
 
 			var checkToken = await userRepository.findByToken(token);
 		} while (checkToken);
-		console.log({ token, email });
 		try {
 			let mailSend = await mailProcessUser({
 				fullname: `${userData?.lastName} ${userData?.lastName}`,
@@ -1658,7 +1656,6 @@ export const RegisterAgent = async (req: ApiRequest, res: ApiResponse) => {
 			console.log({ error: error.message });
 			if (error) return ErrorResponse(res, 400, error.message);
 		}
-		console.log({ token, email });
 
 		res.status(201).json({
 			status: "Okay",
@@ -2167,7 +2164,6 @@ export const resetActivities = async (req: ApiRequest, res: ApiResponse) => {
 			// Save password
 			var savePassword = await bcrypt.hash(password, salt);
 			// Save data in database
-			console.log({ email: findUser?.email, password });
 
 			try {
 				let mailSend = await mailProcessUser({
@@ -2334,6 +2330,10 @@ export const deleteUser = async (req: ApiRequest, res: ApiResponse) => {
 
 		await userRepository.remove(user);
 
+		// The record of the deletion keeps who the person was, but never their password hash or e-mail code
+		// (the activity log is not a place for secrets, and nobody should read a deleted person's hash from it).
+		const { password: _hash, token: _code, ...snapshot } = findUser.toObject();
+
 		const newActivity = await activityRepository.record({
 			user: req?.user?._id,
 			message: `deleted ${findUser?.privilege} ${findUser?.lastName} ${findUser?.firstName} account`,
@@ -2342,7 +2342,7 @@ export const deleteUser = async (req: ApiRequest, res: ApiResponse) => {
 			IdPath: "User",
 			deviceProperties: req?.deviceInfo,
 			isAdmin: true,
-			data: findUser,
+			data: snapshot,
 		});
 
 		res.json({
@@ -2386,7 +2386,6 @@ export const resendOtp = async (req: ApiRequest, res: ApiResponse) => {
 
 			var checkToken = await userRepository.findByToken(token);
 		} while (checkToken);
-		console.log({ token });
 		try {
 			let mailSend = await mailProcessUser({
 				fullname: `${userData?.lastName} ${userData?.lastName}`,

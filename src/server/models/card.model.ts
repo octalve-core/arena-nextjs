@@ -38,5 +38,13 @@ const CardSchema = new mongoose.Schema(
 	{ timestamps: true }
 );
 
+/** A saved card's security code is never part of its JSON (ISS-0050, defence in depth). */
+CardSchema.set("toJSON", {
+	transform: (_doc, ret) => {
+		delete ret.card_cvv;
+		return ret;
+	},
+});
+
 export default (mongoose.models.Card as mongoose.Model<any>) ||
 	mongoose.model("Card", CardSchema);

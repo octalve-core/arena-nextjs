@@ -33,14 +33,14 @@ export const userRepository = {
 	) => {
 		const find = customersMatching(search);
 		const data = await paged(UserModel.find(find), requestQuery, "-createdAt")
-			.select("-password -token")
+			.select("-password -token -bvn")
 			.populate("wallet");
 		return { data, total: await UserModel.countDocuments(find) };
 	},
 	/** Every customer for an administrator, newest first (no password or code, with wallets). */
 	allCustomers: (search: unknown) =>
 		UserModel.find(customersMatching(search))
-			.select("-password -token")
+			.select("-password -token -bvn")
 			.populate("wallet")
 			.sort("-createdAt"),
 	/** Everyone who holds money in the system: all but the agent and the super administrator, with their wallets. */
@@ -171,7 +171,7 @@ export const userRepository = {
 		),
 	/** The person as an administrator sees them: no password or code, with their wallet. */
 	findForAdmin: (id: unknown) =>
-		UserModel.findById(id).select("-password -token").populate("wallet"),
+		UserModel.findById(id).select("-password -token -bvn").populate("wallet"),
 	/** A reset code was sent: the account waits for it. */
 	startReset: (id: unknown, token: string) =>
 		UserModel.findOneAndUpdate({ _id: id }, { token, isToReset: true }),
