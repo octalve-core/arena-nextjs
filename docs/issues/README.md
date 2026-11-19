@@ -59,5 +59,7 @@ Severity is a first estimate from reading the code. Items found by static analys
 | [ISS-0051](ISS-0051-the-first-read-of-the-settings-and-the-feature-switches-answers-with-no-data.md)      | Low      | The first read of the commission settings and of the feature switches answers with no data                        |
 | [ISS-0052](ISS-0052-a-customer-can-read-anyones-wallet-history.md)                                        | High     | A customer can read anyone's wallet history by naming them                                                        | Fixed                                    |
 | [ISS-0053](ISS-0053-a-customer-could-refund-themselves-by-deleting-a-pending-purchase.md)                 | High     | A customer could refund themselves by deleting a pending purchase the provider may still deliver                  | Fixed                                    |
+| [ISS-0054](ISS-0054-the-developer-endpoint-answered-500-to-a-malformed-header-and-could-be-guessed-at.md) | Medium   | The developer endpoint answered 500 to a malformed header and could be guessed at                                 | Fixed                                    |
+| [ISS-0055](ISS-0055-any-signed-in-person-could-delete-any-stored-file.md)                                 | High     | Any signed-in person could delete any stored file                                                                 | Fixed                                    |
 
 New issue: copy [`template.md`](template.md).
