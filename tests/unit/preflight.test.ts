@@ -65,6 +65,58 @@ describe("preflight", () => {
 		).toBe("ok");
 	});
 
+	it("does not require PostgreSQL yet (ADR 0015): with no DATABASE_URL there is no PostgreSQL check at all", () => {
+		expect(preflight(good).some(c => c.id === "postgres")).toBe(false);
+		expect(
+			preflight({ ...good, DATABASE_URL: "", DATABASE_URL_POOLED: "  " }).some(
+				c => c.id === "postgres"
+			)
+		).toBe(false);
+	});
+
+	it("warns, never fails, on a usable PostgreSQL address (the app still runs on MongoDB), and says so", () => {
+		const direct = "postgresql://u:p4ss@ep-1.neon.tech/arena?sslmode=require";
+		const pooled =
+			"postgresql://u:p4ss@ep-1-pooler.neon.tech/arena?sslmode=require";
+		for (const env of [
+			{ ...good, DATABASE_URL: direct },
+			{ ...good, DATABASE_URL: direct, DATABASE_URL_POOLED: pooled },
+		]) {
+			const check = preflight(env).find(c => c.id === "postgres")!;
+			expect(check.level).toBe("warn");
+			expect(check.message).toContain("MongoDB");
+			expect(readyToGoLive(preflight(env))).toBe(true);
+		}
+		// a pooled address alone is usable by the app, but the command line has no direct one
+		const alone = preflight({ ...good, DATABASE_URL_POOLED: pooled }).find(
+			c => c.id === "postgres"
+		)!;
+		expect(alone.level).toBe("warn");
+		expect(alone.message).toContain("DATABASE_URL_POOLED is set without");
+	});
+
+	it("fails on a malformed PostgreSQL address, a MongoDB one in its place, or a pooled one for another database, without repeating it", () => {
+		const direct = "postgresql://u:p4ss@ep-1.neon.tech/arena?sslmode=require";
+		const cases = [
+			{ DATABASE_URL: "not an address p4ss" },
+			{ DATABASE_URL: "mongodb://u:p4ss@db.example.com/x" },
+			{ DATABASE_URL: direct, DATABASE_URL_POOLED: "https://u:p4ss@h/arena" },
+			{
+				DATABASE_URL: direct,
+				DATABASE_URL_POOLED:
+					"postgresql://u:p4ss@ep-1-pooler.neon.tech/staging",
+			},
+		];
+		for (const extra of cases) {
+			const env = { ...good, ...extra };
+			const check = preflight(env).find(c => c.id === "postgres")!;
+			expect(check.level, JSON.stringify(Object.keys(extra))).toBe("fail");
+			expect(check.message).toMatch(/DATABASE_URL/);
+			expect(check.message).not.toContain("p4ss");
+			expect(readyToGoLive(preflight(env))).toBe(false);
+		}
+	});
+
 	it("fails when anything meant for development is on, and warns about the developer login", () => {
 		expect(
 			levelOf(

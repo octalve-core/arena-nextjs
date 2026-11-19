@@ -14,6 +14,7 @@ export default defineConfig([
 		"next-env.d.ts",
 		"docs/**",
 		"public/**",
+		"src/server/generated/**",
 	]),
 	{
 		// The ported legacy code is JavaScript-in-TypeScript; these rules would

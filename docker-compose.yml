@@ -1,6 +1,8 @@
-# Local MongoDB (a single-node replica set) for development and the authenticated e2e walkthrough.
-#   pnpm db:up      start it   (mongodb://127.0.0.1:27018/data-arena)
-#   pnpm db:down    stop it    (data is kept in the `arena-mongo-data` volume)
+# Local databases for development, the integration tests and the authenticated e2e walkthrough.
+#   pnpm db:up      start both  (MongoDB 127.0.0.1:27018, PostgreSQL 127.0.0.1:5433)
+#   pnpm db:down    stop both   (data is kept in the `arena-mongo-data` and `arena-postgres-data` volumes)
+# MongoDB (a single-node replica set) is what the app runs on today. PostgreSQL 18 is the target of the move in
+# ADR 0015 (docs/postgres-migration.md): the schema and its tests run against it, the app does not use it yet.
 name: arena-nextjs
 services:
   mongo:
@@ -33,5 +35,29 @@ services:
       interval: 3s
       timeout: 5s
       retries: 30
+  postgres:
+    image: postgres:18
+    container_name: arena-postgres
+    # Local development only: the credentials are not secrets, and the port is bound to this machine's loopback.
+    # `pnpm test:postgres` creates the `arena_test` database on this server by itself (the `arena` one is for
+    # development: `prisma migrate dev` / `pnpm db:migrate`).
+    environment:
+      POSTGRES_USER: arena
+      POSTGRES_PASSWORD: arena
+      POSTGRES_DB: arena
+    ports:
+      # 5433 on the host (5432 is usually a PostgreSQL of your own). When 5433 is taken, start it elsewhere with
+      # ARENA_PG_PORT=5435 pnpm db:up, and use the same port in DATABASE_URL / TEST_DATABASE_URL.
+      - "127.0.0.1:${ARENA_PG_PORT:-5433}:5432"
+    volumes:
+      # PostgreSQL 18 keeps its data in a versioned directory below /var/lib/postgresql: mount there, not on /data
+      - arena-postgres-data:/var/lib/postgresql
+    healthcheck:
+      # over TCP (-h): while it initialises the first time, the image runs a temporary server on the socket only
+      test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -U arena -d arena"]
+      interval: 3s
+      timeout: 5s
+      retries: 30
 volumes:
   arena-mongo-data:
+  arena-postgres-data:
