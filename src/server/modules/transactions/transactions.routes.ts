@@ -15,7 +15,7 @@ import {
 	successMultipleTransaction,
 	successTransaction,
 } from "./transactions.controller";
-import { UserActive, UserAgentAuth, UserAuth } from "../../middleware/auth";
+import { UserAgentAuth, UserAuth } from "../../middleware/auth";
 
 let router = new Router();
 
@@ -26,9 +26,12 @@ router
 		[query("type", "Transaction type is required").notEmpty()],
 		getTransactions
 	)
+	// ISS-0047: deleting a transaction is the agent's (the app's own screens use /mark-delete). A customer who
+	// could delete a charged purchase that is still pending was refunded while the provider could still deliver
+	// it, and the single-delete route below checked ownership the wrong way round.
 	.put(
 		UserAuth,
-		UserActive,
+		UserAgentAuth,
 		[body("id", "Transaction id(s) is required").isArray()],
 		deleteMultipleTransaction
 	)
@@ -79,7 +82,7 @@ router
 	.get(UserAuth, UserAgentAuth, getTransactionsStat)
 	.post(UserAuth, UserAgentAuth, findTransactionsStat);
 
-router.route("/:id").put(UserAuth, deleteTransaction);
+router.route("/:id").put(UserAuth, UserAgentAuth, deleteTransaction);
 
 router.route("/manage-transaction-webhook").post(manageTransactionWebhook);
 

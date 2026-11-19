@@ -92,6 +92,20 @@ export const getTransactions = async (req: ApiRequest, res: ApiResponse) => {
 		if (!typeArr?.includes(type))
 			return ErrorResponse(res, 404, "Transaction type not found");
 
+		// ISS-0047: `user` (whose transactions) is for agents. Anyone else may name only themselves; asking for
+		// somebody else's list is refused, not quietly answered with their own.
+		if (
+			user &&
+			req?.user?.privilege !== "agent" &&
+			String(user) !== String(req?.user?._id)
+		)
+			return ErrorResponse(
+				res,
+				403,
+				"Only an agent can list another person's transactions",
+				"user"
+			);
+
 		if (streamline) {
 			if (
 				streamline === "day" ||
@@ -314,14 +328,11 @@ export const deleteTransaction = async (req: ApiRequest, res: ApiResponse) => {
 		let findTrans = await transactionRepository.findById(id);
 		if (!findTrans)
 			return ErrorResponse(res, 404, "Transaction not found", "id");
+		// ISS-0047: a customer may act only on their own transaction (this check used to be the wrong way
+		// round). Somebody else's is answered exactly like one that does not exist.
 		if (req?.user?.privilege !== "agent")
-			if (findTrans?.user?.toString() === req?.user?._id?.toString())
-				return ErrorResponse(
-					res,
-					400,
-					"Transaction not found for user transaction",
-					"id"
-				);
+			if (findTrans?.user?.toString() !== req?.user?._id?.toString())
+				return ErrorResponse(res, 404, "Transaction not found", "id");
 		if (findTrans?.status) {
 			if (req?.user?.privilege !== "agent")
 				return ErrorResponse(
@@ -437,14 +448,11 @@ export const failTransaction = async (req: ApiRequest, res: ApiResponse) => {
 		if (!findTrans)
 			return ErrorResponse(res, 404, "Transaction not found", "id");
 
+		// ISS-0047: a customer may act only on their own transaction (this check used to be the wrong way
+		// round). Somebody else's is answered exactly like one that does not exist.
 		if (req?.user?.privilege !== "agent")
-			if (findTrans?.user?.toString() === req?.user?._id?.toString())
-				return ErrorResponse(
-					res,
-					400,
-					"Transaction not found for user transaction",
-					"id"
-				);
+			if (findTrans?.user?.toString() !== req?.user?._id?.toString())
+				return ErrorResponse(res, 404, "Transaction not found", "id");
 
 		if (!findTrans?.status) {
 			if (findTrans?.properties?.resData?.code === 300)
@@ -554,14 +562,11 @@ export const successTransaction = async (req: ApiRequest, res: ApiResponse) => {
 		let findTrans = await transactionRepository.findById(id);
 		if (!findTrans)
 			return ErrorResponse(res, 404, "Transaction not found", "id");
+		// ISS-0047: a customer may act only on their own transaction (this check used to be the wrong way
+		// round). Somebody else's is answered exactly like one that does not exist.
 		if (req?.user?.privilege !== "agent")
-			if (findTrans?.user?.toString() === req?.user?._id?.toString())
-				return ErrorResponse(
-					res,
-					400,
-					"Transaction not found for user transaction",
-					"id"
-				);
+			if (findTrans?.user?.toString() !== req?.user?._id?.toString())
+				return ErrorResponse(res, 404, "Transaction not found", "id");
 		if (findTrans?.status) {
 			if (findTrans?.properties?.resData?.code === 200)
 				return ErrorResponse(

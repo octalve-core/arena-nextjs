@@ -336,13 +336,39 @@ describe("the transactions list (getTransactions)", () => {
 		expect(r.body.error[0].msg).toBe("User not found");
 	});
 
-	it("LEGACY (ISS-0047): the `user` parameter replaces the person's own id, so a customer can list anyone's transactions of one type", async () => {
+	it("ISS-0047: a customer cannot list someone else's transactions by naming them", async () => {
 		const ada = await person();
 		const bo = await person();
 		const boDone = await tx(bo, { type: "data" });
 		await tx(ada, { type: "data" });
-		const r = await call(controller.getTransactions, {
+		for (const type of ["data", "all", "airtime"]) {
+			const r = await call(controller.getTransactions, {
+				...as(ada),
+				query: { type, user: String(bo._id) },
+			});
+			expect(r.status, type).toBe(403);
+			expect(r.body.error[0]).toMatchObject({
+				msg: "Only an agent can list another person's transactions",
+				param: "user",
+			});
+			expect(JSON.stringify(r.body)).not.toContain(String(boDone._id));
+		}
+	});
+
+	it("a customer may still name themselves, and an agent may name anyone", async () => {
+		const boss = await agent();
+		const ada = await person();
+		const bo = await person();
+		const mine = await tx(ada, { type: "data" });
+		const boDone = await tx(bo, { type: "data" });
+		let r = await call(controller.getTransactions, {
 			...as(ada),
+			query: { type: "data", user: String(ada._id) },
+		});
+		expect(r.status).toBe(200);
+		expect(ids(r)).toEqual(idsOf(mine));
+		r = await call(controller.getTransactions, {
+			...as(boss),
 			query: { type: "data", user: String(bo._id) },
 		});
 		expect(r.status).toBe(200);
@@ -517,28 +543,30 @@ describe("an agent deletes a transaction (deleteTransaction)", () => {
 
 	it("a customer cannot delete a successful transaction", async () => {
 		const ada = await person();
-		const other = await tx(owner());
-		const r = await del(ada, other._id);
+		const mine = await tx(ada);
+		const r = await del(ada, mine._id);
 		expect(r.status).toBe(404);
 		expect(r.body.error[0].msg).toBe(
 			"Transaction was a successful transaction and therefore cannot be deleted"
 		);
+		expect(await stored(mine)).not.toBeNull();
 	});
 
-	it("LEGACY (ISS-0047): the ownership check is the wrong way round: a customer is refused their OWN transaction and may delete someone else's", async () => {
+	it("ISS-0047: a customer may delete their own transaction (and is refused anyone else's, as if it did not exist)", async () => {
 		const ada = await person();
-		const mine = await pending(ada);
-		let r = await del(ada, mine._id);
-		expect(r.status).toBe(400);
-		expect(r.body.error[0].msg).toBe(
-			"Transaction not found for user transaction"
-		);
-		expect(await stored(mine)).not.toBeNull();
+		await Wallet.create({ user: ada._id, wallet_id: "W-ADA2", available: 100 });
 		const theirs = await pending(owner());
-		r = await del(ada, theirs._id);
+		let r = await del(ada, theirs._id);
+		expect(r.status).toBe(404);
+		expect(r.body.error[0].msg).toBe("Transaction not found");
+		// the record is kept and nobody was refunded
+		expect(await stored(theirs)).not.toBeNull();
+		expect((await walletOf(owner())).available).toBe(1000);
+		const mine = await pending(ada);
+		r = await del(ada, mine._id);
 		expect(r.status).toBe(200);
-		expect(await stored(theirs)).toBeNull();
-		expect((await walletOf(owner())).available).toBe(1300);
+		expect(await stored(mine)).toBeNull();
+		expect((await walletOf(ada)).available).toBe(400);
 	});
 });
 
@@ -672,13 +700,19 @@ describe("an agent fails a pending transaction (failTransaction)", () => {
 		expect((await walletOf(ada)).available).toBe(1000);
 	});
 
-	it("LEGACY (ISS-0047): refuses a customer's own transaction (inverted check)", async () => {
-		const t = await pending(ada);
-		const r = await fail(ada, t._id);
-		expect(r.status).toBe(400);
-		expect(r.body.error[0].msg).toBe(
-			"Transaction not found for user transaction"
-		);
+	it("ISS-0047: a customer cannot fail someone else's transaction; their own passes the ownership check", async () => {
+		const bo = await person();
+		await Wallet.create({ user: bo._id, wallet_id: "W-BO", available: 50 });
+		const boT = await pending(bo);
+		let r = await fail(ada, boT._id);
+		expect(r.status).toBe(404);
+		expect(r.body.error[0].msg).toBe("Transaction not found");
+		// nothing changed, nobody was refunded
+		expect(await stored(boT)).toMatchObject({ code: 400, charged: true });
+		expect((await walletOf(bo)).available).toBe(50);
+		const mine = await pending(ada);
+		r = await fail(ada, mine._id);
+		expect(r.status).toBe(200);
 	});
 });
 
@@ -793,10 +827,16 @@ describe("an agent confirms a pending transaction (successTransaction)", () => {
 		);
 	});
 
-	it("LEGACY (ISS-0047): refuses a customer's own transaction (inverted check)", async () => {
-		const t = await pending(ada);
-		const r = await ok(ada, t._id);
-		expect(r.status).toBe(400);
+	it("ISS-0047: a customer cannot confirm someone else's transaction; their own passes the ownership check", async () => {
+		const bo = await person();
+		const boT = await pending(bo);
+		let r = await ok(ada, boT._id);
+		expect(r.status).toBe(404);
+		expect(r.body.error[0].msg).toBe("Transaction not found");
+		expect(await stored(boT)).toMatchObject({ code: 400, status: false });
+		const mine = await pending(ada);
+		r = await ok(ada, mine._id);
+		expect(r.status).toBe(200);
 	});
 });
 
