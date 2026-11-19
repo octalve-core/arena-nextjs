@@ -1,4 +1,5 @@
 import { devToolsEnabled } from "../../shared/dev-tools";
+import { directDatabaseUrl, runtimeDatabaseUrl } from "./db-url";
 
 /**
  * "Is this environment fit to take real money?": a check of the production environment variables, run before a
@@ -58,6 +59,31 @@ export const preflight = (env: Env): PreflightCheck[] => {
 			"warn",
 			"MONGO_URL does not say it is a replica set (mongodb+srv://, or replicaSet=...): changes to money need transactions, which a standalone server refuses"
 		);
+
+	// 2b. PostgreSQL (ADR 0015): optional until the last stage of the move, but an address that is given must be usable.
+	// The messages are db-url.ts's: they name the variable and never repeat an address.
+	if (has(env, "DATABASE_URL") || has(env, "DATABASE_URL_POOLED")) {
+		let problem: string | null = null;
+		try {
+			if (has(env, "DATABASE_URL")) directDatabaseUrl(env);
+			runtimeDatabaseUrl(env);
+		} catch (error) {
+			problem = (error as Error).message;
+		}
+		if (problem) add("postgres", "fail", problem);
+		else if (!has(env, "DATABASE_URL"))
+			add(
+				"postgres",
+				"warn",
+				"DATABASE_URL_POOLED is set without DATABASE_URL: the migrations and the command line need the direct address. The app still runs on MongoDB (MONGO_URL) until the last stage of the PostgreSQL move, and does not read either"
+			);
+		else
+			add(
+				"postgres",
+				"warn",
+				"DATABASE_URL is a valid PostgreSQL address, but the app still runs on MongoDB (MONGO_URL) until the last stage of the PostgreSQL move (docs/postgres-migration.md): nothing reads it yet"
+			);
+	}
 
 	// 3. nothing meant for development may be on
 	if (devToolsEnabled(env))
