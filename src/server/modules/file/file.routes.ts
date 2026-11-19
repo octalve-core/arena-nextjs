@@ -3,7 +3,7 @@ import { Router } from "../../http/router";
 import cloudinary from "cloudinary";
 import fs from "fs";
 import { ErrorResponse, getUniquePasscode } from "../../lib/api-helpers";
-import { UserAuth } from "../../middleware/auth";
+import { UserAgentAuth, UserAuth } from "../../middleware/auth";
 const router = new Router();
 
 // Upload image to cloudinary
@@ -210,7 +210,9 @@ export let removeGeneral = async items => {
 
 router.route("/").post(UserAuth, uploadFunction);
 
-router.route("/destroy").post(UserAuth, removeFunction);
+// ISS-0055: deleting a stored file by its id is the agent's (no screen calls it): a customer who knew any
+// file's id (they are in every image URL) could delete other people's avatars and the site's pictures.
+router.route("/destroy").post(UserAuth, UserAgentAuth, removeFunction);
 
 const removeTmp = path => {
 	fs.unlink(path, err => {

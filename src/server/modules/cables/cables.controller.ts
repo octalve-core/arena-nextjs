@@ -7,6 +7,7 @@ import { validationResult } from "express-validator";
 import { ErrorResponse, numberWithCommas } from "../../lib/api-helpers";
 import axios from "axios";
 
+import { fieldsOf } from "../../repositories/plain";
 export const buyCablesPlan = async (req: ApiRequest, res: ApiResponse) => {
 	try {
 		await requireService("cables");
@@ -43,7 +44,7 @@ export const buyCablesPlan = async (req: ApiRequest, res: ApiResponse) => {
 							type: transaction?.type,
 							message: providerData?.message,
 						}
-					: { ...transaction?._doc, user: req?.user },
+					: { ...fieldsOf(transaction), user: req?.user },
 		});
 	} catch (error) {
 		if (error instanceof ServiceError) return respondServiceError(res, error);

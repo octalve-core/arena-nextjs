@@ -64,9 +64,25 @@ const WalletSchema = new mongoose.Schema(
 		status: { type: Boolean, default: true },
 		wallet_pin: { type: String, default: "" },
 		monnifyAccount: { type: Object, default: null },
+		// Paystack's customer-identification result (`success` data, or the `failed` data with its reason): it was
+		// written by the webhook but dropped by this schema until ISS-0046
+		customeridentification: { type: Object },
 	},
 	{ timestamps: true }
 );
+
+/**
+ * Defence in depth (ISS-0050): a wallet reached through a populate (an agent's customer list) must not carry the
+ * hash of the transaction PIN: a 4-digit PIN is recovered from its hash in moments. The JSON says only whether a
+ * PIN is set, which is also what the wallet endpoints answer for the person's own wallet. PIN checks read
+ * `doc.wallet_pin` from the document, never from its JSON.
+ */
+WalletSchema.set("toJSON", {
+	transform: (_doc, ret) => {
+		if ("wallet_pin" in ret) ret.wallet_pin = !!ret.wallet_pin;
+		return ret;
+	},
+});
 
 export default (mongoose.models.Wallet as mongoose.Model<any>) ||
 	mongoose.model("Wallet", WalletSchema);

@@ -1594,7 +1594,7 @@ const ManualAccounts = ({ isOpen, back }: any) => {
 		textChange =
 			(name?) =>
 			({ target: { value } }: any) => {
-				setState({ ...state, [name]: value });
+				setState(prev => ({ ...prev, [name]: value }));
 			},
 		handleSubmitBank = async (e?) => {
 			if (e) e.preventDefault();
@@ -1629,7 +1629,7 @@ const ManualAccounts = ({ isOpen, back }: any) => {
 			converter?.banks?.map(
 				item =>
 					item?.code === state?.bank_code &&
-					setState({ ...state, bank_name: item?.name })
+					setState(prev => ({ ...prev, bank_name: item?.name }))
 			);
 		}
 		// eslint-disable-next-line react-hooks/exhaustive-deps
@@ -1637,11 +1637,11 @@ const ManualAccounts = ({ isOpen, back }: any) => {
 
 	useEffect(() => {
 		if (newState) {
-			setState({
-				...state,
+			setState(prev => ({
+				...prev,
 				account_name: newState?.data?.account_name,
 				account_number: newState?.data?.account_number,
-			});
+			}));
 		}
 		// eslint-disable-next-line react-hooks/exhaustive-deps
 	}, [newState]);
@@ -1836,7 +1836,7 @@ const MakeTransfer = ({ isOpen, back }: any) => {
 		textChange =
 			(name?) =>
 			({ target: { value } }: any) => {
-				setState({ ...state, [name]: value });
+				setState(prev => ({ ...prev, [name]: value }));
 			},
 		handleSubmit = async (e?) => {
 			e?.preventDefault();

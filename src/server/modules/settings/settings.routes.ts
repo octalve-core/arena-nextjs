@@ -1,7 +1,7 @@
 import type { ApiRequest, ApiResponse } from "../../http/types";
 import { Router } from "../../http/router";
 import { UserAgentAuth, UserAuth } from "../../middleware/auth";
-import SettingsModel from "../../models/settings.model";
+import { configRepository } from "../../repositories/config.repository";
 
 const router = new Router();
 
@@ -9,11 +9,11 @@ router
 	.route("/")
 	.get(UserAuth, async (req: ApiRequest, res: ApiResponse) => {
 		try {
-			let settings = await SettingsModel.find();
+			let settings = await configRepository.settingsList();
 
 			var newSet;
 			if (settings?.length === 0) {
-				var newSet = new SettingsModel({
+				var newSet = await configRepository.createSettings({
 					electricityCommission: 0.5,
 					cablesCommission: 0.5,
 					mobile9Commission: 3.0,
@@ -22,12 +22,11 @@ router
 					mtnCommission: 2.0,
 					minimumDeposit: 3000,
 				});
-				await newSet.save();
 			} else {
 				newSet = settings[0];
 			}
 
-			res.json({ data: settings[0] });
+			res.json({ data: newSet });
 		} catch (error) {
 			console.log(error.message);
 			return res.status(500).json({
@@ -53,10 +52,10 @@ router
 				mtnCardCommission,
 			} = req.body;
 
-			let settings = await SettingsModel.find();
+			let settings = await configRepository.settingsList();
 			var newSet;
 			if (settings?.length === 0) {
-				var newSet = new SettingsModel({
+				var newSet = await configRepository.createSettings({
 					electricityCommission: 0.5,
 					cablesCommission: 0.5,
 					mobile9Commission: 3.0,
@@ -65,54 +64,49 @@ router
 					mtnCommission: 2.0,
 					minimumDeposit: 3000,
 				});
-				await newSet.save();
 			} else {
 				newSet = settings[0];
 			}
 
-			await SettingsModel.findOneAndUpdate(
-				{ _id: newSet?._id },
-				{
-					electricityCommission: electricityCommission
-						? electricityCommission
-						: newSet?.electricityCommission,
-					educationCommission: educationCommission
-						? educationCommission
-						: newSet?.educationCommission,
-					airtimeToCashCommission: airtimeToCashCommission
-						? airtimeToCashCommission
-						: newSet?.airtimeToCashCommission,
-					cablesCommission: cablesCommission
-						? cablesCommission
-						: newSet?.cablesCommission,
-					mobile9Commission: mobile9Commission
-						? mobile9Commission
-						: newSet?.mobile9Commission,
-					airtelCommission: airtelCommission
-						? airtelCommission
-						: newSet?.airtelCommission,
-					gloCommission: gloCommission ? gloCommission : newSet?.gloCommission,
-					mtnCommission: mtnCommission ? mtnCommission : newSet?.mtnCommission,
-					minimumDeposit: minimumDeposit
-						? minimumDeposit
-						: newSet?.minimumDeposit,
-					mobile9CardCommission: mobile9CardCommission
-						? mobile9CardCommission
-						: newSet?.mobile9CardCommission,
-					airtelCardCommission: airtelCardCommission
-						? airtelCardCommission
-						: newSet?.airtelCardCommission,
-					gloCardCommission: gloCardCommission
-						? gloCardCommission
-						: newSet?.gloCardCommission,
-					mtnCardCommission: mtnCardCommission
-						? mtnCardCommission
-						: newSet?.mtnCardCommission,
-				},
-				{ new: true }
-			);
+			await configRepository.updateSettings(newSet?._id, {
+				electricityCommission: electricityCommission
+					? electricityCommission
+					: newSet?.electricityCommission,
+				educationCommission: educationCommission
+					? educationCommission
+					: newSet?.educationCommission,
+				airtimeToCashCommission: airtimeToCashCommission
+					? airtimeToCashCommission
+					: newSet?.airtimeToCashCommission,
+				cablesCommission: cablesCommission
+					? cablesCommission
+					: newSet?.cablesCommission,
+				mobile9Commission: mobile9Commission
+					? mobile9Commission
+					: newSet?.mobile9Commission,
+				airtelCommission: airtelCommission
+					? airtelCommission
+					: newSet?.airtelCommission,
+				gloCommission: gloCommission ? gloCommission : newSet?.gloCommission,
+				mtnCommission: mtnCommission ? mtnCommission : newSet?.mtnCommission,
+				minimumDeposit: minimumDeposit
+					? minimumDeposit
+					: newSet?.minimumDeposit,
+				mobile9CardCommission: mobile9CardCommission
+					? mobile9CardCommission
+					: newSet?.mobile9CardCommission,
+				airtelCardCommission: airtelCardCommission
+					? airtelCardCommission
+					: newSet?.airtelCardCommission,
+				gloCardCommission: gloCardCommission
+					? gloCardCommission
+					: newSet?.gloCardCommission,
+				mtnCardCommission: mtnCardCommission
+					? mtnCardCommission
+					: newSet?.mtnCardCommission,
+			});
 
-			let newSettings = await SettingsModel.findOne({ _id: newSet?._id });
+			let newSettings = await configRepository.findSettings(newSet?._id);
 
 			res.json({
 				msg: `Settings updated`,

@@ -22,6 +22,7 @@ The final walkthrough is green with every required row ticked (181 of 181). Thes
 3. ~~**Agent is an administrator everywhere (WT-032)**~~ **Done** ([ISS-0037](issues/ISS-0037-the-first-agent-is-not-an-administrator-so-agent-checks-disagree.md)).
 4. ~~**Entry points for every unreachable page (WT-028)**~~ **Done** ([ISS-0039](issues/ISS-0039-unreachable-pages-stubs-and-an-education-product-with-no-way-in.md)): Education linked, four stubs deleted; recharge cards stay provider-gated; the endpoints nothing calls stay in `not-demonstrable.json`.
 5. ~~**Postgres spike**~~ **Done and decided** ([report](spikes/postgres-wallet.md), [ADR 0014](adr/0014-money-stays-on-mongodb-with-transactions-postgres-spike-result.md), Accepted): stay on MongoDB as a replica set; the money paths are units of work ([ISS-0040](issues/ISS-0040-money-changes-were-undone-by-hand-and-could-be-left-half-done.md)). Every money path is now a unit of work, including the provider webhooks and the app's card-payment verification ([ISS-0041](issues/ISS-0041-a-payment-the-provider-reported-twice-could-be-credited-twice.md)); the one exception is the agent's bonus to many people. Left: integer kobo for exact money.
+6. **Move the data to PostgreSQL, in stages** ([ADR 0015](adr/0015-the-data-moves-from-mongodb-to-postgresql-in-stages-behind-the-repositories.md), owner 2026-11-17; plan and stage list in [postgres-migration.md](postgres-migration.md)). Next: stage 1, repositories everywhere. Answered by the owner: production is Neon; there is no production, so no cutover, downtime or way-back period. Query layer decided: Prisma (owner, 2026-11-17).
 
 ## Test coverage (biggest gap)
 
@@ -41,7 +42,7 @@ The final walkthrough is green with every required row ticked (181 of 181). Thes
 - Only `/` is server-rendered, and only for `DataArena` / `Spike Mobile` deployments (`NEXT_PUBLIC_AGENT_NAME` / `NEXT_PUBLIC_PROVIDER_NAME`). Other deployments' landing (`guest/home`) is still client-rendered.
 - `reactStrictMode` is **off** on purpose: the legacy effects are not idempotent (double invocation would fire auth/payment requests twice in development). Turning it on needs an effect audit.
 - `DataProvider` calls `useSelector(state => state)`, so the whole tree re-renders on any store change, and React-Redux logs a dev warning. Selecting per slice is a safe, contained improvement.
-- No Content-Security-Policy: the payment widgets (Paystack, Flutterwave, Monnify) inject third-party scripts/frames. Needs an allow-list per provider.
+- Content-Security-Policy is in **report-only** mode with the three payment providers' hosts allow-listed ([DEPLOYMENT.md](DEPLOYMENT.md#content-security-policy)). Left: use each widget with real money once, read the `csp.violation` log lines, then build with `CSP_MODE=enforce`. The report endpoint is public and logs one line per report; it has no rate limit of its own.
 
 ## Dependencies on the watch-list
 
@@ -60,7 +61,8 @@ The final walkthrough is green with every required row ticked (181 of 181). Thes
 ## Operations
 
 - **Rate limiter and `node-cache` are per process** (see [DEPLOYMENT.md](DEPLOYMENT.md)). Move to Redis before running more than one instance.
-- No structured logging, request IDs or error reporting; handlers `console.log` as in the legacy server.
+- Every API request now has an id (`X-Request-Id`) and leaves one JSON log line; unexpected failures leave an `api.unhandled` line ([DEPLOYMENT.md](DEPLOYMENT.md#logs-and-request-ids)). Left: the 309 older `console.log` calls in handlers are still free text, and no error-reporting service is connected (the hook is `logError`).
+- `pnpm preflight` checks the production environment before a deploy; [LAUNCH.md](LAUNCH.md) is the go-live checklist.
 - Gmail SMTP for transactional mail is a deliverability and quota risk.
 - Uploads: files are buffered in memory and a temp file per upload (cleaned up after the response). Large video uploads should move to direct-to-Cloudinary.
 - Webhook signatures: see [ISS-0015](issues/ISS-0015-webhook-signatures-are-checked-against-re-serialised-json.md).

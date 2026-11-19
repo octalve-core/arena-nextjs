@@ -1,13 +1,14 @@
 import type { ApiRequest, ApiResponse, NextFn } from "../http/types";
 import jwt from "jsonwebtoken";
-import UserModel from "../models/user.model";
-import mongoose from "mongoose";
+import { isId } from "../lib/new-id";
 import { ErrorResponse } from "../lib/api-helpers";
-import LoginModel from "../models/login.model";
-import { coundownTimer } from "../modules/user/user.controller";
-import ApikeyModel from "../models/apikey.model";
+import { coundownTimer } from "../lib/countdown";
+import { FailureLimiter, sameSecret } from "../lib/secret-gate";
+import { apiKeyRepository } from "../repositories/api-key.repository";
+import { jwtTokenRepository } from "../repositories/jwt-token.repository";
+import { loginAttemptRepository } from "../repositories/login-attempt.repository";
+import { userRepository } from "../repositories/user.repository";
 import moment from "moment";
-import JwtToken from "../models/jwt-token.model";
 import DeviceDetector from "node-device-detector";
 import ClientHints from "node-device-detector/client-hints.js";
 
@@ -29,10 +30,9 @@ export const UserAuth = async (
 
 		if (tokenAuthCheck?.[0] === "Bearer") {
 			let checkLevel = tokenAuthCheck?.[1]?.split("_")[1];
-			let checkKey = await ApikeyModel.findOne(
-				checkLevel === "live"
-					? { live_key: tokenAuthCheck?.[1] }
-					: { test_key: tokenAuthCheck?.[1] }
+			let checkKey = await apiKeyRepository.findByKey(
+				checkLevel,
+				tokenAuthCheck?.[1]
 			);
 
 			if (!checkKey)
@@ -45,7 +45,7 @@ export const UserAuth = async (
 					],
 				});
 
-			let thisUser = await UserModel.findById(checkKey?.user);
+			let thisUser = await userRepository.findById(checkKey?.user);
 
 			if (thisUser?.privilege !== "reseller" && thisUser?.privilege !== "agent")
 				return res.status(403).json({
@@ -85,10 +85,10 @@ export const UserAuth = async (
 						req?.method?.toUpperCase() !== "GET" &&
 						!req?.routes?.includes("wallet/manage")
 					) {
-						let userJwt = await JwtToken.findOne({
-							user: user?.id,
-							channel: tokenAuth,
-						});
+						let userJwt = await jwtTokenRepository.findForChannel(
+							user?.id,
+							tokenAuth
+						);
 
 						if (userJwt)
 							if (userJwt?.token !== token) {
@@ -113,9 +113,7 @@ export const UserAuth = async (
 			}
 		}
 
-		let userFind = await UserModel.findById(user?.id).select(
-			"slug firstName lastName email isEmailVerified avatar privilege telephone status statusText isAdmin"
-		);
+		let userFind = await userRepository.findForSession(user?.id);
 
 		if (!userFind) {
 			return res.status(404).json({
@@ -250,10 +248,8 @@ export const UserLoginTimer = async (
 	next: NextFn
 ) => {
 	try {
-		let userFind = await UserModel.findOne({
-			email: req?.body?.email?.toLowerCase(),
-		}).select(
-			"slug firstName lastName email isEmailVerified avatar privilege telephone status statusText"
+		let userFind = await userRepository.findForLogin(
+			req?.body?.email?.toLowerCase()
 		);
 
 		if (!userFind) {
@@ -275,20 +271,13 @@ export const UserLoginTimer = async (
 				"email"
 			);
 
-		let findLogin = await LoginModel.findOne({ user: userFind?._id });
+		let findLogin = await loginAttemptRepository.findByUser(userFind?._id);
 
 		if (findLogin && !findLogin?.status) {
 			if (moment(findLogin?.duration).diff(moment(), "m") <= 0) {
-				await LoginModel.findByIdAndUpdate(
+				await loginAttemptRepository.reactivate(
 					findLogin?._id,
-					{
-						attempt: 0,
-						status: true,
-						statusText: "active",
-						duration: null,
-						no_of_suspension: findLogin?.no_of_suspension + 1,
-					},
-					{ new: true }
+					findLogin?.no_of_suspension
 				);
 			} else {
 				return ErrorResponse(
@@ -311,47 +300,65 @@ export const UserLoginTimer = async (
 };
 
 // Validator function
-export const isValidObjectId = id => {
-	const { ObjectId } = mongoose.Types;
+export const isValidObjectId = (id: unknown): boolean => isId(id);
 
-	if (ObjectId.isValid(id)) {
-		if (String(new ObjectId(id)) === id) return true;
-		return false;
-	}
-	return false;
-};
+/** Wrong developer credentials per address: the developer password cannot be guessed at the mount's call rate. */
+const devFailures = new FailureLimiter(5, 5 * 60_000);
 
+/**
+ * The developer's own endpoints (HTTP Basic against DEV_USERNAME / DEV_PASSWORD). It fails closed: no
+ * credentials configured, no header, a header that is not `<scheme> <base64>` (the old code threw on it and
+ * answered 500), or a wrong pair all answer 401; the pair is compared in constant time and wrong pairs are counted
+ * per address (ISS-0054).
+ */
 export const DevAuth = async (
 	req: ApiRequest,
 	res: ApiResponse,
 	next: NextFn
 ) => {
 	try {
-		let token = req.header("Authorization");
-		if (!token)
-			return res.status(401).json({
-				error: [{ msg: "Forbidden, Unauthorized User", param: "auth" }],
-			});
-
-		let newToken = new Buffer(token?.split(" ")[1], "base64")
-			?.toString()
-			?.split(":");
-
-		if (
-			newToken?.[0] !== process?.env?.DEV_USERNAME ||
-			newToken?.[1] !== process?.env?.DEV_PASSWORD
-		) {
-			return res.status(401).json({
+		const deny = (detail?: string) =>
+			res.status(401).json({
 				error: [
 					{
 						msg: "Forbidden, Unauthorized User",
 						param: "auth",
-						detail: "Endpoint only accessible by the developer",
+						...(detail ? { detail } : {}),
 					},
 				],
 			});
+		const token = req.header("Authorization");
+		if (!token) return deny();
+
+		if (devFailures.blocked(req.ip))
+			return res.status(429).json({
+				error: [
+					{
+						msg: "Too many wrong attempts, please try again in a few minutes.",
+						param: "auth",
+					},
+				],
+			});
+
+		const username = process.env.DEV_USERNAME;
+		const password = process.env.DEV_PASSWORD;
+		const encoded = token.split(" ")[1];
+		if (!username || !password || !encoded)
+			return deny("Endpoint only accessible by the developer");
+
+		const given = Buffer.from(encoded, "base64").toString();
+		const split = given.indexOf(":");
+		const givenUser = split < 0 ? given : given.slice(0, split);
+		const givenPassword = split < 0 ? "" : given.slice(split + 1);
+		// both compared every time (no early exit on the first wrong half)
+		const userOk = sameSecret(givenUser, username);
+		const passwordOk = sameSecret(givenPassword, password);
+		if (!userOk || !passwordOk) {
+			devFailures.fail(req.ip);
+			return deny("Endpoint only accessible by the developer");
 		}
-		req.user = newToken;
+		devFailures.succeed(req.ip);
+		req.user = [givenUser];
 		next();
 	} catch (error) {
 		return res.status(500).json({

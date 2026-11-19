@@ -3,8 +3,9 @@ import axios from "axios";
 import { validationResult } from "express-validator";
 import { ErrorResponse } from "../../lib/api-helpers";
 import { client } from "../../lib/cache";
-import EducationPlanModel from "../../models/education-plan.model";
+import { educationRepository } from "../../repositories/education.repository";
 
+import { fieldsOf } from "../../repositories/plain";
 export const getEducationTypes = async (req: ApiRequest, res: ApiResponse) => {
 	try {
 		let errors = validationResult(req);
@@ -13,13 +14,9 @@ export const getEducationTypes = async (req: ApiRequest, res: ApiResponse) => {
 				error: errors.array(),
 			});
 
-		let totalEducation = await EducationPlanModel.find({})
-			.sort("-createdAt")
-			.select(
-				req?.userAuth === "api"
-					? "topuserPrice type price resellerPrice image"
-					: ""
-			);
+		let totalEducation = await educationRepository.listPlans(
+			req?.userAuth === "api"
+		);
 
 		var returnedData = [];
 
@@ -33,7 +30,7 @@ export const getEducationTypes = async (req: ApiRequest, res: ApiResponse) => {
 				};
 				returnedData?.push(datum);
 			} else {
-				let reD: any = { ...totalEducation?.[d]?._doc },
+				let reD: any = { ...fieldsOf(totalEducation?.[d]) },
 					price = totalEducation?.[d]?.price;
 				if (!req?.user?.isAdmin) {
 					if (req?.user?.privilege === "reseller")

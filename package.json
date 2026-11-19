@@ -4,13 +4,14 @@
 	"private": true,
 	"description": "Data Arena: VTU platform (frontend + API) as a single Next.js app",
 	"engines": {
-		"node": ">=20.9",
+		"node": ">=20.19",
 		"pnpm": ">=10"
 	},
 	"scripts": {
+		"postinstall": "node scripts/db-generate.mjs",
 		"predev": "node scripts/gen-page-registry.mjs",
 		"dev": "next dev",
-		"prebuild": "node scripts/gen-page-registry.mjs",
+		"prebuild": "node scripts/gen-page-registry.mjs && node scripts/db-generate.mjs",
 		"build": "next build",
 		"start": "next start",
 		"gen:pages": "node scripts/gen-page-registry.mjs",
@@ -23,13 +24,18 @@
 		"e2e": "playwright test",
 		"e2e:install": "playwright install chromium",
 		"check": "pnpm typecheck && pnpm format:check && pnpm test",
+		"preflight": "tsx scripts/preflight.ts",
 		"docs:gen": "node scripts/gen-docs.mjs && prettier --write docs",
-		"db:up": "docker compose up -d --wait mongo",
+		"db:up": "docker compose up -d --wait mongo postgres",
 		"db:down": "docker compose down",
+		"db:generate": "prisma generate",
+		"db:migrate": "prisma migrate deploy",
+		"db:migrate:dev": "prisma migrate dev",
 		"seed": "tsx scripts/seed-dev.ts",
 		"e2e:full": "pnpm db:up && MONGO_URL=mongodb://127.0.0.1:27018/data-arena-e2e pnpm seed && PW_PROD=1 E2E_MONGO_URL=mongodb://127.0.0.1:27018/data-arena-e2e playwright test",
 		"e2e:prod": "PW_PROD=1 playwright test",
 		"test:integration": "vitest run --config vitest.integration.config.ts",
+		"test:postgres": "vitest run --config vitest.postgres.config.ts",
 		"walkthrough": "node scripts/walkthrough.mjs",
 		"walkthrough:fast": "node scripts/walkthrough.mjs --fast --keep-up",
 		"walkthrough:up": "node scripts/walkthrough.mjs --up",
@@ -37,6 +43,8 @@
 		"walkthrough:scratch": "WT_SPEC=scratch playwright test -c playwright.walkthrough.config.ts"
 	},
 	"dependencies": {
+		"@prisma/adapter-pg": "7.10.1",
+		"@prisma/client": "7.10.1",
 		"@redux-devtools/extension": "^3.3.0",
 		"aos": "^2.3.4",
 		"axios": "^1.7.9",
@@ -90,6 +98,7 @@
 		"@types/jsonwebtoken": "^9.0.7",
 		"@types/node": "^22.10.2",
 		"@types/nodemailer": "^6.4.17",
+		"@types/pg": "8.23.1",
 		"@types/qs": "^6.9.17",
 		"@types/react": "^19.3.0",
 		"@types/react-dom": "^19.3.0",
@@ -97,8 +106,10 @@
 		"eslint": "^9.17.0",
 		"eslint-config-next": "^16.4.6",
 		"eslint-config-prettier": "^9.1.0",
+		"pg": "8.23.1",
 		"postcss": "^8.4.49",
 		"prettier": "^3.4.2",
+		"prisma": "7.10.1",
 		"tailwindcss": "^3.4.17",
 		"tsx": "^4.23.15",
 		"typescript": "^5.7.2",
@@ -108,10 +119,13 @@
 	"pnpm": {
 		"overrides": {
 			"axios": "^1.7.9",
-			"joi": "^17.13.9"
+			"joi": "^17.13.9",
+			"jest-environment-jsdom": "-"
 		},
 		"onlyBuiltDependencies": [
-			"esbuild"
+			"@prisma/engines",
+			"esbuild",
+			"prisma"
 		]
 	}
 }

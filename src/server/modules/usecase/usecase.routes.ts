@@ -2,7 +2,7 @@ import type { ApiRequest, ApiResponse } from "../../http/types";
 import { Router } from "../../http/router";
 import { UserAgentAuth, UserAuth } from "../../middleware/auth";
 import { ErrorResponse } from "../../lib/api-helpers";
-import UseCaseModel from "../../models/use-case.model";
+import { configRepository } from "../../repositories/config.repository";
 
 const router = new Router();
 
@@ -10,19 +10,18 @@ router
 	.route("/")
 	.get(UserAuth, async (req: ApiRequest, res: ApiResponse) => {
 		try {
-			let usecase = await UseCaseModel.find();
+			let usecase = await configRepository.useCases();
 
 			var newUseCase;
 			if (usecase?.length === 0) {
-				var newUseCase = new UseCaseModel({
+				var newUseCase = await configRepository.createUseCase({
 					airtimeToCashMax: 5000,
 				});
-				await newUseCase.save();
 			} else {
 				newUseCase = usecase[0];
 			}
 
-			res.json({ data: usecase[0] });
+			res.json({ data: newUseCase });
 		} catch (error) {
 			console.log(error.message);
 			return res.status(500).json({
@@ -82,13 +81,12 @@ router
 				referralCommission,
 			} = req.body;
 
-			let usecase = await UseCaseModel.find();
+			let usecase = await configRepository.useCases();
 			var newUseCase;
 			if (usecase?.length === 0) {
-				var newUseCase = new UseCaseModel({
+				var newUseCase = await configRepository.createUseCase({
 					airtimeToCashMax: 5000,
 				});
-				await newUseCase.save();
 			} else {
 				newUseCase = usecase[0];
 			}
@@ -603,105 +601,101 @@ router
 					);
 			}
 
-			await UseCaseModel.findOneAndUpdate(
-				{ _id: newUseCase?._id },
-				{
-					otpRegistration: otpRegistration
-						? otpRegistration
-						: newUseCase?.otpRegistration,
-					registration: registration ? registration : newUseCase?.registration,
-					transferFund: transferFund ? transferFund : newUseCase?.transferFund,
-					fundWallet: fundWallet ? fundWallet : newUseCase?.fundWallet,
-					airtimeToCash: airtimeToCash
-						? airtimeToCash
-						: newUseCase?.airtimeToCash,
-					airtimeToCashMax: airtimeToCashMax
-						? airtimeToCashMax
-						: newUseCase?.airtimeToCashMax,
-					airtimeToCashMini: airtimeToCashMini
-						? airtimeToCashMini
-						: newUseCase?.airtimeToCashMini,
-					airtimeMax: airtimeMax ? airtimeMax : newUseCase?.airtimeMax,
-					airtimeMini: airtimeMini ? airtimeMini : newUseCase?.airtimeMini,
-					cardFundingMax: cardFundingMax
-						? cardFundingMax
-						: newUseCase?.cardFundingMax,
-					cardFundingMini: cardFundingMini
-						? cardFundingMini
-						: newUseCase?.cardFundingMini,
-					airtime: airtime ? airtime : newUseCase?.airtime,
-					data: data ? data : newUseCase?.data,
-					cables: cables ? cables : newUseCase?.cables,
-					electricity: electricity ? electricity : newUseCase?.electricity,
-					education: education ? education : newUseCase?.education,
-					autoFund: autoFund ? autoFund : newUseCase?.autoFund,
-					resellerUpgrade: resellerUpgrade
-						? resellerUpgrade
-						: newUseCase?.resellerUpgrade,
-					resellerUpgradeFee: resellerUpgradeFee
-						? resellerUpgradeFee
-						: newUseCase?.resellerUpgradeFee,
-					topuserUpgrade: topuserUpgrade
-						? topuserUpgrade
-						: newUseCase?.topuserUpgrade,
-					topuserUpgradeFee: topuserUpgradeFee
-						? topuserUpgradeFee
-						: newUseCase?.topuserUpgradeFee,
-					fundWalletPaystack: fundWalletPaystack
-						? fundWalletPaystack
-						: newUseCase?.fundWalletPaystack,
-					fundWalletFlutterwave: fundWalletFlutterwave
-						? fundWalletFlutterwave
-						: newUseCase?.fundWalletFlutterwave,
-					fundWalletMonnify: fundWalletMonnify
-						? fundWalletMonnify
-						: newUseCase?.fundWalletMonnify,
-					fundWalletMonnifyCard: fundWalletMonnifyCard
-						? fundWalletMonnifyCard
-						: newUseCase?.fundWalletMonnifyCard,
-					fundWalletCebiz: fundWalletCebiz
-						? fundWalletCebiz
-						: newUseCase?.fundWalletCebiz,
-					mtnSme: mtnSme ? mtnSme : newUseCase?.mtnSme,
-					mtnSme2: mtnSme2 ? mtnSme2 : newUseCase?.mtnSme2,
-					mtnDg: mtnDg ? mtnDg : newUseCase?.mtnDg,
-					mtnCg: mtnCg ? mtnCg : newUseCase?.mtnCg,
-					airtelCg: airtelCg ? airtelCg : newUseCase?.airtelCg,
-					airtelDg: airtelDg ? airtelDg : newUseCase?.airtelDg,
-					airtelSme: airtelSme ? airtelSme : newUseCase?.airtelSme,
-					gloCg: gloCg ? gloCg : newUseCase?.gloCg,
-					gloDg: gloDg ? gloDg : newUseCase?.gloDg,
-					gloSme: gloSme ? gloSme : newUseCase?.gloSme,
-					gloNormal: gloNormal ? gloNormal : newUseCase?.gloNormal,
-					mobile9Normal: mobile9Normal
-						? mobile9Normal
-						: newUseCase?.mobile9Normal,
-					mobile9CG: mobile9CG ? mobile9CG : newUseCase?.mobile9CG,
-					mobile9DG: mobile9DG ? mobile9DG : newUseCase?.mobile9DG,
-					mobile9Sme: mobile9Sme ? mobile9Sme : newUseCase?.mobile9Sme,
-					referralBonus: referralBonus
-						? referralBonus
-						: newUseCase?.referralBonus,
-					referralBonusLimit: referralBonusLimit
-						? referralBonusLimit
-						: newUseCase?.referralBonusLimit,
-					referralBonusValue: referralBonusValue
-						? referralBonusValue
-						: newUseCase?.referralBonusValue,
-					referralBonusFixed: referralBonusFixed
-						? referralBonusFixed
-						: newUseCase?.referralBonusFixed,
-					referralBonusType: referralBonusType
-						? referralBonusType
-						: newUseCase?.referralBonusType,
-					referralCommission: referralCommission
-						? referralCommission
-						: newUseCase?.referralCommission,
-				},
-				{ new: true }
-			);
+			await configRepository.updateUseCase(newUseCase?._id, {
+				otpRegistration: otpRegistration
+					? otpRegistration
+					: newUseCase?.otpRegistration,
+				registration: registration ? registration : newUseCase?.registration,
+				transferFund: transferFund ? transferFund : newUseCase?.transferFund,
+				fundWallet: fundWallet ? fundWallet : newUseCase?.fundWallet,
+				airtimeToCash: airtimeToCash
+					? airtimeToCash
+					: newUseCase?.airtimeToCash,
+				airtimeToCashMax: airtimeToCashMax
+					? airtimeToCashMax
+					: newUseCase?.airtimeToCashMax,
+				airtimeToCashMini: airtimeToCashMini
+					? airtimeToCashMini
+					: newUseCase?.airtimeToCashMini,
+				airtimeMax: airtimeMax ? airtimeMax : newUseCase?.airtimeMax,
+				airtimeMini: airtimeMini ? airtimeMini : newUseCase?.airtimeMini,
+				cardFundingMax: cardFundingMax
+					? cardFundingMax
+					: newUseCase?.cardFundingMax,
+				cardFundingMini: cardFundingMini
+					? cardFundingMini
+					: newUseCase?.cardFundingMini,
+				airtime: airtime ? airtime : newUseCase?.airtime,
+				data: data ? data : newUseCase?.data,
+				cables: cables ? cables : newUseCase?.cables,
+				electricity: electricity ? electricity : newUseCase?.electricity,
+				education: education ? education : newUseCase?.education,
+				autoFund: autoFund ? autoFund : newUseCase?.autoFund,
+				resellerUpgrade: resellerUpgrade
+					? resellerUpgrade
+					: newUseCase?.resellerUpgrade,
+				resellerUpgradeFee: resellerUpgradeFee
+					? resellerUpgradeFee
+					: newUseCase?.resellerUpgradeFee,
+				topuserUpgrade: topuserUpgrade
+					? topuserUpgrade
+					: newUseCase?.topuserUpgrade,
+				topuserUpgradeFee: topuserUpgradeFee
+					? topuserUpgradeFee
+					: newUseCase?.topuserUpgradeFee,
+				fundWalletPaystack: fundWalletPaystack
+					? fundWalletPaystack
+					: newUseCase?.fundWalletPaystack,
+				fundWalletFlutterwave: fundWalletFlutterwave
+					? fundWalletFlutterwave
+					: newUseCase?.fundWalletFlutterwave,
+				fundWalletMonnify: fundWalletMonnify
+					? fundWalletMonnify
+					: newUseCase?.fundWalletMonnify,
+				fundWalletMonnifyCard: fundWalletMonnifyCard
+					? fundWalletMonnifyCard
+					: newUseCase?.fundWalletMonnifyCard,
+				fundWalletCebiz: fundWalletCebiz
+					? fundWalletCebiz
+					: newUseCase?.fundWalletCebiz,
+				mtnSme: mtnSme ? mtnSme : newUseCase?.mtnSme,
+				mtnSme2: mtnSme2 ? mtnSme2 : newUseCase?.mtnSme2,
+				mtnDg: mtnDg ? mtnDg : newUseCase?.mtnDg,
+				mtnCg: mtnCg ? mtnCg : newUseCase?.mtnCg,
+				airtelCg: airtelCg ? airtelCg : newUseCase?.airtelCg,
+				airtelDg: airtelDg ? airtelDg : newUseCase?.airtelDg,
+				airtelSme: airtelSme ? airtelSme : newUseCase?.airtelSme,
+				gloCg: gloCg ? gloCg : newUseCase?.gloCg,
+				gloDg: gloDg ? gloDg : newUseCase?.gloDg,
+				gloSme: gloSme ? gloSme : newUseCase?.gloSme,
+				gloNormal: gloNormal ? gloNormal : newUseCase?.gloNormal,
+				mobile9Normal: mobile9Normal
+					? mobile9Normal
+					: newUseCase?.mobile9Normal,
+				mobile9CG: mobile9CG ? mobile9CG : newUseCase?.mobile9CG,
+				mobile9DG: mobile9DG ? mobile9DG : newUseCase?.mobile9DG,
+				mobile9Sme: mobile9Sme ? mobile9Sme : newUseCase?.mobile9Sme,
+				referralBonus: referralBonus
+					? referralBonus
+					: newUseCase?.referralBonus,
+				referralBonusLimit: referralBonusLimit
+					? referralBonusLimit
+					: newUseCase?.referralBonusLimit,
+				referralBonusValue: referralBonusValue
+					? referralBonusValue
+					: newUseCase?.referralBonusValue,
+				referralBonusFixed: referralBonusFixed
+					? referralBonusFixed
+					: newUseCase?.referralBonusFixed,
+				referralBonusType: referralBonusType
+					? referralBonusType
+					: newUseCase?.referralBonusType,
+				referralCommission: referralCommission
+					? referralCommission
+					: newUseCase?.referralCommission,
+			});
 
-			let newUsecase = await UseCaseModel.findOne({ _id: newUseCase?._id });
+			let newUsecase = await configRepository.findUseCase(newUseCase?._id);
 
 			res.json({
 				msg: `Usecase ${caseStudy ? caseStudy : ""} updated`,

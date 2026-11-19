@@ -433,6 +433,11 @@ const handler = (req: http.IncomingMessage, res: http.ServerResponse) => {
 };
 
 const server = http.createServer(handler);
+// Node closes an idle connection after 5 s by default, and the app's HTTP client reuses idle connections for
+// about the same time: a request sent at the moment the stand-in closes one fails with "socket hang up" (it
+// failed the electricity purchase in the walkthrough). Keep idle connections open longer than the client does.
+server.keepAliveTimeout = 65_000;
+server.headersTimeout = 66_000;
 server.listen(PORT, "127.0.0.1", () =>
 	console.log(`mock provider on http://127.0.0.1:${PORT}`)
 );
@@ -440,15 +445,17 @@ server.listen(PORT, "127.0.0.1", () =>
 // Cloudinary's SDK only speaks HTTPS: the same stand-in listens on a second port with a throwaway certificate
 // (the app is told to trust that one certificate, nothing else).
 const { MOCK_TLS_KEY, MOCK_TLS_CERT, MOCK_TLS_PORT } = process.env;
-if (MOCK_TLS_KEY && MOCK_TLS_CERT && MOCK_TLS_PORT)
-	https
-		.createServer(
-			{
-				key: fs.readFileSync(MOCK_TLS_KEY),
-				cert: fs.readFileSync(MOCK_TLS_CERT),
-			},
-			handler
-		)
-		.listen(Number(MOCK_TLS_PORT), "127.0.0.1", () =>
-			console.log(`mock provider (TLS) on https://127.0.0.1:${MOCK_TLS_PORT}`)
-		);
+if (MOCK_TLS_KEY && MOCK_TLS_CERT && MOCK_TLS_PORT) {
+	const tlsServer = https.createServer(
+		{
+			key: fs.readFileSync(MOCK_TLS_KEY),
+			cert: fs.readFileSync(MOCK_TLS_CERT),
+		},
+		handler
+	);
+	tlsServer.keepAliveTimeout = 65_000;
+	tlsServer.headersTimeout = 66_000;
+	tlsServer.listen(Number(MOCK_TLS_PORT), "127.0.0.1", () =>
+		console.log(`mock provider (TLS) on https://127.0.0.1:${MOCK_TLS_PORT}`)
+	);
+}

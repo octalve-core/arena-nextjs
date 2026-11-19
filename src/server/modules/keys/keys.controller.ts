@@ -1,6 +1,6 @@
 import type { ApiRequest, ApiResponse } from "../../http/types";
 import { ErrorResponse, getUniquePasscode } from "../../lib/api-helpers";
-import ApikeyModel from "../../models/apikey.model";
+import { apiKeyRepository } from "../../repositories/api-key.repository";
 import { validationResult } from "express-validator";
 
 export const fetchApikey = async (req: ApiRequest, res: ApiResponse) => {
@@ -19,9 +19,7 @@ export const fetchApikey = async (req: ApiRequest, res: ApiResponse) => {
 				"This service not available for test channel",
 				"domain"
 			);
-		let keys = await ApikeyModel.findOne({ user: req?.user?._id }).select(
-			"live_key test_key webhook"
-		);
+		let keys = await apiKeyRepository.showFor(req?.user?._id);
 
 		// No key yet is a normal state (the page offers to generate one), so it is 200 with no data, not a 404
 		// that shows up as a failed request on every visit to the documentation page.
@@ -56,91 +54,35 @@ export const generateApikey = async (req: ApiRequest, res: ApiResponse) => {
 				"This service not available for test channel",
 				"domain"
 			);
-		let keys = await ApikeyModel.findOne({ user: req?.user?._id }).select(
-			"live_key test_key"
-		);
+		let keys = await apiKeyRepository.findForUser(req?.user?._id);
 
 		do {
 			var test_key = `sk_test_${getUniquePasscode(24, "a")}`;
 
-			var checkToken = await ApikeyModel.findOne({ test_key });
+			var checkToken = await apiKeyRepository.isTaken("test_key", test_key);
 		} while (checkToken);
 
 		do {
 			var live_key = `sk_live_${getUniquePasscode(24, "a")}`;
 
-			var checkTokenLive = await ApikeyModel.findOne({ live_key });
+			var checkTokenLive = await apiKeyRepository.isTaken("live_key", live_key);
 		} while (checkTokenLive);
 
 		if (!keys) {
-			let newKey = new ApikeyModel({
+			await apiKeyRepository.create({
 				user: req?.user?._id,
 				test_key,
 				live_key,
 			});
-
-			await newKey?.save();
 		} else {
-			await ApikeyModel.findByIdAndUpdate(keys?._id, {
-				test_key,
-				live_key,
-			});
+			await apiKeyRepository.setKeys(keys?._id, { test_key, live_key });
 		}
 
-		var genkeys = await ApikeyModel.findOne({ user: req?.user?._id }).select(
-			"live_key test_key webhook"
-		);
+		var genkeys = await apiKeyRepository.showFor(req?.user?._id);
 
 		res.json({
 			msg: "Api key generated successfully",
 			data: genkeys,
-		});
-	} catch (error) {
-		console.log(error.message);
-		return res.status(500).json({
-			error: [{ msg: `Server Error: ${error.message}`, param: "server" }],
-		});
-	}
-};
-
-export const upgradeUserApikey = async (req: ApiRequest, res: ApiResponse) => {
-	try {
-		if (req?.userAuth === "api")
-			return ErrorResponse(
-				res,
-				400,
-				"This service not available for api channel",
-				"auth"
-			);
-		if (req?.userDomain === "test")
-			return ErrorResponse(
-				res,
-				400,
-				"This service not available for test channel",
-				"domain"
-			);
-		let keys = await ApikeyModel.findOne({ user: req?.user?._id }).select(
-			"-user -privilege"
-		);
-
-		if (!keys)
-			return ErrorResponse(
-				res,
-				404,
-				"User have not generated any api key yet",
-				"key"
-			);
-
-		await ApikeyModel.findByIdAndUpdate(
-			keys?._id,
-			{
-				privilege: "reseller",
-			},
-			{ new: true }
-		);
-
-		res.json({
-			msg: "Api key upgraded successfully",
 		});
 	} catch (error) {
 		console.log(error.message);
@@ -166,9 +108,7 @@ export const addWebookApikey = async (req: ApiRequest, res: ApiResponse) => {
 				"This service not available for test channel",
 				"domain"
 			);
-		let keys = await ApikeyModel.findOne({ user: req?.user?._id }).select(
-			"-user -privilege"
-		);
+		let keys = await apiKeyRepository.findForUser(req?.user?._id);
 
 		if (!keys)
 			return ErrorResponse(
@@ -186,17 +126,9 @@ export const addWebookApikey = async (req: ApiRequest, res: ApiResponse) => {
 
 		let { webhook } = req?.body;
 
-		await ApikeyModel.findByIdAndUpdate(
-			keys?._id,
-			{
-				webhook,
-			},
-			{ new: true }
-		);
+		await apiKeyRepository.setWebhook(keys?._id, webhook);
 
-		var genkeys = await ApikeyModel.findOne({ user: req?.user?._id }).select(
-			"live_key test_key webhook"
-		);
+		var genkeys = await apiKeyRepository.showFor(req?.user?._id);
 
 		res.json({
 			msg: "Webhook endpoint successfully added",
@@ -226,9 +158,7 @@ export const removeWebookApikey = async (req: ApiRequest, res: ApiResponse) => {
 				"This service not available for test channel",
 				"domain"
 			);
-		let keys = await ApikeyModel.findOne({ user: req?.user?._id }).select(
-			"-user -privilege"
-		);
+		let keys = await apiKeyRepository.findForUser(req?.user?._id);
 
 		if (!keys)
 			return ErrorResponse(
@@ -238,17 +168,9 @@ export const removeWebookApikey = async (req: ApiRequest, res: ApiResponse) => {
 				"key"
 			);
 
-		await ApikeyModel.findByIdAndUpdate(
-			keys?._id,
-			{
-				webhook: "",
-			},
-			{ new: true }
-		);
+		await apiKeyRepository.setWebhook(keys?._id, "");
 
-		var genkeys = await ApikeyModel.findOne({ user: req?.user?._id }).select(
-			"live_key test_key webhook"
-		);
+		var genkeys = await apiKeyRepository.showFor(req?.user?._id);
 
 		res.json({
 			msg: "Webhook endpoint removed successfully",

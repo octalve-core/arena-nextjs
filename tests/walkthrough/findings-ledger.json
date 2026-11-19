@@ -67,16 +67,16 @@
 		"id": "WT-009",
 		"title": "Guest pages /about, /services, /blogs, /home and six alternative landing designs (/home-one..seven) are not linked from anywhere in the DataArena deployment (the header that links them is not rendered)",
 		"where": "guest",
-		"status": "Needs Decision",
-		"resolution": "Link them from the landing page or delete them. Left as is: deleting pages is a product decision.",
+		"status": "Decided",
+		"resolution": "Owner, 2026-11-17: keep the pages, unlinked. They belong to the legacy site header that other brands' deployments render; in this deployment they are reachable by address only (ISS-0043).",
 		"match": "^$"
 	},
 	{
 		"id": "WT-010",
 		"title": "/home (agent and user) only redirects to /dashboard and nothing links to it",
 		"where": "agent, user /home",
-		"status": "Needs Decision",
-		"resolution": "Delete the page. Left as is.",
+		"status": "Fixed",
+		"resolution": "ISS-0043: /home is no longer a page for signed-in people (owner, 2026-11-17); the agent is still sent from the front page to the dashboard (shell/ToDashboard.tsx). Test: tests/unit/page-registry.test.ts",
 		"match": "^$"
 	},
 	{
@@ -115,8 +115,8 @@
 		"id": "WT-015",
 		"title": "Registration says the password needs an uppercase and a lowercase letter but only checks for a digit, a special character and 8 characters; the date of birth input has the invalid type \"dob\"",
 		"where": "guest /register",
-		"status": "Needs Decision",
-		"resolution": "Either enforce what the text says or change the text; use type=text with a date pattern. Left as is: it changes who can register.",
+		"status": "Fixed",
+		"resolution": "ISS-0042: the text now says what the check enforces (8 characters, a number, a special character) and the API enforces the same rule (it accepted 6 characters and echoed the password in its errors), from one place, src/shared/password.ts; the date input is type=text. Tests: tests/unit/client-rules.test.ts, tests/unit/register-user.test.ts",
 		"match": "^$"
 	},
 	{

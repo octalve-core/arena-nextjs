@@ -8,6 +8,9 @@ const PendingHistorySchema = new mongoose.Schema(
 		user: { type: ObjectId, ref: "User" },
 		status: { type: Boolean, default: false },
 		statusText: { type: String, default: "pending" },
+		// who a withdrawal was sent to (`reciever_name`, `bank_name`, `account_number`, `bank_code`): written by the
+		// withdrawal but dropped by this schema until ISS-0046
+		banks: { type: Object },
 		domain: { type: String, default: "live" },
 		type: { type: String, default: "virtual" },
 		provider: { type: String, default: "paystack" },

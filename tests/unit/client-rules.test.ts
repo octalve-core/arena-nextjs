@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { priorityNotices } from "@/client/lib/notices";
 import { transferProblem } from "@/client/lib/transfer";
+import { PASSWORD_RULE, passwordProblem } from "@/shared/password";
 
 describe("priorityNotices: what the 'Be informed' pop-up shows", () => {
 	const incoming = [
@@ -66,5 +67,25 @@ describe("transferProblem: what stops a wallet transfer", () => {
 		expect(transferProblem({ ...form, amount: "" }, false)?.param).toBe(
 			"amount"
 		);
+	});
+});
+
+describe("passwordProblem: the registration form's password rule (WT-015)", () => {
+	it("accepts 8 or more characters with a number and a special character, whatever the letter case", () => {
+		expect(passwordProblem("lowercase1!")).toBeNull();
+		expect(passwordProblem("UPPERCASE1!")).toBeNull();
+		expect(passwordProblem("Abcdef1!")).toBeNull();
+	});
+
+	it("refuses a short password, or one without a number, or one without a special character", () => {
+		expect(passwordProblem("Ab1!")).toBe(PASSWORD_RULE);
+		expect(passwordProblem("Abcdefgh!")).toBe(PASSWORD_RULE);
+		expect(passwordProblem("Abcdefg1")).toBe(PASSWORD_RULE);
+		expect(passwordProblem("")).toBe(PASSWORD_RULE);
+		expect(passwordProblem(undefined)).toBe(PASSWORD_RULE);
+	});
+
+	it("says only what it checks: no promise of uppercase or lowercase letters", () => {
+		expect(PASSWORD_RULE).not.toMatch(/upper|lower/i);
 	});
 });

@@ -5,6 +5,8 @@ import {
 	apiLimiterFive,
 } from "../middleware/rate-limiter";
 import { assertServerConfig } from "../lib/config";
+import { log, logError } from "../lib/logger";
+import { requestIdOf } from "../lib/request-id";
 import { buildRequest, cleanupUploads, PayloadTooLargeError } from "./request";
 import { ApiResponse } from "./response";
 import { runChain, type Router } from "./router";
@@ -80,6 +82,7 @@ const jsonError = (status: number, msg: string, param = "server") =>
 const decorate = (response: Response, request: Request): Response => {
 	const headers = response.headers;
 	headers.set("Access-Control-Allow-Origin", "*");
+	headers.set("Access-Control-Expose-Headers", "X-Request-Id");
 	headers.set("X-Content-Type-Options", "nosniff");
 	headers.set("X-DNS-Prefetch-Control", "off");
 	headers.set("Referrer-Policy", "no-referrer");
@@ -103,17 +106,36 @@ const preflight = (request: Request): Response => {
 };
 
 export async function handleApi(request: Request): Promise<Response> {
+	const startedAt = Date.now();
+	const requestId = requestIdOf(request.headers.get("x-request-id"));
+	const { pathname } = new URL(request.url);
+	let req: Awaited<ReturnType<typeof buildRequest>> | undefined;
+
+	/** Every answer carries the request id and leaves one log line (path only: never the query or the body). */
+	const finish = (response: Response): Response => {
+		response.headers.set("X-Request-Id", requestId);
+		log(response.status >= 500 ? "error" : "info", "api.request", {
+			requestId,
+			method: request.method,
+			path: pathname,
+			status: response.status,
+			ms: Date.now() - startedAt,
+			userId: req?.user?._id ? String(req.user._id) : undefined,
+			channel: req?.userAuth,
+		});
+		return response;
+	};
+
 	if (request.method === "OPTIONS") return preflight(request);
 
-	const { pathname } = new URL(request.url);
 	const rest = pathname.slice(API_BASE.length) || "/";
 	const mount = mounts.find(
 		m => rest === m.prefix || rest.startsWith(`${m.prefix}/`)
 	);
 
-	if (!mount) return decorate(jsonError(400, "Route not found"), request);
+	if (!mount)
+		return finish(decorate(jsonError(400, "Route not found"), request));
 
-	let req: Awaited<ReturnType<typeof buildRequest>> | undefined;
 	try {
 		const subPath = rest.slice(mount.prefix.length) || "/";
 		req = await buildRequest(request, API_BASE + mount.prefix, subPath);
@@ -121,27 +143,33 @@ export async function handleApi(request: Request): Promise<Response> {
 
 		// Rate limiting first: rejected requests never touch the database.
 		const limited = await runChain([mount.limiter], req, res);
-		if (limited === "responded") return decorate(res.toResponse(), request);
+		if (limited === "responded")
+			return finish(decorate(res.toResponse(), request));
 
 		assertServerConfig();
 		await connectDB();
 
 		const handled = await mount.router.handle(req, res);
 		if (!handled) {
-			return decorate(jsonError(400, "Route not found"), request);
+			return finish(decorate(jsonError(400, "Route not found"), request));
 		}
-		return decorate(res.toResponse(), request);
+		return finish(decorate(res.toResponse(), request));
 	} catch (error: any) {
 		if (error instanceof PayloadTooLargeError) {
-			return decorate(
-				jsonError(413, "Request entity too large", "body"),
-				request
+			return finish(
+				decorate(jsonError(413, "Request entity too large", "body"), request)
 			);
 		}
-		console.error("[api] unhandled error:", error);
-		return decorate(
-			jsonError(500, `Server Error: ${error?.message ?? "unknown"}`),
-			request
+		logError("api.unhandled", error, {
+			requestId,
+			method: request.method,
+			path: pathname,
+		});
+		return finish(
+			decorate(
+				jsonError(500, `Server Error: ${error?.message ?? "unknown"}`),
+				request
+			)
 		);
 	} finally {
 		await cleanupUploads(req?.files);

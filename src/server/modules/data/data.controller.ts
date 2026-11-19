@@ -8,8 +8,9 @@ import axios from "axios";
 import { validationResult } from "express-validator";
 import { isValidObjectId } from "../../middleware/auth";
 import { ErrorResponse, numberWithCommas } from "../../lib/api-helpers";
-import DataPlanModel from "../../models/data-plan.model";
+import { dataPlanRepository } from "../../repositories/data-plan.repository";
 
+import { fieldsOf } from "../../repositories/plain";
 export const getNormalDataPlans = async (req: ApiRequest, res: ApiResponse) => {
 	try {
 		try {
@@ -42,9 +43,9 @@ export const getNormalDataPlans = async (req: ApiRequest, res: ApiResponse) => {
 			);
 		}
 
-		let totalData = await DataPlanModel.find(
-				req?.user?.privilege !== "agent" ? { enabler: "enable" } : {}
-			).sort("-createdAt"),
+		let totalData = await dataPlanRepository.listFor(
+				req?.user?.privilege === "agent"
+			),
 			newData = [];
 
 		for (let i = 0; i < totalData?.length; i++) {
@@ -56,7 +57,7 @@ export const getNormalDataPlans = async (req: ApiRequest, res: ApiResponse) => {
 			if (findThis) {
 				let datum: any = {
 					...findThis,
-					...totalData?.[i]?._doc,
+					...fieldsOf(totalData?.[i]),
 					provider_price: findThis?.price,
 				};
 				if (req?.userAuth === "api") {
@@ -177,7 +178,10 @@ export const createDataPlan = async (req: ApiRequest, res: ApiResponse) => {
 
 		if (!findThis) return ErrorResponse(res, 400, "Data Plan not found");
 
-		let findInPlan = await DataPlanModel.findOne({ network, planId });
+		let findInPlan = await dataPlanRepository.findByNetworkAndPlan(
+			network,
+			planId
+		);
 
 		if (findInPlan)
 			return ErrorResponse(
@@ -187,7 +191,7 @@ export const createDataPlan = async (req: ApiRequest, res: ApiResponse) => {
 				["network", "planId"]
 			);
 
-		let newData = new DataPlanModel({
+		let newData = await dataPlanRepository.create({
 			network,
 			price,
 			planId,
@@ -195,11 +199,13 @@ export const createDataPlan = async (req: ApiRequest, res: ApiResponse) => {
 			topuser_price,
 		});
 
-		await newData?.save();
-
 		res.json({
 			msg: "Data plan successfully created",
-			data: { ...findThis, ...newData?._doc, provider_price: findThis?.price },
+			data: {
+				...findThis,
+				...fieldsOf(newData),
+				provider_price: findThis?.price,
+			},
 		});
 	} catch (error) {
 		console.log(error.message);
@@ -241,7 +247,7 @@ export const buyDataPlan = async (req: ApiRequest, res: ApiResponse) => {
 							type: transaction?.type,
 							message: providerData?.data?.message,
 						}
-					: { ...transaction?._doc, user: req?.user },
+					: { ...fieldsOf(transaction), user: req?.user },
 		});
 	} catch (error) {
 		if (error instanceof ServiceError) return respondServiceError(res, error);
@@ -311,26 +317,22 @@ export const updateDataPlan = async (req: ApiRequest, res: ApiResponse) => {
 		let checkId = isValidObjectId(id);
 		if (!checkId) return ErrorResponse(res, 400, "Data Plan not found");
 
-		let findThisIn = await DataPlanModel.findById(id);
+		let findThisIn = await dataPlanRepository.findById(id);
 
 		if (!findThisIn) return ErrorResponse(res, 400, "Data Plan not found");
 
-		await DataPlanModel.findByIdAndUpdate(
-			findThisIn?._id,
-			{
-				price: Number(price) ? Number(price) : Number(findThisIn?.price),
-				reseller_price: Number(reseller_price)
-					? Number(reseller_price)
-					: Number(findThisIn?.reseller_price),
-				topuser_price: Number(topuser_price)
-					? Number(topuser_price)
-					: Number(findThisIn?.topuser_price),
-				enabler: enabler ? enabler : findThisIn?.enabler,
-			},
-			{ new: true }
-		);
+		await dataPlanRepository.update(findThisIn?._id, {
+			price: Number(price) ? Number(price) : Number(findThisIn?.price),
+			reseller_price: Number(reseller_price)
+				? Number(reseller_price)
+				: Number(findThisIn?.reseller_price),
+			topuser_price: Number(topuser_price)
+				? Number(topuser_price)
+				: Number(findThisIn?.topuser_price),
+			enabler: enabler ? enabler : findThisIn?.enabler,
+		});
 
-		let getNew = await DataPlanModel.findById(id);
+		let getNew = await dataPlanRepository.findById(id);
 
 		try {
 			var res1 = await axios.get(
@@ -362,7 +364,11 @@ export const updateDataPlan = async (req: ApiRequest, res: ApiResponse) => {
 
 		res.json({
 			msg: "Data plan successfully updated",
-			data: { ...findThis, ...getNew?._doc, provider_price: findThis?.price },
+			data: {
+				...findThis,
+				...fieldsOf(getNew),
+				provider_price: findThis?.price,
+			},
 		});
 	} catch (error) {
 		console.log(error.message);
@@ -385,11 +391,11 @@ export const deleteDataPlan = async (req: ApiRequest, res: ApiResponse) => {
 		let checkId = isValidObjectId(id);
 		if (!checkId) return ErrorResponse(res, 400, "Data Plan not found");
 
-		let findThisIn = await DataPlanModel.findById(id);
+		let findThisIn = await dataPlanRepository.findById(id);
 
 		if (!findThisIn) return ErrorResponse(res, 400, "Data Plan not found");
 
-		await DataPlanModel.findByIdAndDelete(findThisIn?._id, { new: true });
+		await dataPlanRepository.remove(findThisIn?._id);
 
 		res.json({
 			msg: "Data plan successfully deleted",

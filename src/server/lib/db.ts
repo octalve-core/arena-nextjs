@@ -25,4 +25,8 @@ const connectDB = async (): Promise<void> => {
 	await globalCache.__arenaMongo;
 };
 
+/** Is the database connected right now? (A probe: it never opens a connection itself.) */
+export const databaseConnected = (): boolean =>
+	mongoose.connection.readyState === 1;
+
 export default connectDB;

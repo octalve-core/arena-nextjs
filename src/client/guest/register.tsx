@@ -4,6 +4,7 @@ import { useNavigate, Link, useSearchParams } from "@/client/lib/router";
 import { Container } from "reactstrap";
 import { Buttons, EyeToggle } from "../utils";
 import { toast } from "react-toastify";
+import { passwordProblem } from "../../shared/password";
 
 const Register = () => {
 	const { registerUser, auth } = useContext(GlobalState);
@@ -58,15 +59,8 @@ const Register = () => {
 		if (state?.password !== state?.confirmPassword)
 			return toast.error("Password do not match");
 
-		if (
-			!/\d/.test(state?.password) ||
-			// eslint-disable-next-line no-useless-escape
-			!/[`!@#$%^&*()_+\-=\[\]{};':"\\|,.<>\/?~]/.test(state?.password) ||
-			state?.password?.length < 8
-		)
-			return toast.error(
-				`Password must be at least 8 characters long, contains at least 1 number, 1 uppercase, 1 lowercase letter and 1 special character`
-			);
+		const problem = passwordProblem(state?.password);
+		if (problem) return toast.error(problem);
 
 		if (
 			!/^([0-2]\d|3[01])-(Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)-\d{4}$/.test(
@@ -156,7 +150,7 @@ const Register = () => {
 						<label htmlFor="dateOfBirth">Date Of Birth</label>
 						<input
 							id="dateOfBirth"
-							type="dob"
+							type="text"
 							required
 							placeholder="e.g 11-Jan-1900"
 							name="dateOfBirth"
