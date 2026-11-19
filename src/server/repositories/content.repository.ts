@@ -15,5 +15,8 @@ export const contentRepository = {
 			{ reference: ownerId, user: ownerId },
 			{ new: true }
 		),
+	/** Says what the file belongs to and who added it. */
+	attach: (id: unknown, owner: { reference: unknown; user: unknown }) =>
+		ContentModel.findByIdAndUpdate(id, owner, { new: true }),
 	remove: (id: unknown) => ContentModel.findByIdAndDelete(id),
 };
