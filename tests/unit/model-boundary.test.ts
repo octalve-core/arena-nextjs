@@ -16,9 +16,6 @@ const LEFT: Record<string, string[]> = {
 		"use-case",
 		"user",
 	],
-	"modules/data/data.controller.ts": ["data-plan"],
-	"modules/direct/direct.controller.ts": ["education-plan"],
-	"modules/education/education.controller.ts": ["content", "education-plan"],
 	"modules/upgrade/upgrade.controller.ts": ["become-agent", "use-case"],
 };
 
