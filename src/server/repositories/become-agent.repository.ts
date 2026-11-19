@@ -4,6 +4,27 @@ import { inSession } from "../lib/transaction";
 /** Requests to become a reseller or top user. */
 export const becomeAgentRepository = {
 	findById: (id: unknown) => BecomeAgentModel.findById(id),
+	/** The person's own request for this level that nobody has answered yet. */
+	findPendingFor: (user: unknown, privilege: string) =>
+		BecomeAgentModel.findOne({ user, status: false, privilege }),
+	/** An approved request that already holds this business name. */
+	findApprovedByBusinessName: (businessName: string) =>
+		BecomeAgentModel.findOne({
+			businessName,
+			status: true,
+			statusText: "approved",
+		}),
+	create: async (data: object) => {
+		const doc = new BecomeAgentModel(data);
+		await doc.save();
+		return doc;
+	},
+	/** Every request, with the person who made it, as the agent's list shows them. */
+	listDetailed: () =>
+		BecomeAgentModel.find().populate(
+			"user",
+			"email lastName firstName avatar privilege"
+		),
 	/** The request with the person who made it, as the agent's list shows it. */
 	findDetailed: (id: unknown) =>
 		BecomeAgentModel.findById(id).populate(

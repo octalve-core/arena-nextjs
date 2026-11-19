@@ -4,20 +4,12 @@ import { describe, expect, it } from "vitest";
 
 /**
  * ADR 0015, stage 1: repositories everywhere. Code outside `src/server/repositories/` must not import a Mongoose
- * model, so that moving a module to PostgreSQL means writing its repository and nothing else. Today 18 files still
- * do; this list is the work left. It can only SHRINK: a new import of a model outside a repository fails the first
+ * model, so that moving a module to PostgreSQL means writing its repository and nothing else. Stage 1 is complete, so this
+ * list is empty. It must stay empty: a new import of a model outside a repository fails the first
  * test, and a file that no longer needs a model it is listed for fails the second (delete the entry), so the list
  * always tells the truth. The goal is the empty list.
  */
-const LEFT: Record<string, string[]> = {
-	"modules/airtime/airtime-converter.controller.ts": [
-		"airtime-converter",
-		"conversion-number",
-		"use-case",
-		"user",
-	],
-	"modules/upgrade/upgrade.controller.ts": ["become-agent", "use-case"],
-};
+const LEFT: Record<string, string[]> = {};
 
 const server = path.resolve(__dirname, "../../src/server");
 const sources = (dir: string): string[] =>
