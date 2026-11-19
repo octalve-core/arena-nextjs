@@ -1,6 +1,6 @@
 # ISS-0048 — two features that do nothing they promise: the agent's notification list and the API key upgrade
 
-Severity: Medium · Status: Open
+Severity: Medium · Status: Fixed
 Affects: `GET /api/v1/notification/:id` (an agent reads what was sent to a person) and `PUT /api/v1/keys/...` (upgrade a key to reseller)
 Where: `src/server/repositories/notification.repository.ts` (`pageForRecipient`, was in `notification.controller`) and `src/server/repositories/api-key.repository.ts` (`setPrivilege`, was in `keys.controller`)
 
@@ -24,3 +24,7 @@ Both write or query a field that the record does not have. Mongoose ignores a fi
 ## How it was found
 
 Writing the tests for the notification and API key modules before moving them to repositories. Same family as ISS-0046 (a field the code writes that the schema drops).
+
+## Fixed in
+
+Branch `fix/security-and-legacy-issues` (pull request into `dev`). **The agent's list:** `fromAdmin` is now a field of the notification schema (default `false`), set when an agent sends a notice by hand (`createNotify`) and on an agent's decision on an upgrade request; the agent's per-person list therefore shows only what agents sent to that person, newest first. Notices the system sends on its own (webhooks, withdrawals) are not marked. **The API key upgrade:** `upgradeUserApikey` was never routed and no screen calls it; a key is a reseller's because the PERSON's privilege is reseller or agent (that is what `UserAuth` checks), and that changes through the upgrade request, not through the key. The dead handler, `apiKeyRepository.setPrivilege` and their tests were removed. Tests: `notification-controller.test.ts` (the list, and `createNotify` marking by sender), `upgrade-request.test.ts` (the decision is marked).

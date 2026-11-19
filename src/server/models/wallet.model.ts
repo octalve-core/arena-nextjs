@@ -64,6 +64,9 @@ const WalletSchema = new mongoose.Schema(
 		status: { type: Boolean, default: true },
 		wallet_pin: { type: String, default: "" },
 		monnifyAccount: { type: Object, default: null },
+		// Paystack's customer-identification result (`success` data, or the `failed` data with its reason): it was
+		// written by the webhook but dropped by this schema until ISS-0046
+		customeridentification: { type: Object },
 	},
 	{ timestamps: true }
 );

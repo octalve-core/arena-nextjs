@@ -299,24 +299,56 @@ describe("the notifications list (getAllNotifications)", () => {
 	});
 });
 
-describe("an agent reads what was sent to a person (getUserNotificationAdmin)", () => {
-	it("LEGACY (ISS-0048): the `fromAdmin` condition is not in the schema, so it is dropped and EVERY notification addressed to the person is listed", async () => {
+describe("an agent reads what the agents sent to a person (getUserNotificationAdmin)", () => {
+	it("lists only what an agent sent to that person (ISS-0048), newest first, and not what a customer sent them", async () => {
 		const boss = await agent();
 		const ada = await person();
 		const bo = await person();
-		await note(boss, [ada], { message: "from the agent" });
+		await note(boss, [ada], {
+			message: "older from the agent",
+			fromAdmin: true,
+			createdAt: new Date("2024-01-01"),
+		});
+		await note(boss, [ada], {
+			message: "newer from the agent",
+			fromAdmin: true,
+			createdAt: new Date("2024-06-01"),
+		});
 		await note(bo, [ada], { message: "from a customer" });
-		await note(bo, [boss], { message: "not ada's" });
+		await note(boss, [bo], { message: "to somebody else", fromAdmin: true });
 		const r = await call(controller.getUserNotificationAdmin, {
 			...as(boss),
 			params: { id: String(ada._id) },
 		});
 		expect(r.status).toBe(200);
-		expect(r.body.data.map((x: any) => x.message).sort()).toEqual([
-			"from a customer",
-			"from the agent",
+		expect(r.body.data.map((x: any) => x.message)).toEqual([
+			"newer from the agent",
+			"older from the agent",
 		]);
 		expect(r.body.paginate).toMatchObject({ total: 2, limit: 500 });
+	});
+
+	it("createNotify marks what an agent sends (one person, or everyone) and not what a customer sends", async () => {
+		const boss = await agent();
+		const ada = await person();
+		const send = (who: any, body: object) =>
+			call(controller.createNotify, { ...as(who), method: "POST", body });
+		await send(boss, { message: "from boss", recipients: String(ada._id) });
+		await send(boss, { message: "to all", multiple: true });
+		await send(ada, { message: "from ada", recipients: String(boss._id) });
+		await send(ada, { message: "ada to the agents", multiple: true });
+		const flags = Object.fromEntries(
+			(await Notification.find({}).lean()).map((n: any) => [
+				n.message,
+				n.fromAdmin,
+			])
+		);
+		expect(flags).toEqual({
+			"from boss": true,
+			"to all": true,
+			"from ada": false,
+			"ada to the agents": false,
+		});
 	});
 });
 

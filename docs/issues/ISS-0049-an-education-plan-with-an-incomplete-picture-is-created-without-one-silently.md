@@ -1,6 +1,6 @@
 # ISS-0049 — an education plan with an incomplete picture is created without one, silently
 
-Severity: Low · Status: Open
+Severity: Low · Status: Fixed
 Affects: `POST /api/v1/education` (an agent adds an education plan)
 Where: `src/server/modules/education/education.controller.ts`, `createEducationPlan` (with `dataValidationControl` in `user.controller.ts`)
 
@@ -19,3 +19,7 @@ After `dataValidationControl`, answer 400 with the collected messages when `errA
 ## How it was found
 
 Writing the tests for the education plans before moving them to repositories.
+
+## Fixed in
+
+Branch `fix/security-and-legacy-issues` (pull request into `dev`). The create route also checks `image.format` and `image.type`; `createEducationPlan` answers 400 with the collected reasons when the picture is incomplete and creates nothing; `updateEducationPlan` treats the picture as optional but refuses a new upload (an image sent without an `_id`) that is incomplete, and keeps the plan's picture when none is sent. Tests: `education-plans.test.ts` (four kinds of incomplete picture on create, an incomplete new picture on update, picture kept when none is sent).

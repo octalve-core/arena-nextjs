@@ -263,17 +263,21 @@ describe("Paystack webhook: identification and transfers (WebhookLinkPaystack)",
 	const deliver = (payload: object) =>
 		webhook("WebhookLinkPaystack", payload, "x-paystack-signature", "sk_it");
 
-	it("a failed customer identification tells the agent and the person (and is NOT kept on the wallet: ISS-0046)", async () => {
+	it("a failed customer identification is kept on the wallet and tells the agent and the person (ISS-0046)", async () => {
 		const r = await deliver({
 			event: "customeridentification.failed",
 			data: { email: "ada@example.test", identification: "x" },
 			reason: "Could not match the BVN",
 		});
 		expect(r.status).toBe(200);
-		// LEGACY (ISS-0046, kept as it was): the wallet schema has no `customeridentification`, so it is dropped
+		// ISS-0046 (fixed): the result, with the reason, is kept on the wallet
 		expect(
-			(await Wallet.findOne({ user: ada })).customeridentification
-		).toBeUndefined();
+			(await Wallet.findOne({ user: ada }).lean()).customeridentification
+		).toMatchObject({
+			email: "ada@example.test",
+			identification: "x",
+			reason: "Could not match the BVN",
+		});
 		const notice = await Notification.findOne({ title: "Paystack" });
 		expect(notice.message).toBe(
 			"Customer identification failed: Could not match the BVN"
@@ -311,14 +315,14 @@ describe("Paystack webhook: identification and transfers (WebhookLinkPaystack)",
 		expect(await History.countDocuments()).toBe(1);
 	});
 
-	it("a successful identification tells no one (and is not kept either: ISS-0046)", async () => {
+	it("a successful identification tells no one, and is kept on the wallet (ISS-0046)", async () => {
 		await deliver({
 			event: "customeridentification.success",
 			data: { email: "ada@example.test", identification: "x" },
 		});
 		expect(
-			(await Wallet.findOne({ user: ada })).customeridentification
-		).toBeUndefined();
+			(await Wallet.findOne({ user: ada }).lean()).customeridentification
+		).toMatchObject({ email: "ada@example.test", identification: "x" });
 		expect(await Notification.countDocuments()).toBe(0);
 	});
 
@@ -565,7 +569,7 @@ describe("withdrawing to a bank account (withdrawToExternalAccount)", () => {
 			},
 		});
 
-	it("records the withdrawal, settled, and tells the person (the bank details are NOT kept: ISS-0046)", async () => {
+	it("records the withdrawal, settled, with the account it went to, and tells the person (ISS-0046)", async () => {
 		const r = await withdraw();
 		expect(r.status).toBe(200);
 		expect(r.body.msg).toBe("Transfer has been queued");
@@ -575,8 +579,13 @@ describe("withdrawing to a bank account (withdrawToExternalAccount)", () => {
 			status: true,
 			statusText: "success",
 		});
-		// LEGACY (ISS-0046, kept as it was): the funding schema has no `banks`, so the bank details are dropped
-		expect(record.banks).toBeUndefined();
+		// ISS-0046 (fixed): who the money went to is kept on the record
+		expect(record.banks).toMatchObject({
+			reciever_name: "ADA TEST",
+			bank_name: "GTB",
+			account_number: "0123456789",
+			bank_code: "058",
+		});
 		const notice = await Notification.findOne({ user: ada });
 		expect(notice.message).toContain("Withdrawal success of NGN");
 		expect(notice.message).toContain("5,000");

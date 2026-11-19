@@ -7,8 +7,7 @@ const DECIDED = ["approved", "declined"];
 
 /**
  * Narrows `find` to fundings of the people whose name, e-mail or telephone number contains `search`, or whose
- * amount equals it. A search that matches nobody leaves `$or` empty, which Mongoose drops: the list is simply
- * everything, as it has always been (the test "a word nobody matches" pins the answer).
+ * amount equals it. A search that matches nobody lists nobody (ISS-0045).
  */
 const withSearch = async (find: any, search: any) => {
 	if (!search) return find;
@@ -16,6 +15,9 @@ const withSearch = async (find: any, search: any) => {
 	let any: any[] = [];
 	if (!isNaN(search)) any = [...any, { amount: search }];
 	if (users.length > 0) any = [...any, { user: { $in: users } }];
+	// a search nobody matches lists nobody (an empty `$or` is dropped by Mongoose, which used to list everything:
+	// ISS-0045): `_id $in []` matches no row
+	if (any.length === 0) return { ...find, _id: { $in: [] } };
 	return { ...find, $or: any };
 };
 
