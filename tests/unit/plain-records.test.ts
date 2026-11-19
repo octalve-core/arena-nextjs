@@ -38,7 +38,7 @@ describe("fieldsOf: the stored fields, to spread into a response", () => {
 	it("a missing record is `{}`, as spreading `undefined?._doc` was", () => {
 		expect({ ...fieldsOf(undefined) }).toEqual({});
 		expect({ ...fieldsOf(null) }).toEqual({});
-		expect({ ...undefined, ...fieldsOf(undefined), x: 1 }).toEqual({ x: 1 });
+		expect({ ...fieldsOf(undefined), x: 1 }).toEqual({ x: 1 });
 	});
 	it("is shallow: a nested document keeps its own toJSON (so a populated person's secrets stay out of a response)", () => {
 		const Child = mongoose.model(
