@@ -9,6 +9,7 @@ import { validationResult } from "express-validator";
 import { numberWithCommas } from "../../lib/api-helpers";
 import { purchaseContextOf } from "../../lib/request-context";
 
+import { fieldsOf } from "../../repositories/plain";
 export const buyAirtimePlan = async (req: ApiRequest, res: ApiResponse) => {
 	try {
 		const usecase = await loadAirtimeConfig();
@@ -39,7 +40,7 @@ export const buyAirtimePlan = async (req: ApiRequest, res: ApiResponse) => {
 							type: transaction?.type,
 							message: providerData?.data?.message,
 						}
-					: { ...transaction?._doc, user: req?.user },
+					: { ...fieldsOf(transaction), user: req?.user },
 		});
 	} catch (error) {
 		if (error instanceof ServiceError) return respondServiceError(res, error);
@@ -82,7 +83,7 @@ export const generateAirtimePin = async (req: ApiRequest, res: ApiResponse) => {
 							type: transaction?.type,
 							message: transaction?.statusText,
 						}
-					: { ...transaction?._doc, user: req?.user },
+					: { ...fieldsOf(transaction), user: req?.user },
 		});
 	} catch (error) {
 		if (error instanceof ServiceError) return respondServiceError(res, error);

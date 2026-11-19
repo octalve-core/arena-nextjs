@@ -31,7 +31,6 @@ import { ServiceError, respondServiceError } from "../../lib/service-error";
 import axios from "axios";
 import { validationResult } from "express-validator";
 import moment from "moment";
-import mongoose from "mongoose";
 import { isValidObjectId } from "../../middleware/auth";
 import {
 	APIfeatures,
@@ -47,6 +46,7 @@ import { client } from "../../lib/cache";
 import { hmacSha512, rawBodyOf, signatureValid } from "../../lib/webhook";
 import { paystackBaseUrl } from "../../lib/paystack";
 
+import { fieldsOf } from "../../repositories/plain";
 /** A referral bonus on a funding never undoes or fails the funding: it is paid after the funding is kept. */
 const payReferralAfterFunding = async (
 	req: ApiRequest,
@@ -1166,7 +1166,10 @@ export const getWalletBalance = async (req: ApiRequest, res: ApiResponse) => {
 									? wallet?.test_referral
 									: wallet?.referral,
 						}
-					: { ...wallet?._doc, wallet_pin: wallet?.wallet_pin ? true : false },
+					: {
+							...fieldsOf(wallet),
+							wallet_pin: wallet?.wallet_pin ? true : false,
+						},
 		});
 	} catch (error) {
 		console.log(error.message);
@@ -1289,7 +1292,7 @@ export const getWalletUser = async (req: ApiRequest, res: ApiResponse) => {
 		let main: any = {
 			msg: "Wallet details successfully retrieved",
 			data: {
-				...wallet?._doc,
+				...fieldsOf(wallet),
 				// virtual: process.env?.PAYSTACK_KEY
 				// ? resPay?.data?.data?.dedicated_account
 				// ? resPay?.data?.data?.dedicated_account
@@ -3253,7 +3256,7 @@ export const debitWallet = async (req: ApiRequest, res: ApiResponse) => {
 				Number(amount).toFixed(2)
 			)}`,
 			data: {
-				...history?._doc,
+				...fieldsOf(history),
 				user: {
 					email: person?.email,
 					lastName: person?.lastName,
@@ -3344,7 +3347,7 @@ export const setWalletPin = async (req: ApiRequest, res: ApiResponse) => {
 		res.json({
 			msg: "Wallet pin successfully set",
 			data: {
-				...newWallet?._doc,
+				...fieldsOf(newWallet),
 				wallet_pin: newWallet?.wallet_pin ? true : false,
 			},
 		});

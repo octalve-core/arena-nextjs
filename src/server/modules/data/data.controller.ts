@@ -10,6 +10,7 @@ import { isValidObjectId } from "../../middleware/auth";
 import { ErrorResponse, numberWithCommas } from "../../lib/api-helpers";
 import { dataPlanRepository } from "../../repositories/data-plan.repository";
 
+import { fieldsOf } from "../../repositories/plain";
 export const getNormalDataPlans = async (req: ApiRequest, res: ApiResponse) => {
 	try {
 		try {
@@ -56,7 +57,7 @@ export const getNormalDataPlans = async (req: ApiRequest, res: ApiResponse) => {
 			if (findThis) {
 				let datum: any = {
 					...findThis,
-					...totalData?.[i]?._doc,
+					...fieldsOf(totalData?.[i]),
 					provider_price: findThis?.price,
 				};
 				if (req?.userAuth === "api") {
@@ -200,7 +201,11 @@ export const createDataPlan = async (req: ApiRequest, res: ApiResponse) => {
 
 		res.json({
 			msg: "Data plan successfully created",
-			data: { ...findThis, ...newData?._doc, provider_price: findThis?.price },
+			data: {
+				...findThis,
+				...fieldsOf(newData),
+				provider_price: findThis?.price,
+			},
 		});
 	} catch (error) {
 		console.log(error.message);
@@ -242,7 +247,7 @@ export const buyDataPlan = async (req: ApiRequest, res: ApiResponse) => {
 							type: transaction?.type,
 							message: providerData?.data?.message,
 						}
-					: { ...transaction?._doc, user: req?.user },
+					: { ...fieldsOf(transaction), user: req?.user },
 		});
 	} catch (error) {
 		if (error instanceof ServiceError) return respondServiceError(res, error);
@@ -359,7 +364,11 @@ export const updateDataPlan = async (req: ApiRequest, res: ApiResponse) => {
 
 		res.json({
 			msg: "Data plan successfully updated",
-			data: { ...findThis, ...getNew?._doc, provider_price: findThis?.price },
+			data: {
+				...findThis,
+				...fieldsOf(getNew),
+				provider_price: findThis?.price,
+			},
 		});
 	} catch (error) {
 		console.log(error.message);

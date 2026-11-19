@@ -15,6 +15,13 @@ import { randomBytes } from "node:crypto";
  */
 export const ID_PATTERN = /^[0-9a-f]{24}$/;
 
+/**
+ * Is this value an id: a string of 24 lowercase hexadecimal characters? (Anything else, an upper-case spelling, a
+ * 12-character string, an object, a number, is not: the old check built an ObjectId from it and compared its text.)
+ */
+export const isId = (value: unknown): value is string =>
+	typeof value === "string" && ID_PATTERN.test(value);
+
 const processRandom = randomBytes(5);
 let counter = randomBytes(3).readUIntBE(0, 3);
 

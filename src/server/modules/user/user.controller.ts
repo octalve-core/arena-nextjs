@@ -33,6 +33,7 @@ import { manualAccountRepository } from "../../repositories/manual-account.repos
 import { configRepository } from "../../repositories/config.repository";
 import { referralRepository } from "../../repositories/referral.repository";
 
+import { fieldsOf, snapshotOf } from "../../repositories/plain";
 const getMonnifyAccessToken = async () => {
 	if (
 		!process.env?.MONNIFY_API_KEY ||
@@ -255,7 +256,7 @@ export const RegisterUser = async (req: ApiRequest, res: ApiResponse) => {
 		if (usecase?.otpRegistration === "enable") {
 			try {
 				let mailSend = await mailProcessUser({
-					...newUser?._doc,
+					...fieldsOf(newUser),
 					fullname: `${lastName} ${firstName}`,
 				});
 
@@ -366,7 +367,7 @@ export const RegisterUser = async (req: ApiRequest, res: ApiResponse) => {
 		if (sendEmails?.length > 0) {
 			try {
 				await mailProcessUser({
-					...newUser?._doc,
+					...fieldsOf(newUser),
 					fullname: `${lastName} ${firstName}`,
 					email: sendEmails,
 					type: "new_reg_user",
@@ -640,7 +641,7 @@ export const confirmEmail2 = async (req: ApiRequest, res: ApiResponse) => {
 		if (otpCheck?.privilege === "agent") {
 			try {
 				let mailSend = await mailProcessUser({
-					...otpCheck?._doc,
+					...fieldsOf(otpCheck),
 					password,
 					type: "login",
 					subject: "Your login details",
@@ -1607,7 +1608,7 @@ export const RegisterAgent = async (req: ApiRequest, res: ApiResponse) => {
 
 		try {
 			let mailSend = await mailProcessUser({
-				...newUser?._doc,
+				...fieldsOf(newUser),
 			});
 
 			if (!mailSend && typeof mailSend !== "undefined")
@@ -2187,7 +2188,7 @@ export const resetActivities = async (req: ApiRequest, res: ApiResponse) => {
 
 			try {
 				let mailSend = await mailProcessUser({
-					...findUser?._doc,
+					...fieldsOf(findUser),
 					password,
 					type: "login",
 					subject: "Your login details",
@@ -2352,7 +2353,7 @@ export const deleteUser = async (req: ApiRequest, res: ApiResponse) => {
 
 		// The record of the deletion keeps who the person was, but never their password hash or e-mail code
 		// (the activity log is not a place for secrets, and nobody should read a deleted person's hash from it).
-		const { password: _hash, token: _code, ...snapshot } = findUser.toObject();
+		const { password: _hash, token: _code, ...snapshot } = snapshotOf(findUser);
 
 		const newActivity = await activityRepository.record({
 			user: req?.user?._id,
