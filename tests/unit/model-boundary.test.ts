@@ -16,8 +16,6 @@ const LEFT: Record<string, string[]> = {
 		"use-case",
 		"user",
 	],
-	"modules/keys/keys.controller.ts": ["apikey"],
-	"modules/notification/notification.controller.ts": ["notification", "user"],
 	"modules/upgrade/upgrade.controller.ts": ["become-agent", "use-case"],
 };
 
