@@ -25,6 +25,14 @@ const customersMatching = (search?: unknown) => ({
 		: {}),
 });
 
+/**
+ * A lookup value that is not a non-empty string is not a lookup: it finds nobody. A value read from a request body
+ * can be an object (`{"$ne": ""}`), and Mongoose passes an object in a filter on as a query operator, which
+ * matches "anyone" (ISS-0056). An empty string would match every person with no code at all.
+ */
+const text = (value: unknown): string | null =>
+	typeof value === "string" && value.length > 0 ? value : null;
+
 export const userRepository = {
 	/** One page of customers for an administrator (no password or code, with wallets) and how many match in all. */
 	pageOfCustomers: async (
@@ -63,14 +71,17 @@ export const userRepository = {
 	setContact: (id: unknown, patch: { telephone?: string; email?: string }) =>
 		UserModel.findByIdAndUpdate(id, patch),
 	/** The person signing in, by telephone or e-mail (any letter case), with everything the password check needs. */
-	findForSignIn: (identifier: string) =>
-		UserModel.findOne(
+	findForSignIn: async (identifier: string) => {
+		const id = text(identifier);
+		if (!id) return null;
+		return UserModel.findOne(
 			{
-				$or: [{ telephone: identifier }, { email: identifier?.toLowerCase() }],
+				$or: [{ telephone: id }, { email: id?.toLowerCase() }],
 			},
 			null,
 			inSession()
-		),
+		);
+	},
 	/** Notes that the person was just seen. */
 	touchLastVisited: (id: unknown) =>
 		UserModel.findOneAndUpdate(
@@ -96,16 +107,29 @@ export const userRepository = {
 	/** The person who is trying to log in, found by e-mail, with only the fields the suspension check needs. */
 	findForLogin: (email: string) =>
 		UserModel.findOne({ email }).select(SESSION_FIELDS),
-	findByEmail: (email: string) => UserModel.findOne({ email }),
+	findByEmail: async (email: string) =>
+		text(email) ? UserModel.findOne({ email: text(email) }) : null,
 	/** The agent (the one person who runs the system). */
 	findAgent: () => UserModel.findOne({ privilege: "agent" }),
-	findByTelephone: (telephone: string) => UserModel.findOne({ telephone }),
+	findByTelephone: async (telephone: string) =>
+		text(telephone) ? UserModel.findOne({ telephone: text(telephone) }) : null,
 	findByBvn: (bvn: string) => UserModel.findOne({ bvn }),
 	/** Somebody other than `id` who has this BVN (saving your own again is not a conflict). */
 	findByBvnExcept: (bvn: string, id: unknown) =>
 		UserModel.findOne({ bvn, _id: { $ne: id } }),
 	/** The person holding this one-time code (e-mail confirmation or password reset). */
-	findByToken: (token: string) => UserModel.findOne({ token }),
+	findByToken: async (token: string) =>
+		text(token) ? UserModel.findOne({ token: text(token) }) : null,
+	/** The person whose account is waiting for this e-mail code (a reset code, or a suspended account's, is not one). */
+	findAwaitingActivation: async (token: string) =>
+		text(token)
+			? UserModel.findOne({ token: text(token), isEmailVerified: false })
+			: null,
+	/** The person who asked for a password reset and holds this code (an activation code is not one). */
+	findAwaitingReset: async (token: string) =>
+		text(token)
+			? UserModel.findOne({ token: text(token), isToReset: true })
+			: null,
 	findByReferralCode: (referralCode: string) =>
 		UserModel.findOne({ referralCode }),
 	/** Everyone marked as an administrator, except the given e-mail addresses. */

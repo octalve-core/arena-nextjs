@@ -20,6 +20,9 @@ export class FailureLimiter {
 
 	private entry(key: string) {
 		const now = Date.now();
+		// keys that were only ever seen once (a scan over many addresses) must not pile up for ever
+		if (this.hits.size > 5000)
+			for (const [k, v] of this.hits) if (v.resetAt <= now) this.hits.delete(k);
 		let entry = this.hits.get(key);
 		if (!entry || entry.resetAt <= now) {
 			entry = { count: 0, resetAt: now + this.windowMs };
@@ -36,5 +39,9 @@ export class FailureLimiter {
 	}
 	succeed(key: string): void {
 		this.hits.delete(key);
+	}
+	/** Forgets every count (tests). */
+	reset(): void {
+		this.hits.clear();
 	}
 }

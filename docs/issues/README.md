@@ -61,5 +61,8 @@ Severity is a first estimate from reading the code. Items found by static analys
 | [ISS-0053](ISS-0053-a-customer-could-refund-themselves-by-deleting-a-pending-purchase.md)                 | High     | A customer could refund themselves by deleting a pending purchase the provider may still deliver                  | Fixed                                    |
 | [ISS-0054](ISS-0054-the-developer-endpoint-answered-500-to-a-malformed-header-and-could-be-guessed-at.md) | Medium   | The developer endpoint answered 500 to a malformed header and could be guessed at                                 | Fixed                                    |
 | [ISS-0055](ISS-0055-any-signed-in-person-could-delete-any-stored-file.md)                                 | High     | Any signed-in person could delete any stored file                                                                 | Fixed                                    |
+| [ISS-0056](ISS-0056-a-query-object-worked-as-a-code-and-a-reset-code-reactivated-a-suspended-account.md)  | High     | A query object worked as a code, and a reset code reactivated a suspended account                                 |
+| [ISS-0057](ISS-0057-the-five-digit-codes-could-be-guessed-at-the-mounts-call-rate.md)                     | High     | The five-digit codes could be guessed at the mount's call rate                                                    |
+| [ISS-0058](ISS-0058-anyone-could-have-a-flood-of-code-e-mails-sent-to-someone-else.md)                    | Medium   | Anyone could have a flood of code e-mails sent to someone else                                                    |
 
 New issue: copy [`template.md`](template.md).
