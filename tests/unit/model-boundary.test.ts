@@ -19,8 +19,6 @@ const LEFT: Record<string, string[]> = {
 	"modules/data/data.controller.ts": ["data-plan"],
 	"modules/direct/direct.controller.ts": ["education-plan"],
 	"modules/education/education.controller.ts": ["content", "education-plan"],
-	"modules/keys/keys.controller.ts": ["apikey"],
-	"modules/notification/notification.controller.ts": ["notification", "user"],
 	"modules/upgrade/upgrade.controller.ts": ["become-agent", "use-case"],
 };
 

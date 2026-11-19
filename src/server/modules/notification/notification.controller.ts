@@ -1,9 +1,9 @@
 import type { ApiRequest, ApiResponse } from "../../http/types";
 import { validationResult } from "express-validator";
 import { isValidObjectId } from "../../middleware/auth";
-import { APIfeatures, ErrorResponse, pagination } from "../../lib/api-helpers";
-import NotificationModel from "../../models/notification.model";
-import UserModel from "../../models/user.model";
+import { ErrorResponse, pagination } from "../../lib/api-helpers";
+import { notificationRepository } from "../../repositories/notification.repository";
+import { userRepository } from "../../repositories/user.repository";
 
 export const createNotify = async (req: ApiRequest, res: ApiResponse) => {
 	try {
@@ -18,9 +18,7 @@ export const createNotify = async (req: ApiRequest, res: ApiResponse) => {
 
 			if (!checkId) return ErrorResponse(res, 400, "Recipient id not valid");
 
-			sendTo = await UserModel.findById(recipients).select(
-				"_id privilege firstName lastName email telephone"
-			);
+			sendTo = await userRepository.findById(recipients);
 
 			if (!sendTo)
 				return ErrorResponse(
@@ -41,8 +39,8 @@ export const createNotify = async (req: ApiRequest, res: ApiResponse) => {
 
 		let allUsers = [];
 		if (multiple) {
-			let users = await UserModel.find(
-				req?.user?.privilege === "agent" ? {} : { privilege: "agent" }
+			let users = await userRepository.findByPrivilege(
+				req?.user?.privilege === "agent" ? undefined : "agent"
 			);
 			for (let i = 0; i < users.length; i++) {
 				allUsers?.push(users?.[i]?._id?.toString());
@@ -50,7 +48,7 @@ export const createNotify = async (req: ApiRequest, res: ApiResponse) => {
 		}
 
 		try {
-			var newNotification = new NotificationModel({
+			var newNotification = await notificationRepository.create({
 				user: req?.user?._id,
 				recipients: !multiple ? [sendTo?._id] : allUsers,
 				message,
@@ -60,7 +58,6 @@ export const createNotify = async (req: ApiRequest, res: ApiResponse) => {
 						: false
 					: false,
 			});
-			await newNotification.save();
 		} catch (error) {
 			console.log({ error: error.message });
 			return ErrorResponse(res, 400, error.message);
@@ -70,32 +67,26 @@ export const createNotify = async (req: ApiRequest, res: ApiResponse) => {
 			let checkId = isValidObjectId(reply);
 
 			if (checkId) {
-				let findReply = await NotificationModel?.findById(reply);
+				let findReply = await notificationRepository.findById(reply);
 				if (findReply) {
-					let notificationReply = await NotificationModel.findOne({
-						_id: reply,
-						recipients: [req?.user?._id],
-						type: "notification",
-					});
+					let notificationReply = await notificationRepository.findSentOnlyTo(
+						reply,
+						req?.user?._id
+					);
 
 					if (notificationReply) {
-						let noty = [...notificationReply?.isRead, req?.user?._id];
-						await NotificationModel.findOneAndUpdate(
-							{ _id: notificationReply?._id },
-							{
-								isRead: [...new Set(noty.map(item => item.toString()))],
-							}
+						await notificationRepository.addReader(
+							notificationReply,
+							"isRead",
+							req?.user?._id
 						);
 					}
 				}
 			}
 		}
 
-		let sendNotification = await NotificationModel.findById(
+		let sendNotification = await notificationRepository.findWithPeople(
 			newNotification?._id
-		).populate(
-			"user recipients",
-			"slug firstName lastName email isEmailVerified avatar privilege isVerified role active"
 		);
 
 		res.json({
@@ -135,54 +126,25 @@ export const getAllNotifications = async (
 					suggestions: typeArr,
 				},
 			]);
-		let find: any = {
-			type: "notification",
-		};
-
-		if (type === "incoming")
-			find = {
-				...find,
-				recipients: {
-					$in: [req?.user?._id?.toString()],
-				},
-			};
-		if (type === "outgoing")
-			find = {
-				...find,
-				user: req?.user?._id?.toString(),
-			};
-
-		let features = new APIfeatures(
-			NotificationModel.find(find),
-			req?.query,
-			"-createdAt"
-		)
-			.paginating()
-			.sorting();
-
-		let notifications = await features.query.populate(
-			"user recipients",
-			"slug firstName lastName email isEmailVerified avatar privilege isVerified role active"
-		);
+		let { data: notifications, total } =
+			type === "incoming"
+				? await notificationRepository.pageIncoming(req?.user?._id, req?.query)
+				: await notificationRepository.pageOutgoing(req?.user?._id, req?.query);
 
 		if (type === "incoming") {
 			if (notifications.length > 0) {
 				for (let i = 0; i < notifications.length; i++) {
-					let noty = [...notifications?.[i]?.isDeliveredTo, req?.user?._id];
-					await NotificationModel.findOneAndUpdate(
-						{ _id: notifications?.[i]?._id },
-						{
-							isDeliveredTo: [...new Set(noty.map(item => item.toString()))],
-						}
+					await notificationRepository.addReader(
+						notifications[i],
+						"isDeliveredTo",
+						req?.user?._id
 					);
 				}
 			}
 		}
 
-		let totalNotify = await NotificationModel.find(find);
-
 		let paginate = pagination(
-			totalNotify?.length,
+			total,
 			req?.query?.page,
 			req?.query?.limit,
 			notifications.length
@@ -210,28 +172,14 @@ export const getUserNotificationAdmin = async (
 			...req?.query,
 			limit: req?.query?.limit ? req?.query?.limit : 500,
 		};
-		let find: any = {
-			recipients: req?.params?.id,
-			fromAdmin: true,
-		};
-
-		let features = new APIfeatures(
-			NotificationModel.find(find),
-			req?.query,
-			"-createdAt"
-		)
-			.paginating()
-			.sorting();
-
-		let notifications = await features.query.populate(
-			"user recipients",
-			"slug firstName lastName email isEmailVerified avatar privilege isVerified role active"
-		);
-
-		let totalNotify = await NotificationModel.find(find);
+		let { data: notifications, total } =
+			await notificationRepository.pageForRecipient(
+				req?.params?.id,
+				req?.query
+			);
 
 		let paginate = pagination(
-			totalNotify?.length,
+			total,
 			req?.query?.page,
 			req?.query?.limit,
 			notifications.length
@@ -258,30 +206,22 @@ export const markAsRead = async (req: ApiRequest, res: ApiResponse) => {
 				error: errors.array(),
 			});
 
-		let notification = await NotificationModel.findOne({
-			_id: req.params.id,
-			recipients: {
-				$in: [req?.user?._id?.toString()],
-			},
-			type: "notification",
-		});
+		let notification = await notificationRepository.findAddressedTo(
+			req.params.id,
+			req?.user?._id
+		);
 
 		if (!notification) return ErrorResponse(res, 404, "Notification not found");
 
 		if (notification) {
-			let noty = [...notification?.isRead, req?.user?._id];
-			await NotificationModel.findOneAndUpdate(
-				{ _id: notification?._id },
-				{
-					isRead: [...new Set(noty.map(item => item.toString()))],
-				}
+			await notificationRepository.addReader(
+				notification,
+				"isRead",
+				req?.user?._id
 			);
 		}
 
-		let reNotif = await NotificationModel.findById(req?.params?.id).populate(
-			"user recipients",
-			"slug firstName lastName email isEmailVerified avatar privilege isVerified role active"
-		);
+		let reNotif = await notificationRepository.findWithPeople(req?.params?.id);
 
 		return res.json({ msg: "Notification marked", data: reNotif });
 	} catch (error) {
@@ -297,22 +237,7 @@ export const deleteNotificationsForMe = async (
 	res: ApiResponse
 ) => {
 	try {
-		var notifications = await NotificationModel.updateMany(
-			{
-				recipients: {
-					$in: [req?.user?._id?.toString()],
-				},
-				type: "notification",
-			},
-			{
-				// one $pull with all three arrays (three `$pull` keys in one literal: only the last one applied)
-				$pull: {
-					recipients: req?.user?._id,
-					isRead: req?.user?._id,
-					isDeliveredTo: req?.user?._id,
-				},
-			}
-		);
+		var notifications = await notificationRepository.removeFor(req?.user?._id);
 
 		if (!notifications)
 			return ErrorResponse(res, 404, "Notification not found");
@@ -328,20 +253,15 @@ export const deleteNotificationsForMe = async (
 
 export const markAllAsReadForMe = async (req: ApiRequest, res: ApiResponse) => {
 	try {
-		var notification = await NotificationModel.find({
-			recipients: {
-				$in: [req?.user?._id?.toString()],
-			},
-			type: "notification",
-		});
+		var notification = await notificationRepository.allAddressedTo(
+			req?.user?._id
+		);
 		if (notification.length > 0) {
 			for (let i = 0; i < notification.length; i++) {
-				let noty = [...notification?.[i]?.isRead, req?.user?._id];
-				await NotificationModel.findOneAndUpdate(
-					{ _id: notification?.[i]?._id },
-					{
-						isRead: [...new Set(noty.map(item => item.toString()))],
-					}
+				await notificationRepository.addReader(
+					notification[i],
+					"isRead",
+					req?.user?._id
 				);
 			}
 		}
@@ -362,30 +282,22 @@ export const markAsNotified = async (req: ApiRequest, res: ApiResponse) => {
 				error: errors.array(),
 			});
 
-		let notification = await NotificationModel.findOne({
-			_id: req.params.id,
-			recipients: {
-				$in: [req?.user?._id?.toString()],
-			},
-			type: "notification",
-		});
+		let notification = await notificationRepository.findAddressedTo(
+			req.params.id,
+			req?.user?._id
+		);
 
 		if (!notification) return ErrorResponse(res, 404, "Notification not found");
 
 		if (notification) {
-			let noty = [...notification?.isNotifiedTo, req?.user?._id];
-			await NotificationModel.findOneAndUpdate(
-				{ _id: notification?._id },
-				{
-					isNotifiedTo: [...new Set(noty.map(item => item.toString()))],
-				}
+			await notificationRepository.addReader(
+				notification,
+				"isNotifiedTo",
+				req?.user?._id
 			);
 		}
 
-		let reNotif = await NotificationModel.findById(req?.params?.id).populate(
-			"user recipients",
-			"slug firstName lastName email isEmailVerified avatar privilege isVerified role active"
-		);
+		let reNotif = await notificationRepository.findWithPeople(req?.params?.id);
 
 		return res.json({
 			msg: "Notification marked as notified to",
@@ -416,10 +328,10 @@ export const deleteNotifications = async (
 		if (!checkId)
 			return ErrorResponse(res, 400, "Notification not found", "id");
 
-		let findThisIn = await NotificationModel.findOne({
-			_id: id,
-			domain: req?.userDomain,
-		});
+		let findThisIn = await notificationRepository.findInDomain(
+			id,
+			req?.userDomain
+		);
 
 		if (!findThisIn)
 			return ErrorResponse(res, 404, "Notification not found", "id");
@@ -433,7 +345,7 @@ export const deleteNotifications = async (
 					"id"
 				);
 
-		await NotificationModel.findByIdAndDelete(findThisIn?._id, { new: true });
+		await notificationRepository.remove(findThisIn?._id);
 
 		res.json({
 			msg: "Notification successfully deleted",

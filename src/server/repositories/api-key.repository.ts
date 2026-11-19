@@ -12,4 +12,26 @@ export const apiKeyRepository = {
 		),
 	/** The person's key record (with the address the reseller wants to be told at). */
 	findForUser: (user: unknown) => ApikeyModel.findOne({ user }),
+	/** What the person is shown of their keys: both keys and the address. */
+	showFor: (user: unknown) =>
+		ApikeyModel.findOne({ user }).select("live_key test_key webhook"),
+	/** Does somebody already have this key? `kind` is the key's field. */
+	isTaken: async (kind: "test_key" | "live_key", key: string) =>
+		!!(await ApikeyModel.findOne({ [kind]: key })),
+	create: async (data: {
+		user: unknown;
+		test_key: string;
+		live_key: string;
+	}) => {
+		const doc = new ApikeyModel(data);
+		await doc.save();
+		return doc;
+	},
+	setKeys: (id: unknown, keys: { test_key: string; live_key: string }) =>
+		ApikeyModel.findByIdAndUpdate(id, keys),
+	setWebhook: (id: unknown, webhook: string) =>
+		ApikeyModel.findByIdAndUpdate(id, { webhook }, { new: true }),
+	/** (ISS-0048: the record has no such field, so nothing is stored.) */
+	setPrivilege: (id: unknown, privilege: string) =>
+		ApikeyModel.findByIdAndUpdate(id, { privilege }, { new: true }),
 };
