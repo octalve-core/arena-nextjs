@@ -9,6 +9,7 @@ import {
 } from "vitest";
 import mongoose from "mongoose";
 import moment from "moment";
+import { dataModel } from "../support/data";
 
 // ADR 0015, stage 1: the transactions module reads and changes transactions through repositories. These tests
 // drive the real controllers against a real MongoDB, and were written (and passed) BEFORE the move, so they
@@ -41,12 +42,12 @@ beforeAll(async () => {
 		await import("@/server/modules/transactions/transactions.controller");
 	({ ApiResponse } = await import("@/server/http/response"));
 	({ hmacSha512 } = await import("@/server/lib/webhook"));
-	User = (await import("@/server/models/user.model")).default;
-	Transaction = (await import("@/server/models/transaction.model")).default;
-	Wallet = (await import("@/server/models/wallet.model")).default;
-	History = (await import("@/server/models/wallet-history.model")).default;
-	Apikey = (await import("@/server/models/apikey.model")).default;
-	Webhook = (await import("@/server/models/webhook.model")).default;
+	User = await dataModel("user");
+	Transaction = await dataModel("transaction");
+	Wallet = await dataModel("wallet");
+	History = await dataModel("wallet-history");
+	Apikey = await dataModel("apikey");
+	Webhook = await dataModel("webhook");
 	for (const m of models()) await m.init();
 });
 afterAll(async () => {

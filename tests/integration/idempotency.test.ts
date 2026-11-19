@@ -8,6 +8,7 @@ import {
 	vi,
 } from "vitest";
 import mongoose from "mongoose";
+import { dataModel } from "../support/data";
 
 // ADR 0015, stage 1: the idempotency middleware keeps its records through a repository. It guards payments (a
 // retried request must not pay twice), so it is tested end to end against a real MongoDB, and was written (and
@@ -29,7 +30,7 @@ beforeAll(async () => {
 	({ paymentIdempotency: middleware } =
 		await import("@/server/middleware/idempotency"));
 	({ ApiResponse } = await import("@/server/http/response"));
-	Key = (await import("@/server/models/idempotency-key.model")).default;
+	Key = await dataModel("idempotency-key");
 	await Key.init();
 });
 afterAll(async () => {

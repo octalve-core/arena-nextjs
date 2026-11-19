@@ -9,6 +9,7 @@ import {
 } from "vitest";
 import jwt from "jsonwebtoken";
 import mongoose from "mongoose";
+import { dataModel } from "../support/data";
 
 // AUTHORIZATION AUDIT. Every route registered on every router is enumerated (Router#routes), and each one must be
 // in exactly one of the reviewed lists below. A route nobody has decided about has no entry, so it is treated as
@@ -224,7 +225,7 @@ beforeAll(async () => {
 	limiters = await import("@/server/middleware/rate-limiter");
 	const { default: connectDB } = await import("@/server/lib/db");
 	await connectDB();
-	User = (await import("@/server/models/user.model")).default;
+	User = await dataModel("user");
 	await User.init();
 	routes = app.mounts.flatMap(m =>
 		m.router.routes().map(r => {

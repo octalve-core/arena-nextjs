@@ -8,6 +8,7 @@ import {
 	vi,
 } from "vitest";
 import mongoose from "mongoose";
+import { dataModel } from "../support/data";
 
 // ADR 0015, stage 1: the notification module reads and changes notifications through repositories. These tests
 // drive the real controllers against a real MongoDB, and were written (and passed) BEFORE the move.
@@ -28,8 +29,8 @@ beforeAll(async () => {
 	controller =
 		await import("@/server/modules/notification/notification.controller");
 	({ ApiResponse } = await import("@/server/http/response"));
-	User = (await import("@/server/models/user.model")).default;
-	Notification = (await import("@/server/models/notification.model")).default;
+	User = await dataModel("user");
+	Notification = await dataModel("notification");
 	for (const m of [User, Notification]) await m.init();
 });
 afterAll(async () => {

@@ -9,6 +9,7 @@ import {
 } from "vitest";
 import jwt from "jsonwebtoken";
 import mongoose from "mongoose";
+import { dataModel } from "../support/data";
 
 // ADR 0015, stage 1: the site's own content and switches (FAQs, the contact form, the commission settings and the
 // feature switches) are read and changed through repositories. Their handlers sit on the routers, so these tests
@@ -37,11 +38,11 @@ beforeAll(async () => {
 	({ handleApi } = await import("@/server/http/app"));
 	const { default: connectDB } = await import("@/server/lib/db");
 	await connectDB();
-	User = (await import("@/server/models/user.model")).default;
-	Faq = (await import("@/server/models/faq.model")).default;
-	Contact = (await import("@/server/models/contact.model")).default;
-	Settings = (await import("@/server/models/settings.model")).default;
-	UseCase = (await import("@/server/models/use-case.model")).default;
+	User = await dataModel("user");
+	Faq = await dataModel("faq");
+	Contact = await dataModel("contact");
+	Settings = await dataModel("settings");
+	UseCase = await dataModel("use-case");
 	for (const m of models()) await m.init();
 });
 afterAll(async () => {

@@ -8,6 +8,7 @@ import {
 	vi,
 } from "vitest";
 import mongoose from "mongoose";
+import { dataModel } from "../support/data";
 
 // ISS-0041: a card payment the customer reports from the app (verify by reference) is credited once per provider
 // reference, on its own, when asked again, and together with the provider's webhook for the same payment.
@@ -58,11 +59,11 @@ beforeAll(async () => {
 	controller = await import("@/server/modules/wallet/wallet.controller");
 	({ ApiResponse } = await import("@/server/http/response"));
 	({ hmacSha512 } = await import("@/server/lib/webhook"));
-	Wallet = (await import("@/server/models/wallet.model")).default;
-	History = (await import("@/server/models/wallet-history.model")).default;
-	Pending = (await import("@/server/models/pending-history.model")).default;
-	UseCase = (await import("@/server/models/use-case.model")).default;
-	User = (await import("@/server/models/user.model")).default;
+	Wallet = await dataModel("wallet");
+	History = await dataModel("wallet-history");
+	Pending = await dataModel("pending-history");
+	UseCase = await dataModel("use-case");
+	User = await dataModel("user");
 	for (const model of [Wallet, History, Pending, UseCase, User])
 		await model.init();
 });

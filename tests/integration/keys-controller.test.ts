@@ -8,6 +8,7 @@ import {
 	vi,
 } from "vitest";
 import mongoose from "mongoose";
+import { dataModel } from "../support/data";
 
 // ADR 0015, stage 1: the reseller API keys are read and changed through a repository. These tests drive the
 // real controllers against a real MongoDB, and were written (and passed) BEFORE the move.
@@ -40,8 +41,8 @@ beforeAll(async () => {
 	await connectDB();
 	controller = await import("@/server/modules/keys/keys.controller");
 	({ ApiResponse } = await import("@/server/http/response"));
-	User = (await import("@/server/models/user.model")).default;
-	Apikey = (await import("@/server/models/apikey.model")).default;
+	User = await dataModel("user");
+	Apikey = await dataModel("apikey");
 	for (const m of [User, Apikey]) await m.init();
 });
 afterAll(async () => {

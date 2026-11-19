@@ -9,6 +9,7 @@ import {
 } from "vitest";
 import jwt from "jsonwebtoken";
 import mongoose from "mongoose";
+import { dataModel } from "../support/data";
 
 // ISS-0047 and ISS-0052: what a customer may do with other people's transactions and wallet history, through the
 // real dispatcher (real routes, real tokens) against a real MongoDB. The handlers' own tests are in
@@ -29,11 +30,10 @@ beforeAll(async () => {
 	({ handleApi } = await import("@/server/http/app"));
 	const { default: connectDB } = await import("@/server/lib/db");
 	await connectDB();
-	User = (await import("@/server/models/user.model")).default;
-	Wallet = (await import("@/server/models/wallet.model")).default;
-	Transaction = (await import("@/server/models/transaction.model")).default;
-	WalletHistory = (await import("@/server/models/wallet-history.model"))
-		.default;
+	User = await dataModel("user");
+	Wallet = await dataModel("wallet");
+	Transaction = await dataModel("transaction");
+	WalletHistory = await dataModel("wallet-history");
 	for (const m of models()) await m.init();
 });
 afterAll(async () => {

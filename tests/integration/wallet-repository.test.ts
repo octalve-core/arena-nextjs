@@ -8,6 +8,7 @@ import {
 	vi,
 } from "vitest";
 import mongoose from "mongoose";
+import { dataModel } from "../support/data";
 
 // Atomicity is a database property, so it is tested against a real MongoDB with genuinely concurrent calls.
 // (A fake that reads then writes would pass a test that real Mongo would fail.)
@@ -26,7 +27,7 @@ beforeAll(async () => {
 	await connectDB();
 	({ walletRepository } =
 		await import("@/server/repositories/wallet.repository"));
-	Wallet = (await import("@/server/models/wallet.model")).default;
+	Wallet = await dataModel("wallet");
 	await Wallet.init();
 });
 afterAll(async () => {

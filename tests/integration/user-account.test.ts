@@ -9,6 +9,7 @@ import {
 } from "vitest";
 import bcrypt from "bcryptjs";
 import mongoose from "mongoose";
+import { dataModel } from "../support/data";
 
 // ADR 0015, stage 1: the signed-in person's own account (profile, picture, password), the administrator's
 // suspend/switch of a customer, the manual bank accounts and resending the e-mail code go through repositories.
@@ -58,12 +59,11 @@ beforeAll(async () => {
 	await connectDB();
 	controller = await import("@/server/modules/user/user.controller");
 	({ ApiResponse } = await import("@/server/http/response"));
-	User = (await import("@/server/models/user.model")).default;
-	Content = (await import("@/server/models/content.model")).default;
-	ManualAccount = (await import("@/server/models/manual-account.model"))
-		.default;
-	Activity = (await import("@/server/models/activity.model")).default;
-	Wallet = (await import("@/server/models/wallet.model")).default;
+	User = await dataModel("user");
+	Content = await dataModel("content");
+	ManualAccount = await dataModel("manual-account");
+	Activity = await dataModel("activity");
+	Wallet = await dataModel("wallet");
 	for (const m of [User, Content, ManualAccount, Activity, Wallet])
 		await m.init();
 	hash = await bcrypt.hash(PASSWORD, 4);
