@@ -109,28 +109,30 @@ model User {
 }
 
 model Wallet {
-  id              String   @id @db.VarChar(24)
+  id                     String   @id @db.VarChar(24)
   /// Made by mongoose-slug-updater today (wallet id and balance); the repository must make it, or drop it.
-  slug            String?  @unique
-  wallet_id       String   @unique
-  external_cebiz  String   @default("")
-  userId          String?  @unique @map("user_id") @db.VarChar(24)
+  slug                   String?  @unique
+  wallet_id              String   @unique
+  external_cebiz         String   @default("")
+  userId                 String?  @unique @map("user_id") @db.VarChar(24)
   // Four pockets, each with a test-domain twin. No `CHECK (>= 0)`: the agent may record a purchase that already
   // happened, which can take a balance below zero; only a guarded debit refuses to.
-  bonus           Decimal  @default(0) @db.Decimal(14, 2)
-  referral        Decimal  @default(0) @db.Decimal(14, 2)
-  commission      Decimal  @default(0) @db.Decimal(14, 2)
-  available       Decimal  @default(0) @db.Decimal(14, 2)
-  test_bonus      Decimal  @default(0) @db.Decimal(14, 2)
-  test_referral   Decimal  @default(0) @db.Decimal(14, 2)
-  test_commission Decimal  @default(0) @db.Decimal(14, 2)
-  test_available  Decimal  @default(0) @db.Decimal(14, 2)
-  statusText      String   @default("active") @map("status_text")
-  status          Boolean  @default(true)
-  wallet_pin      String   @default("")
-  monnifyAccount  Json?    @map("monnify_account")
-  createdAt       DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
-  updatedAt       DateTime @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(3)
+  bonus                  Decimal  @default(0) @db.Decimal(14, 2)
+  referral               Decimal  @default(0) @db.Decimal(14, 2)
+  commission             Decimal  @default(0) @db.Decimal(14, 2)
+  available              Decimal  @default(0) @db.Decimal(14, 2)
+  test_bonus             Decimal  @default(0) @db.Decimal(14, 2)
+  test_referral          Decimal  @default(0) @db.Decimal(14, 2)
+  test_commission        Decimal  @default(0) @db.Decimal(14, 2)
+  test_available         Decimal  @default(0) @db.Decimal(14, 2)
+  statusText             String   @default("active") @map("status_text")
+  status                 Boolean  @default(true)
+  wallet_pin             String   @default("")
+  monnifyAccount         Json?    @map("monnify_account")
+  /// The identity details a customer gave a virtual-account provider (an object whose shape is the provider's).
+  customeridentification Json?
+  createdAt              DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt              DateTime @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(3)
 
   /// Restrict: removing a person never removes a wallet that still exists (the app removes the wallet first, as the
   /// Mongo code did).
@@ -305,6 +307,8 @@ model PendingHistory {
   id         String   @id @db.VarChar(24)
   amount     Decimal  @default(0) @db.Decimal(14, 2)
   data       Json
+  /// The bank details a funding carried (an object whose shape is the provider's).
+  banks      Json?
   userId     String?  @map("user_id") @db.VarChar(24)
   status     Boolean  @default(false)
   statusText String   @default("pending") @map("status_text")
@@ -438,6 +442,8 @@ model Notification {
   isDeliveredTo String[] @default([]) @map("is_delivered_to")
   isNotifiedTo  String[] @default([]) @map("is_notified_to")
   priority      Boolean  @default(false)
+  /// True when an agent or the system sent it, so the agent's notification list can tell the company's messages from the rest (ISS-0048).
+  fromAdmin     Boolean  @default(false) @map("from_admin")
   type          String   @default("notification")
   title         String   @default("notification")
   domain        String   @default("live")
