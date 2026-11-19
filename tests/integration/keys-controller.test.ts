@@ -106,7 +106,6 @@ const handlers = () =>
 	[
 		controller.fetchApikey,
 		controller.generateApikey,
-		controller.upgradeUserApikey,
 		controller.addWebookApikey,
 		controller.removeWebookApikey,
 	] as const;
@@ -228,30 +227,6 @@ describe("making keys (generateApikey)", () => {
 			live_key: "sk_live_freshlive",
 		});
 		expect(queued).toHaveLength(0);
-	});
-});
-
-describe("the reseller upgrade (upgradeUserApikey)", () => {
-	it("needs keys first", async () => {
-		const ada = await person();
-		const r = await call(controller.upgradeUserApikey, as(ada));
-		expect(r.status).toBe(404);
-		expect(r.body.error[0].msg).toBe("User have not generated any api key yet");
-	});
-
-	it("LEGACY (ISS-0048): answers that the key was upgraded but stores nothing, because the record has no `privilege` field", async () => {
-		const ada = await person();
-		await keyOf(ada);
-		const before = await row(ada);
-		const r = await call(controller.upgradeUserApikey, {
-			...as(ada),
-			method: "PUT",
-		});
-		expect(r.status).toBe(200);
-		expect(r.body.msg).toBe("Api key upgraded successfully");
-		const after = await row(ada);
-		expect(after.privilege).toBeUndefined();
-		expect(after.test_key).toBe(before.test_key);
 	});
 });
 

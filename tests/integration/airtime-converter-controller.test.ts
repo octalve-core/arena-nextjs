@@ -142,9 +142,12 @@ describe("the conversions list (getConverterHistory)", () => {
 			firstName: "Conv",
 			email: ada.email,
 		});
-		// LEGACY (ISS-0050): `populate("user")` takes the WHOLE user record, the password hash and the BVN included
-		expect(mine.body.data[0].user.password).toBe("x");
-		expect(mine.body.data[0].user.bvn).toBe(ada.bvn);
+		// ISS-0050 (fixed): only what the screens show about the person, never the password hash or the BVN
+		expect(Object.keys(mine.body.data[0].user).sort()).toEqual(
+			["_id", "email", "firstName", "lastName", "telephone"].sort()
+		);
+		expect(mine.body.data[0].user.password).toBeUndefined();
+		expect(mine.body.data[0].user.bvn).toBeUndefined();
 		expect(mine.body.paginate).toMatchObject({
 			total: 2,
 			result: 2,
@@ -155,8 +158,13 @@ describe("the conversions list (getConverterHistory)", () => {
 		expect(all.body.data.map((c: any) => String(c._id)).sort()).toEqual(
 			[recent, old, theirs].map(c => String(c._id)).sort()
 		);
-		// ... and an agent gets everyone's (ISS-0050)
-		expect(all.body.data.every((c: any) => c.user.password === "x")).toBe(true);
+		// ... and an agent gets everyone's, with the same few fields about each person (ISS-0050)
+		expect(
+			all.body.data.every(
+				(c: any) => c.user.password === undefined && c.user.bvn === undefined
+			)
+		).toBe(true);
+		expect(JSON.stringify(all.body)).not.toContain(ada.bvn);
 	});
 
 	it("pages and sorts as asked", async () => {
@@ -493,6 +501,10 @@ describe("declining a conversion (declinedUpdate)", () => {
 			reason: "no airtime received",
 		});
 		expect(r.body.data.user.firstName).toBe("Ada");
+		// ISS-0050: and only what the screens show about them
+		expect(Object.keys(r.body.data.user).sort()).toEqual(
+			["_id", "email", "firstName", "lastName", "telephone"].sort()
+		);
 		const all = await Conversion.find({}).sort("createdAt").lean();
 		expect(all.map((x: any) => x.statusText)).toEqual(["pending", "declined"]);
 	});

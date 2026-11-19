@@ -572,16 +572,19 @@ describe("deleting a transaction", () => {
 		expect(s.transactions).toHaveLength(0);
 	});
 
-	it("a delivered transaction cannot be deleted, and nobody can delete one of their own through this", async () => {
+	it("a delivered transaction cannot be deleted, and a customer cannot delete somebody else's (ISS-0047)", async () => {
 		const done = seedTransaction();
 		expect(error(await del(done._id))).toMatchObject({ param: "status" });
-		const mine = seedTransaction({
+		// somebody else's is answered exactly like one that does not exist (it used to be the other way round:
+		// a customer was refused their OWN and allowed anyone else's)
+		const theirs = seedTransaction({
+			user: "bola",
 			status: false,
 			code: 300,
 			properties: { resData: { code: 300 } },
 		});
-		expect(error(await del(mine._id, "tunde")).msg).toBe(
-			"Transaction not found for user transaction"
+		expect(error(await del(theirs._id, "tunde")).msg).toBe(
+			"Transaction not found"
 		);
 		expect(
 			(

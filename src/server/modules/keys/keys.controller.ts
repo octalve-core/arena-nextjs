@@ -92,45 +92,6 @@ export const generateApikey = async (req: ApiRequest, res: ApiResponse) => {
 	}
 };
 
-export const upgradeUserApikey = async (req: ApiRequest, res: ApiResponse) => {
-	try {
-		if (req?.userAuth === "api")
-			return ErrorResponse(
-				res,
-				400,
-				"This service not available for api channel",
-				"auth"
-			);
-		if (req?.userDomain === "test")
-			return ErrorResponse(
-				res,
-				400,
-				"This service not available for test channel",
-				"domain"
-			);
-		let keys = await apiKeyRepository.findForUser(req?.user?._id);
-
-		if (!keys)
-			return ErrorResponse(
-				res,
-				404,
-				"User have not generated any api key yet",
-				"key"
-			);
-
-		await apiKeyRepository.setPrivilege(keys?._id, "reseller");
-
-		res.json({
-			msg: "Api key upgraded successfully",
-		});
-	} catch (error) {
-		console.log(error.message);
-		return res.status(500).json({
-			error: [{ msg: `Server Error: ${error.message}`, param: "server" }],
-		});
-	}
-};
-
 export const addWebookApikey = async (req: ApiRequest, res: ApiResponse) => {
 	try {
 		if (req?.userAuth === "api")

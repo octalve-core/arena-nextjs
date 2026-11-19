@@ -1,6 +1,6 @@
 # ISS-0045 — a search that matches nobody lists everything in the funding lists
 
-Severity: Low · Status: Open
+Severity: Low · Status: Fixed
 Affects: `GET /api/v1/wallet/manual-approval` (funds waiting for the agent) and `GET /api/v1/wallet/funding-history` (fundings by provider)
 Where: `src/server/repositories/pending-history.repository.ts`, `withSearch` (was in `wallet.controller`)
 
@@ -19,3 +19,7 @@ When the search is given and no condition can match, answer an empty list (an im
 ## How it was found
 
 Writing the tests for the wallet lists (the same behaviour in the code before and after the move to repositories). It is pinned in `tests/integration/wallet-lists.test.ts` as `LEGACY (ISS-0045)`: the test must be changed with the fix.
+
+## Fixed in
+
+Branch `fix/security-and-legacy-issues` (pull request into `dev`). A search that matches nobody now lists nobody (`withSearch` in `pending-history.repository.ts` answers an impossible condition, `_id $in []`), with a total of zero. The two `LEGACY (ISS-0045)` assertions in `tests/integration/wallet-lists.test.ts` now assert the empty list and the zero total.

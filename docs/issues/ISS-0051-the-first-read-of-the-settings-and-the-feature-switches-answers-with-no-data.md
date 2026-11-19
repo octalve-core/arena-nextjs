@@ -1,6 +1,6 @@
 # ISS-0051 — the first read of the commission settings and of the feature switches answers with no data
 
-Severity: Low · Status: Open
+Severity: Low · Status: Fixed
 Affects: `GET /api/v1/settings` and `GET /api/v1/usecase` (the first call on a database that has neither record)
 Where: `src/server/modules/settings/settings.routes.ts` and `src/server/modules/usecase/usecase.routes.ts`, the `GET` handlers
 
@@ -21,3 +21,7 @@ Answer with the record that was just created (`newSet` / `newUseCase`), or creat
 ## How it was found
 
 Writing the tests for the settings and the feature switches before moving them to repositories.
+
+## Fixed in
+
+Branch `fix/security-and-legacy-issues` (pull request into `dev`). Both `GET` handlers answer the record they just created (`newSet` / `newUseCase`) instead of the empty list's first element. `tests/integration/site-content.test.ts` asserts the defaults on the very first read.

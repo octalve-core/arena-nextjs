@@ -1,3 +1,4 @@
+import { limitCodeRequests } from "../../middleware/code-request-limit";
 import { Router } from "../../http/router";
 import { PASSWORD_RULE, passwordProblem } from "../../../shared/password";
 import { check, param, query } from "express-validator";
@@ -79,13 +80,14 @@ router.put(
 router
 	.route("/reset-password")
 	.put(
+		limitCodeRequests,
 		UserLoginTimer,
-		[check("email", "Email required").isEmail()],
+		[check("email", "Email required").isString().bail().isEmail()],
 		resetPasswordUser
 	)
 	.post(
 		[
-			check("otp", "Otp token required").notEmpty(),
+			check("otp", "Otp token required").isString().bail().notEmpty(),
 			check("password").custom(value => {
 				if (passwordProblem(value)) throw new Error(PASSWORD_RULE);
 				return true;
@@ -97,13 +99,16 @@ router
 router.route("/login").post(
 	UserAuthNonNecessary,
 	[
-		check("email", "Email/Telephone detail is required").notEmpty(),
-		check(
-			"password",
-			"Password length required of minimum length of 6"
-		).isLength({
-			min: 6,
-		}),
+		check("email", "Email/Telephone detail is required")
+			.isString()
+			.bail()
+			.notEmpty(),
+		check("password", "Password length required of minimum length of 6")
+			.isString()
+			.bail()
+			.isLength({
+				min: 6,
+			}),
 	],
 	LoginUser
 );
@@ -113,11 +118,19 @@ router.route("/login").post(
 // this route does not have.)
 router.put("/updateBvn", UserAuth, updateBvn);
 
-router.post("/otp", [check("otp", "Otp required").notEmpty()], confirmEmail2);
+router.post(
+	"/otp",
+	[check("otp", "Otp required").isString().bail().notEmpty()],
+	confirmEmail2
+);
 
 router
 	.route("/resend-otp")
-	.patch([check("email", "Email required").isEmail()], resendOtp);
+	.patch(
+		limitCodeRequests,
+		[check("email", "Email required").isString().bail().isEmail()],
+		resendOtp
+	);
 
 router.post(
 	"/register-agent",

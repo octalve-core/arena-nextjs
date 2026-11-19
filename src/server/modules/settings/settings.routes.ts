@@ -26,7 +26,7 @@ router
 				newSet = settings[0];
 			}
 
-			res.json({ data: settings[0] });
+			res.json({ data: newSet });
 		} catch (error) {
 			console.log(error.message);
 			return res.status(500).json({

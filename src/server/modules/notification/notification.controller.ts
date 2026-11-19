@@ -52,6 +52,7 @@ export const createNotify = async (req: ApiRequest, res: ApiResponse) => {
 				user: req?.user?._id,
 				recipients: !multiple ? [sendTo?._id] : allUsers,
 				message,
+				fromAdmin: req?.user?.privilege === "agent",
 				priority: multiple
 					? req?.user?.privilege === "agent"
 						? true

@@ -288,8 +288,11 @@ describe("the commission settings", () => {
 		expect(await Settings.countDocuments()).toBe(0);
 		const r = await api("/settings", { as: ada });
 		expect(r.status).toBe(200);
-		// LEGACY (ISS-0051): the very first read answers no data (it reads from the list as it was before the default was made)
-		expect(r.body.data).toBeUndefined();
+		// ISS-0051 (fixed): the very first read answers the defaults it just made
+		expect(r.body.data).toMatchObject({
+			minimumDeposit: 3000,
+			mtnCommission: 2,
+		});
 		expect(await Settings.countDocuments()).toBe(1);
 		const again = await api("/settings", { as: ada });
 		expect(again.body.data).toMatchObject({
@@ -359,8 +362,11 @@ describe("the feature switches (usecase)", () => {
 		expect(await UseCase.countDocuments()).toBe(0);
 		const first = await api("/usecase", { as: ada });
 		expect(first.status).toBe(200);
-		// LEGACY (ISS-0051): the very first read answers no data
-		expect(first.body.data).toBeUndefined();
+		// ISS-0051 (fixed): the very first read answers the defaults it just made
+		expect(first.body.data).toMatchObject({
+			registration: "enable",
+			airtimeToCashMax: 5000,
+		});
 		expect(await UseCase.countDocuments()).toBe(1);
 		const again = await api("/usecase", { as: ada });
 		expect(again.body.data).toMatchObject({

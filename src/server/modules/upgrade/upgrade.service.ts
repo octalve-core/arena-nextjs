@@ -42,6 +42,7 @@ async function tell(ctx: ActorContext, recipient: unknown, message: string) {
 			recipients: [recipient],
 			message,
 			priority: true,
+			fromAdmin: true, // the agent's decision
 		});
 	} catch (error) {
 		console.log({ error: error.message });

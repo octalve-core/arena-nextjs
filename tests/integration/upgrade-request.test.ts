@@ -321,3 +321,29 @@ describe("the agent's list of requests (getBecomeAnAgentTopUser)", () => {
 		);
 	});
 });
+
+describe("the agent's decision is a notice from an agent (ISS-0048)", () => {
+	it("declining a request tells the customer, marked as sent by an agent", async () => {
+		await UseCase.create({});
+		const boss = await person({ privilege: "agent", isAdmin: true });
+		const ada = await person();
+		await wallet(ada);
+		const req = await Request.create({
+			user: ada._id,
+			businessName: "Ada Stores",
+			stateOfResidence: "Lagos",
+			privilege: "reseller",
+		});
+		const r = await call(controller.declineBecomeAnAgentTopUser, {
+			...as(boss),
+			method: "POST",
+			params: { id: String(req._id) },
+			body: { reason: "incomplete details" },
+		});
+		expect(r.status).toBe(200);
+		const told = await Notification.findOne({}).lean();
+		expect(told).toMatchObject({ fromAdmin: true, priority: true });
+		expect(told.recipients.map(String)).toEqual([String(ada._id)]);
+		expect(String(told.user)).toBe(String(boss._id));
+	});
+});
