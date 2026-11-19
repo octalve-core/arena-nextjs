@@ -425,7 +425,7 @@ describe.each(Object.entries(MODELS))("%s", (file, { model: modelName }) => {
 		};
 		const wantedUnique: string[][] = [["id"]];
 		const wantedIndex: string[][] = [];
-		for (const [keys, options] of schema.indexes() as [
+		for (const [keys, options] of schema.indexes() as unknown as [
 			Record<string, number>,
 			any,
 		][]) {
