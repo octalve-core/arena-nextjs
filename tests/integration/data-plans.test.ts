@@ -8,6 +8,7 @@ import {
 	vi,
 } from "vitest";
 import mongoose from "mongoose";
+import { dataModel } from "../support/data";
 
 // ADR 0015, stage 1: the agent's data price list is read and changed through a repository. These tests drive the
 // real controllers against a real MongoDB (only the provider's price list is stood in for), and were written
@@ -33,7 +34,7 @@ beforeAll(async () => {
 	await connectDB();
 	controller = await import("@/server/modules/data/data.controller");
 	({ ApiResponse } = await import("@/server/http/response"));
-	DataPlan = (await import("@/server/models/data-plan.model")).default;
+	DataPlan = await dataModel("data-plan");
 	await DataPlan.init();
 });
 afterAll(async () => {

@@ -8,6 +8,7 @@ import {
 	vi,
 } from "vitest";
 import mongoose from "mongoose";
+import { dataModel } from "../support/data";
 
 // ADR 0015, stage 1: the wallet's lists (history, funds waiting for approval, manual entries, bonuses, funding by
 // provider) and the saved cards are read through repositories. Real MongoDB, real controller: what comes back for
@@ -33,14 +34,12 @@ beforeAll(async () => {
 	await connectDB();
 	controller = await import("@/server/modules/wallet/wallet.controller");
 	({ ApiResponse } = await import("@/server/http/response"));
-	User = (await import("@/server/models/user.model")).default;
-	WalletHistory = (await import("@/server/models/wallet-history.model"))
-		.default;
-	PendingHistory = (await import("@/server/models/pending-history.model"))
-		.default;
-	Bonus = (await import("@/server/models/bonus.model")).default;
-	Card = (await import("@/server/models/card.model")).default;
-	Wallet = (await import("@/server/models/wallet.model")).default;
+	User = await dataModel("user");
+	WalletHistory = await dataModel("wallet-history");
+	PendingHistory = await dataModel("pending-history");
+	Bonus = await dataModel("bonus");
+	Card = await dataModel("card");
+	Wallet = await dataModel("wallet");
 	for (const m of [User, WalletHistory, PendingHistory, Bonus, Card, Wallet])
 		await m.init();
 });

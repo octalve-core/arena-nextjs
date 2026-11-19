@@ -9,6 +9,7 @@ import {
 } from "vitest";
 import bcrypt from "bcryptjs";
 import mongoose from "mongoose";
+import { dataModel } from "../support/data";
 
 // ADR 0015, stage 1: registering, confirming the e-mail code, resetting a password and saving a BVN go through
 // repositories. Run against a real MongoDB through the real controller; what the database holds afterwards is
@@ -43,11 +44,11 @@ beforeAll(async () => {
 	await connectDB();
 	controller = await import("@/server/modules/user/user.controller");
 	({ ApiResponse } = await import("@/server/http/response"));
-	User = (await import("@/server/models/user.model")).default;
-	UseCase = (await import("@/server/models/use-case.model")).default;
-	Wallet = (await import("@/server/models/wallet.model")).default;
-	Referral = (await import("@/server/models/referral.model")).default;
-	Activity = (await import("@/server/models/activity.model")).default;
+	User = await dataModel("user");
+	UseCase = await dataModel("use-case");
+	Wallet = await dataModel("wallet");
+	Referral = await dataModel("referral");
+	Activity = await dataModel("activity");
 	for (const model of [User, UseCase, Wallet, Referral, Activity])
 		await model.init();
 });

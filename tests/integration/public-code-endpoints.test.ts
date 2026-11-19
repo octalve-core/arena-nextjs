@@ -9,6 +9,7 @@ import {
 } from "vitest";
 import bcrypt from "bcryptjs";
 import mongoose from "mongoose";
+import { dataModel } from "../support/data";
 
 // ISS-0056, ISS-0057, ISS-0058: the open endpoints that take or send an e-mailed code, driven through the real
 // dispatcher (validators, limiter, handler) against a real MongoDB.
@@ -37,9 +38,9 @@ beforeAll(async () => {
 	({ resetCodeLimits } = await import("@/server/lib/code-limits"));
 	const { default: connectDB } = await import("@/server/lib/db");
 	await connectDB();
-	User = (await import("@/server/models/user.model")).default;
-	Wallet = (await import("@/server/models/wallet.model")).default;
-	UseCase = (await import("@/server/models/use-case.model")).default;
+	User = await dataModel("user");
+	Wallet = await dataModel("wallet");
+	UseCase = await dataModel("use-case");
 	for (const m of [User, Wallet, UseCase]) await m.init();
 });
 afterAll(async () => {

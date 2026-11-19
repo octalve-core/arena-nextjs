@@ -8,6 +8,7 @@ import {
 	vi,
 } from "vitest";
 import mongoose from "mongoose";
+import { dataModel } from "../support/data";
 
 // ADR 0015, stage 1: a customer's request to become a reseller or top user is read and written through
 // repositories. These tests drive the real controllers against a real MongoDB, and were written (and passed)
@@ -29,11 +30,11 @@ beforeAll(async () => {
 	await connectDB();
 	controller = await import("@/server/modules/upgrade/upgrade.controller");
 	({ ApiResponse } = await import("@/server/http/response"));
-	User = (await import("@/server/models/user.model")).default;
-	Wallet = (await import("@/server/models/wallet.model")).default;
-	Request = (await import("@/server/models/become-agent.model")).default;
-	UseCase = (await import("@/server/models/use-case.model")).default;
-	Notification = (await import("@/server/models/notification.model")).default;
+	User = await dataModel("user");
+	Wallet = await dataModel("wallet");
+	Request = await dataModel("become-agent");
+	UseCase = await dataModel("use-case");
+	Notification = await dataModel("notification");
 	for (const m of models()) await m.init();
 });
 afterAll(async () => {
