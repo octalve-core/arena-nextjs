@@ -1,6 +1,6 @@
 import type { ApiRequest, ApiResponse, NextFn } from "../http/types";
 import jwt from "jsonwebtoken";
-import mongoose from "mongoose";
+import { isId } from "../lib/new-id";
 import { ErrorResponse } from "../lib/api-helpers";
 import { coundownTimer } from "../lib/countdown";
 import { FailureLimiter, sameSecret } from "../lib/secret-gate";
@@ -300,15 +300,7 @@ export const UserLoginTimer = async (
 };
 
 // Validator function
-export const isValidObjectId = id => {
-	const { ObjectId } = mongoose.Types;
-
-	if (ObjectId.isValid(id)) {
-		if (String(new ObjectId(id)) === id) return true;
-		return false;
-	}
-	return false;
-};
+export const isValidObjectId = (id: unknown): boolean => isId(id);
 
 /** Wrong developer credentials per address: the developer password cannot be guessed at the mount's call rate. */
 const devFailures = new FailureLimiter(5, 5 * 60_000);

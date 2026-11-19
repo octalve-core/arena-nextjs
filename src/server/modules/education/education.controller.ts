@@ -11,6 +11,7 @@ import { educationRepository } from "../../repositories/education.repository";
 import { contentRepository } from "../../repositories/content.repository";
 import { isValidObjectId } from "../../middleware/auth";
 
+import { fieldsOf } from "../../repositories/plain";
 export const buyEducationPlan = async (req: ApiRequest, res: ApiResponse) => {
 	try {
 		const usecase = await requireService("education");
@@ -42,7 +43,7 @@ export const buyEducationPlan = async (req: ApiRequest, res: ApiResponse) => {
 							type: transaction?.type,
 							message: transaction?.statusText,
 						}
-					: { ...transaction?._doc, user: req?.user },
+					: { ...fieldsOf(transaction), user: req?.user },
 		});
 	} catch (error) {
 		if (error instanceof ServiceError) return respondServiceError(res, error);
@@ -415,7 +416,7 @@ export const getEducationPlans = async (req: ApiRequest, res: ApiResponse) => {
 				};
 				returnedData?.push(datum);
 			} else {
-				let reD: any = { ...totalEducation?.[d]?._doc },
+				let reD: any = { ...fieldsOf(totalEducation?.[d]) },
 					price = totalEducation?.[d]?.price;
 				if (!req?.user?.isAdmin) {
 					if (req?.user?.privilege === "reseller")
