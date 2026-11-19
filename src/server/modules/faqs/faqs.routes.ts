@@ -1,7 +1,7 @@
 import type { ApiRequest, ApiResponse } from "../../http/types";
 import { isValidObjectId } from "../../middleware/auth";
 import { ErrorResponse } from "../../lib/api-helpers";
-import FaqModel from "../../models/faq.model";
+import { faqRepository } from "../../repositories/faq.repository";
 import { Router } from "../../http/router";
 import { check, query, validationResult } from "express-validator";
 import { UserAgentAuth, UserAuth } from "../../middleware/auth";
@@ -24,17 +24,17 @@ export const addFaqs = async (req: ApiRequest, res: ApiResponse) => {
 			});
 		let { details, summary } = req?.body;
 
-		var newFaq = new FaqModel({
+		var newFaq = faqRepository.build({
 			summary,
 			details,
 		});
 
-		await newFaq?.save();
+		await faqRepository.save(newFaq);
 
 		res.json({ msg: "Faq added successfully", data: newFaq });
 	} catch (error) {
 		if (newFaq) {
-			await FaqModel.findByIdAndDelete(newFaq?._id);
+			await faqRepository.remove(newFaq?._id);
 		}
 		console.log(error.message);
 		return res.status(500).json({
@@ -63,11 +63,11 @@ export const deleteFaqs = async (req: ApiRequest, res: ApiResponse) => {
 
 		if (!checkId) return ErrorResponse(res, 400, "Invalid update id", "id");
 
-		let findId = await FaqModel.findById(id);
+		let findId = await faqRepository.findById(id);
 
 		if (!findId) return ErrorResponse(res, 404, "Faq data not found", "id");
 
-		await FaqModel?.findByIdAndDelete(id, { new: true });
+		await faqRepository.remove(id);
 
 		res.json({
 			msg: `${findId?.summary} deleted successfully`,
@@ -95,7 +95,7 @@ export const getFaqs = async (req: ApiRequest, res: ApiResponse) => {
 				error: errors.array(),
 			});
 
-		let data = await FaqModel?.find();
+		let data = await faqRepository.list();
 
 		res.json({ msg: `Faq deleted successfully`, data });
 	} catch (error) {
@@ -127,20 +127,16 @@ export const updateFaqs = async (req: ApiRequest, res: ApiResponse) => {
 
 		if (!checkId) return ErrorResponse(res, 400, "Invalid update id", "id");
 
-		let findId = await FaqModel.findById(id);
+		let findId = await faqRepository.findById(id);
 
 		if (!findId) return ErrorResponse(res, 404, "Updated data not found", "id");
 
-		await FaqModel?.findByIdAndUpdate(
-			id,
-			{
-				summary: summary ? summary : findId?.summary,
-				details: details ? details : findId?.details,
-			},
-			{ new: true }
-		);
+		await faqRepository.update(id, {
+			summary: summary ? summary : findId?.summary,
+			details: details ? details : findId?.details,
+		});
 
-		let newUpdate = await FaqModel.findById(id);
+		let newUpdate = await faqRepository.findById(id);
 
 		res.json({ msg: "Faq updated successfully", data: newUpdate });
 	} catch (error) {

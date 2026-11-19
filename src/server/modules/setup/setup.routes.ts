@@ -4,8 +4,8 @@ import { Router } from "../../http/router";
 import { ErrorResponse } from "../../lib/api-helpers";
 import { FailureLimiter, sameSecret } from "../../lib/secret-gate";
 import { setupAccess } from "../../lib/setup";
-import SetupLock from "../../models/setup-lock.model";
-import UserModel from "../../models/user.model";
+import { setupLockRepository } from "../../repositories/setup-lock.repository";
+import { userRepository } from "../../repositories/user.repository";
 import { RegisterAgent } from "../user/user.controller";
 
 // First-run setup (ADR 0012): the one UI path to create the site's first agent, replacing the developer-only
@@ -17,7 +17,7 @@ const router = new Router();
 const failures = new FailureLimiter(5, 5 * 60_000);
 const LOCK_ID = "first-agent";
 
-const hasAgent = async () => !!(await UserModel.exists({ privilege: "agent" }));
+const hasAgent = () => userRepository.hasAgent();
 
 router
 	.route("/")
@@ -82,12 +82,7 @@ router
 			}
 
 			// Atomic claim: only the request whose upsert creates the lock may run setup.
-			const claim = await SetupLock.updateOne(
-				{ _id: LOCK_ID },
-				{ $setOnInsert: { createdAt: new Date() } },
-				{ upsert: true }
-			);
-			if (!claim.upsertedCount)
+			if (!(await setupLockRepository.claim(LOCK_ID)))
 				return ErrorResponse(
 					res,
 					409,
@@ -99,7 +94,7 @@ router
 				await RegisterAgent(req, res);
 			} finally {
 				// A failed attempt (validation, duplicate e-mail, mail error) must not lock the site out.
-				if (!(await hasAgent())) await SetupLock.deleteOne({ _id: LOCK_ID });
+				if (!(await hasAgent())) await setupLockRepository.release(LOCK_ID);
 			}
 		}
 	);
