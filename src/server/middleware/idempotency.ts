@@ -1,6 +1,6 @@
 import type { ApiRequest, ApiResponse, NextFn } from "../http/types";
 import crypto from "crypto";
-import IdempotencyKeyModel from "../models/idempotency-key.model";
+import { idempotencyRepository } from "../repositories/idempotency.repository";
 
 const buildStableString = value => {
 	if (Array.isArray(value)) {
@@ -60,25 +60,12 @@ export const paymentIdempotency = async (
 
 		const requestHash = getRequestHash(req);
 		const scope = `${req.method}:${req.baseUrl + req.path}`;
-		const filter: any = { user: req.user._id, key, scope };
-
-		const write = await IdempotencyKeyModel.findOneAndUpdate(
-			filter,
-			{
-				$setOnInsert: {
-					user: req.user._id,
-					key,
-					scope,
-					requestHash,
-					status: "in_progress",
-					lastRunAt: new Date(),
-				},
-			},
-			{ upsert: true, new: true, rawResult: true }
-		);
-
-		const existing = write?.value;
-		const isNew = !write?.lastErrorObject?.updatedExisting;
+		const { record: existing, isNew } = await idempotencyRepository.begin({
+			user: req.user._id,
+			key,
+			scope,
+			requestHash,
+		});
 
 		if (!isNew) {
 			if (existing?.requestHash !== requestHash) {
@@ -114,14 +101,15 @@ export const paymentIdempotency = async (
 
 		const originalJson = res.json.bind(res);
 		res.json = body => {
-			IdempotencyKeyModel.findByIdAndUpdate(docId, {
-				status: responseStatus >= 500 ? "failed" : "completed",
-				responseStatus,
-				responseBody: body,
-				lastRunAt: new Date(),
-			}).catch(error => {
-				console.log({ idempotencyStoreError: error?.message });
-			});
+			idempotencyRepository
+				.finish(docId, {
+					status: responseStatus >= 500 ? "failed" : "completed",
+					responseStatus,
+					responseBody: body,
+				})
+				.catch(error => {
+					console.log({ idempotencyStoreError: error?.message });
+				});
 
 			return originalJson(body);
 		};

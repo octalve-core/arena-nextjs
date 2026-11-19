@@ -10,21 +10,15 @@ import { describe, expect, it } from "vitest";
  * always tells the truth. The goal is the empty list.
  */
 const LEFT: Record<string, string[]> = {
-	"middleware/idempotency.ts": ["idempotency-key"],
 	"modules/airtime/airtime-converter.controller.ts": [
 		"airtime-converter",
 		"conversion-number",
 		"use-case",
 		"user",
 	],
-	"modules/faqs/faqs.routes.ts": ["faq"],
-	"modules/feedback/feedback.controller.ts": ["contact"],
 	"modules/keys/keys.controller.ts": ["apikey"],
 	"modules/notification/notification.controller.ts": ["notification", "user"],
-	"modules/settings/settings.routes.ts": ["settings"],
-	"modules/setup/setup.routes.ts": ["setup-lock", "user"],
 	"modules/upgrade/upgrade.controller.ts": ["become-agent", "use-case"],
-	"modules/usecase/usecase.routes.ts": ["use-case"],
 };
 
 const server = path.resolve(__dirname, "../../src/server");

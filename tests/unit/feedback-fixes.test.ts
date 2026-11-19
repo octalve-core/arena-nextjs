@@ -36,7 +36,10 @@ vi.mock("@/server/models/contact.model", () => {
 					return Promise.resolve();
 				}
 			},
-			{ find: () => new Query() }
+			{
+				find: () => new Query(),
+				countDocuments: () => Promise.resolve(db.rows.length),
+			}
 		),
 	};
 });
