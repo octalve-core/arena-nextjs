@@ -13,4 +13,22 @@ export const configRepository = {
 	 */
 	useCases: () => UseCaseModel.find(),
 	settings: async () => (await SettingsModel.find())?.[0],
+	/** The commission settings as a list (there is one, or none yet). */
+	settingsList: () => SettingsModel.find(),
+	createSettings: async (data: object) => {
+		const doc = new SettingsModel(data);
+		await doc.save();
+		return doc;
+	},
+	updateSettings: (id: unknown, patch: object) =>
+		SettingsModel.findOneAndUpdate({ _id: id }, patch, { new: true }),
+	findSettings: (id: unknown) => SettingsModel.findOne({ _id: id }),
+	createUseCase: async (data: object) => {
+		const doc = new UseCaseModel(data);
+		await doc.save();
+		return doc;
+	},
+	updateUseCase: (id: unknown, patch: object) =>
+		UseCaseModel.findOneAndUpdate({ _id: id }, patch, { new: true }),
+	findUseCase: (id: unknown) => UseCaseModel.findOne({ _id: id }),
 };
