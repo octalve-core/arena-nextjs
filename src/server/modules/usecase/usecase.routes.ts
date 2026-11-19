@@ -21,7 +21,7 @@ router
 				newUseCase = usecase[0];
 			}
 
-			res.json({ data: usecase[0] });
+			res.json({ data: newUseCase });
 		} catch (error) {
 			console.log(error.message);
 			return res.status(500).json({

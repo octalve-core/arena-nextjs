@@ -3,6 +3,7 @@ import jwt from "jsonwebtoken";
 import mongoose from "mongoose";
 import { ErrorResponse } from "../lib/api-helpers";
 import { coundownTimer } from "../lib/countdown";
+import { FailureLimiter, sameSecret } from "../lib/secret-gate";
 import { apiKeyRepository } from "../repositories/api-key.repository";
 import { jwtTokenRepository } from "../repositories/jwt-token.repository";
 import { loginAttemptRepository } from "../repositories/login-attempt.repository";
@@ -309,37 +310,63 @@ export const isValidObjectId = id => {
 	return false;
 };
 
+/** Wrong developer credentials per address: the developer password cannot be guessed at the mount's call rate. */
+const devFailures = new FailureLimiter(5, 5 * 60_000);
+
+/**
+ * The developer's own endpoints (HTTP Basic against DEV_USERNAME / DEV_PASSWORD). It fails closed: no
+ * credentials configured, no header, a header that is not `<scheme> <base64>` (the old code threw on it and
+ * answered 500), or a wrong pair all answer 401; the pair is compared in constant time and wrong pairs are counted
+ * per address (ISS-0054).
+ */
 export const DevAuth = async (
 	req: ApiRequest,
 	res: ApiResponse,
 	next: NextFn
 ) => {
 	try {
-		let token = req.header("Authorization");
-		if (!token)
-			return res.status(401).json({
-				error: [{ msg: "Forbidden, Unauthorized User", param: "auth" }],
-			});
-
-		let newToken = new Buffer(token?.split(" ")[1], "base64")
-			?.toString()
-			?.split(":");
-
-		if (
-			newToken?.[0] !== process?.env?.DEV_USERNAME ||
-			newToken?.[1] !== process?.env?.DEV_PASSWORD
-		) {
-			return res.status(401).json({
+		const deny = (detail?: string) =>
+			res.status(401).json({
 				error: [
 					{
 						msg: "Forbidden, Unauthorized User",
 						param: "auth",
-						detail: "Endpoint only accessible by the developer",
+						...(detail ? { detail } : {}),
 					},
 				],
 			});
+		const token = req.header("Authorization");
+		if (!token) return deny();
+
+		if (devFailures.blocked(req.ip))
+			return res.status(429).json({
+				error: [
+					{
+						msg: "Too many wrong attempts, please try again in a few minutes.",
+						param: "auth",
+					},
+				],
+			});
+
+		const username = process.env.DEV_USERNAME;
+		const password = process.env.DEV_PASSWORD;
+		const encoded = token.split(" ")[1];
+		if (!username || !password || !encoded)
+			return deny("Endpoint only accessible by the developer");
+
+		const given = Buffer.from(encoded, "base64").toString();
+		const split = given.indexOf(":");
+		const givenUser = split < 0 ? given : given.slice(0, split);
+		const givenPassword = split < 0 ? "" : given.slice(split + 1);
+		// both compared every time (no early exit on the first wrong half)
+		const userOk = sameSecret(givenUser, username);
+		const passwordOk = sameSecret(givenPassword, password);
+		if (!userOk || !passwordOk) {
+			devFailures.fail(req.ip);
+			return deny("Endpoint only accessible by the developer");
 		}
-		req.user = newToken;
+		devFailures.succeed(req.ip);
+		req.user = [givenUser];
 		next();
 	} catch (error) {
 		return res.status(500).json({

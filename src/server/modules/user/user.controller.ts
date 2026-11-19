@@ -1,3 +1,4 @@
+import { wrongCodes } from "../../lib/code-limits";
 import { isProtectedAccount, seesAllRecords } from "../../../shared/roles";
 import type { ApiRequest, ApiResponse } from "../../http/types";
 import bcrypt from "bcryptjs";
@@ -375,7 +376,6 @@ export const RegisterUser = async (req: ApiRequest, res: ApiResponse) => {
 			} catch (error) {}
 		}
 
-		console.log({ token, email }, "registration");
 		res.status(201).json({
 			status: "Okay",
 			msg: `Welcome ${lastName} ${firstName} ${
@@ -411,6 +411,14 @@ export const RegisterUser = async (req: ApiRequest, res: ApiResponse) => {
 // @route POST /api/v1.1/user/login
 // @desc Login User
 // @access Public User
+const tooManyWrongCodes = (res: ApiResponse) =>
+	ErrorResponse(
+		res,
+		429,
+		"Too many wrong codes. Please try again in a few minutes.",
+		"otp"
+	);
+
 export const LoginUser = async (req: ApiRequest, res: ApiResponse) => {
 	try {
 		let errors = validationResult(req);
@@ -602,9 +610,15 @@ export const confirmEmail2 = async (req: ApiRequest, res: ApiResponse) => {
 
 		let { otp } = req.body;
 
-		var otpCheck = await userRepository.findByToken(otp);
+		// five-digit codes on an open endpoint: only so many wrong ones per address (ISS-0057)
+		if (wrongCodes.blocked(req.ip)) return tooManyWrongCodes(res);
 
-		if (!otpCheck) return ErrorResponse(res, 404, "Invalid otp", "otp");
+		var otpCheck = await userRepository.findAwaitingActivation(otp);
+
+		if (!otpCheck) {
+			wrongCodes.fail(req.ip);
+			return ErrorResponse(res, 404, "Invalid otp", "otp");
+		}
 
 		if (otpCheck?.privilege === "agent") {
 			var getP = getUniquePasscode(),
@@ -851,10 +865,9 @@ export const resetPasswordUser = async (req: ApiRequest, res: ApiResponse) => {
 
 			var checkToken = await userRepository.findByToken(token);
 		} while (checkToken);
-		console.log({ token, email });
 		try {
 			let mailSend = await mailProcessUser({
-				fullname: `${userData?.lastName} ${userData?.lastName}`,
+				fullname: `${userData?.firstName} ${userData?.lastName}`,
 				email,
 				token,
 				privilege: userData?.privilege,
@@ -892,9 +905,14 @@ export const validateResetOtp = async (req: ApiRequest, res: ApiResponse) => {
 
 		let { otp, password } = req.body;
 
-		let otpCheck = await userRepository.findByToken(otp);
+		if (wrongCodes.blocked(req.ip)) return tooManyWrongCodes(res);
 
-		if (!otpCheck) return ErrorResponse(res, 404, "Invalid otp", "otp");
+		let otpCheck = await userRepository.findAwaitingReset(otp);
+
+		if (!otpCheck) {
+			wrongCodes.fail(req.ip);
+			return ErrorResponse(res, 404, "Invalid otp", "otp");
+		}
 
 		let errArr = [];
 
@@ -1658,7 +1676,6 @@ export const RegisterAgent = async (req: ApiRequest, res: ApiResponse) => {
 			console.log({ error: error.message });
 			if (error) return ErrorResponse(res, 400, error.message);
 		}
-		console.log({ token, email });
 
 		res.status(201).json({
 			status: "Okay",
@@ -2167,7 +2184,6 @@ export const resetActivities = async (req: ApiRequest, res: ApiResponse) => {
 			// Save password
 			var savePassword = await bcrypt.hash(password, salt);
 			// Save data in database
-			console.log({ email: findUser?.email, password });
 
 			try {
 				let mailSend = await mailProcessUser({
@@ -2334,6 +2350,10 @@ export const deleteUser = async (req: ApiRequest, res: ApiResponse) => {
 
 		await userRepository.remove(user);
 
+		// The record of the deletion keeps who the person was, but never their password hash or e-mail code
+		// (the activity log is not a place for secrets, and nobody should read a deleted person's hash from it).
+		const { password: _hash, token: _code, ...snapshot } = findUser.toObject();
+
 		const newActivity = await activityRepository.record({
 			user: req?.user?._id,
 			message: `deleted ${findUser?.privilege} ${findUser?.lastName} ${findUser?.firstName} account`,
@@ -2342,7 +2362,7 @@ export const deleteUser = async (req: ApiRequest, res: ApiResponse) => {
 			IdPath: "User",
 			deviceProperties: req?.deviceInfo,
 			isAdmin: true,
-			data: findUser,
+			data: snapshot,
 		});
 
 		res.json({
@@ -2386,10 +2406,9 @@ export const resendOtp = async (req: ApiRequest, res: ApiResponse) => {
 
 			var checkToken = await userRepository.findByToken(token);
 		} while (checkToken);
-		console.log({ token });
 		try {
 			let mailSend = await mailProcessUser({
-				fullname: `${userData?.lastName} ${userData?.lastName}`,
+				fullname: `${userData?.firstName} ${userData?.lastName}`,
 				email,
 				token,
 				subject: "Account Verification Token Resend",

@@ -173,16 +173,20 @@ describe("creating a plan (createEducationPlan)", () => {
 		expect(await Plan.countDocuments()).toBe(1);
 	});
 
-	it("LEGACY (ISS-0049): a picture that lacks its format or type is not saved, but the plan is created anyway, without a picture", async () => {
-		const r = await create({
-			type: "neco",
-			price: "5",
-			image: file({ format: undefined }),
-		});
-		expect(r.status).toBe(200);
-		expect(r.body.data.image).toBeUndefined();
+	it("a picture that lacks its format or type is refused with the reasons, and nothing is created (ISS-0049)", async () => {
+		for (const bad of [
+			file({ format: undefined }),
+			file({ type: undefined }),
+			file({ url: undefined }),
+			file({ id: undefined }),
+		]) {
+			const r = await create({ type: "neco", price: "5", image: bad });
+			expect(r.status).toBe(400);
+			expect(r.body.error.length).toBeGreaterThanOrEqual(1);
+			expect(r.body.error[0].msg).toMatch(/File response (format|type|url|id)/);
+		}
 		expect(await Content.countDocuments()).toBe(0);
-		expect(await Plan.countDocuments()).toBe(1);
+		expect(await Plan.countDocuments()).toBe(0);
 	});
 });
 
@@ -257,6 +261,23 @@ describe("changing a plan (updateEducationPlan)", () => {
 		expect(r.body.data.image).toMatchObject({ url: file().url });
 		const saved = await Plan.findById(p._id).lean();
 		expect(String(saved.image)).toBe(String(content._id));
+	});
+
+	it("a new picture that is incomplete is refused and changes nothing (ISS-0049)", async () => {
+		const { p, content } = await withImage();
+		const r = await update(p._id, {
+			price: "9999",
+			image: file({
+				format: undefined,
+				url: "https://files.example.test/half.png",
+			}),
+		});
+		expect(r.status).toBe(400);
+		expect(r.body.error[0].msg).toMatch(/File response format/);
+		const saved = await Plan.findById(p._id).lean();
+		expect(saved.price).toBe("3000");
+		expect(String(saved.image)).toBe(String(content._id));
+		expect(await Content.countDocuments()).toBe(1);
 	});
 
 	it("a new picture replaces the old one and is recorded as the agent's, belonging to the plan", async () => {

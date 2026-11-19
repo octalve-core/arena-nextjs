@@ -104,5 +104,21 @@ const UserSchema = new mongoose.Schema(
 	{ timestamps: true }
 );
 
+/**
+ * Defence in depth (ISS-0050): whatever query produced a user record, and however it reaches a response, the
+ * password hash, the one-time code (`token`: e-mail confirmation and password reset) and the BVN are never part
+ * of its JSON. The code that checks a password reads `doc.password` from the document itself, never from its
+ * JSON, so sign-in, reset and change-password are unaffected. Every populate still names its fields
+ * (`src/server/repositories`): this is the net under that, for the next populate someone writes without a list.
+ */
+UserSchema.set("toJSON", {
+	transform: (_doc, ret) => {
+		delete ret.password;
+		delete ret.token;
+		delete ret.bvn;
+		return ret;
+	},
+});
+
 export default (mongoose.models.User as mongoose.Model<any>) ||
 	mongoose.model("User", UserSchema);

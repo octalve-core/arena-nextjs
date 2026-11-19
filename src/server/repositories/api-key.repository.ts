@@ -31,7 +31,4 @@ export const apiKeyRepository = {
 		ApikeyModel.findByIdAndUpdate(id, keys),
 	setWebhook: (id: unknown, webhook: string) =>
 		ApikeyModel.findByIdAndUpdate(id, { webhook }, { new: true }),
-	/** (ISS-0048: the record has no such field, so nothing is stored.) */
-	setPrivilege: (id: unknown, privilege: string) =>
-		ApikeyModel.findByIdAndUpdate(id, { privilege }, { new: true }),
 };

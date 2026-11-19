@@ -517,6 +517,20 @@ export const getWalletHistory = async (req: ApiRequest, res: ApiResponse) => {
 		if (!typeArr?.includes(type))
 			return ErrorResponse(res, 404, "Wallet type not found");
 
+		// ISS-0052: `user` (whose history) is for agents. Anyone else may name only themselves; somebody else's
+		// history is refused, not answered.
+		if (
+			user &&
+			req?.user?.privilege !== "agent" &&
+			String(user) !== String(req?.user?._id)
+		)
+			return ErrorResponse(
+				res,
+				403,
+				"Only an agent can list another person's wallet history",
+				"user"
+			);
+
 		// who and what the list is about: everyone's for an agent asking for "all", otherwise the person's own,
 		// or the person asked about (never mixed with a title when one is asked about)
 		let userId: unknown, title: string | undefined;

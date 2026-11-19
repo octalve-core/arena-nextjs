@@ -37,6 +37,8 @@ const NotificationSchema = new mongoose.Schema(
 			],
 		},
 		priority: { type: Boolean, default: false },
+		// an agent sent it, by hand or as the agent's own decision (ISS-0048): the agent's per-person list shows only these
+		fromAdmin: { type: Boolean, default: false },
 		type: { type: String, default: "notification" },
 		title: { type: String, default: "notification" },
 		domain: { type: String, default: "live" },

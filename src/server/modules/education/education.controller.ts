@@ -204,6 +204,9 @@ export const createEducationPlan = async (
 			"image"
 		);
 
+		// ISS-0049: an incomplete picture is refused (it used to be dropped, and the plan created without one)
+		if (errArr?.length > 0) return ErrorResponse(res, 400, null, null, errArr);
+
 		let findInPlan = await educationRepository.findPlanByType(
 			type?.toUpperCase()
 		);
@@ -287,7 +290,9 @@ export const updateEducationPlan = async (
 
 		if (errArr?.length > 0) return ErrorResponse(res, 400, null, null, errArr);
 
-		if (!image?._id) {
+		// a picture is optional on a change; one that is sent without an `_id` is a new upload and must be complete
+		// (ISS-0049: an incomplete one used to be dropped silently)
+		if (image && !image?._id) {
 			await dataValidationControl(
 				res,
 				[image],
@@ -296,6 +301,8 @@ export const updateEducationPlan = async (
 				errArr,
 				"image"
 			);
+			if (errArr?.length > 0)
+				return ErrorResponse(res, 400, null, null, errArr);
 		}
 
 		let valueArr = ["disable", "enable"];
@@ -326,7 +333,7 @@ export const updateEducationPlan = async (
 				? Number(topuserPrice)
 				: Number(findThisIn?.topuserPrice),
 			enabler: enabler ? enabler : findThisIn?.enabler,
-			image: !image?._id ? savedData?.[0] : findThisIn?.image,
+			image: savedData?.[0] ?? findThisIn?.image,
 		});
 
 		if (!image?._id) {
