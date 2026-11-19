@@ -185,6 +185,8 @@ export const userRepository = {
 	setPrivilege: (id: unknown, privilege: string) =>
 		UserModel.findByIdAndUpdate(id, { privilege }, inSession({ new: true })),
 	/** Everyone with a privilege ("agent", "user", "reseller", "topuser"), or everyone. */
+	/** Is there an agent yet? (First-run setup is needed until there is.) */
+	hasAgent: async () => !!(await UserModel.exists({ privilege: "agent" })),
 	findByPrivilege: (privilege?: string) =>
 		privilege ? UserModel.find({ privilege }) : UserModel.find(),
 };
