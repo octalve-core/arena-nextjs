@@ -1,0 +1,744 @@
+// Data Arena: the PostgreSQL schema (ADR 0015, stage 2). One model for each of the 29 Mongoose models in
+// src/server/models/. docs/postgres-migration.md has the reasoning and the column-type table;
+// tests/unit/postgres-schema-parity.test.ts fails when a Mongoose model and this file drift apart.
+//
+// Conventions (each is checked by that test, so a new model cannot forget them):
+//   - A column keeps the Mongoose path's name in snake_case (`firstName` is `first_name`, `item_id` stays `item_id`).
+//     A reference (`user`) is `user_id`; the Prisma field for it is `userId` and the relation is named after the path.
+//     Two Mongoose paths are really called `id` (Content, Notification); a table's `id` is its primary key, so they
+//     are `asset_id` and `ref_id`.
+//   - Ids are 24-character text with NO database default: the application creates them (`newId()`, same layout as an
+//     ObjectId), because the API's contract is 24-character ids. The second migration adds a format check to each.
+//   - Money (amounts, balances, prices, fees, profit) is numeric(14,2); percentages are numeric(7,4); payloads that
+//     were `Object`/`Mixed` are jsonb; dates are timestamptz(3), which is the millisecond precision MongoDB kept.
+//   - Defaults and NOT NULL follow the Mongoose `default` and `required` options.
+//   - Every foreign key has an index (PostgreSQL does not create one, and ON DELETE needs it) and an explicit
+//     `onDelete`: Cascade where the row means nothing without its owner, SetNull where the record must outlive the
+//     person (money history, audit), Restrict for a wallet (money is never deleted by a cascade).
+//
+// Reading and writing money goes through raw SQL inside `$transaction` (guarded UPDATE ... RETURNING, row locks), see
+// tests/postgres/: Prisma's own update() cannot express "only if the balance is enough".
+
+generator client {
+  provider = "prisma-client"
+  output   = "../src/server/generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+  // The address is not here: prisma.config.ts gives it to the command line (DATABASE_URL, the direct address) and
+  // src/server/lib/prisma.ts gives the running app its own (DATABASE_URL_POOLED when set).
+}
+
+/// The only Mongoose `enum` there is (IdempotencyKey.status). Every other "status" in the models is free text and stays
+/// text here. A Prisma enum is a PostgreSQL enum type: adding a value is a migration.
+enum IdempotencyStatus {
+  in_progress
+  completed
+  failed
+
+  @@map("idempotency_status")
+}
+
+// ─────────────────────────────── people and their wallets ───────────────────────────────
+
+model User {
+  id              String   @id @db.VarChar(24)
+  /// Made by mongoose-slug-updater today (last name, first name, a 7-character suffix); the repository must make it.
+  slug            String?  @unique
+  referralCode    String   @default("") @map("referral_code")
+  firstName       String   @map("first_name")
+  lastName        String   @map("last_name")
+  email           String   @unique
+  telephone       String   @unique
+  /// Required unless the person is an agent (the first agent, made by the setup wizard, has none): the second
+  /// migration holds that rule as a check constraint. NULLs do not collide in a unique index.
+  bvn             String?  @unique
+  password        String
+  isEmailVerified Boolean  @default(false) @map("is_email_verified")
+  isToReset       Boolean  @default(false) @map("is_to_reset")
+  lastVisited     DateTime @default(now()) @map("last_visited") @db.Timestamptz(3)
+  token           String   @default("")
+  avatarId        String?  @map("avatar_id") @db.VarChar(24)
+  walletId        String?  @map("wallet_id") @db.VarChar(24)
+  privilege       String   @default("user")
+  gender          String   @default("")
+  organisationId  String?  @map("organisation_id") @db.VarChar(24)
+  isAdmin         Boolean  @default(false) @map("is_admin")
+  isVerified      Boolean  @default(false) @map("is_verified")
+  bio             String   @default("")
+  case            String   @default("otp")
+  statusText      String   @default("pending") @map("status_text")
+  status          Boolean  @default(false)
+  createdAt       DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt       DateTime @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  avatar       Content? @relation("UserAvatar", fields: [avatarId], references: [id], onDelete: SetNull)
+  /// The wallet this row points at. The wallet also points back at its owner (Wallet.user): deleting a wallet clears this.
+  wallet       Wallet?  @relation("UserWallet", fields: [walletId], references: [id], onDelete: SetNull)
+  organisation User?    @relation("UserOrganisation", fields: [organisationId], references: [id], onDelete: SetNull)
+
+  members           User[]             @relation("UserOrganisation")
+  ownedWallet       Wallet?            @relation("WalletUser")
+  contents          Content[]          @relation("ContentUser")
+  transactions      Transaction[]
+  walletHistories   WalletHistory[]
+  pendingHistories  PendingHistory[]
+  activities        Activity[]
+  airtimeConverters AirtimeConverter[]
+  apiKey            ApiKey?
+  banks             Bank[]
+  becomeAgents      BecomeAgent[]
+  bonuses           Bonus[]
+  cards             Card[]
+  conversionNumbers ConversionNumber[]
+  educationPins     EducationPin[]
+  idempotencyKeys   IdempotencyKey[]
+  jwtTokens         JwtToken[]
+  login             Login?
+  manualBanks       ManualBank[]
+  notifications     Notification[]
+  referral          Referral?          @relation("ReferralUser")
+  referralsMade     Referral[]         @relation("ReferralReferee")
+  webhooks          Webhook[]
+
+  @@index([avatarId])
+  @@index([walletId])
+  @@index([organisationId])
+  @@map("users")
+}
+
+model Wallet {
+  id              String   @id @db.VarChar(24)
+  /// Made by mongoose-slug-updater today (wallet id and balance); the repository must make it, or drop it.
+  slug            String?  @unique
+  wallet_id       String   @unique
+  external_cebiz  String   @default("")
+  userId          String?  @unique @map("user_id") @db.VarChar(24)
+  // Four pockets, each with a test-domain twin. No `CHECK (>= 0)`: the agent may record a purchase that already
+  // happened, which can take a balance below zero; only a guarded debit refuses to.
+  bonus           Decimal  @default(0) @db.Decimal(14, 2)
+  referral        Decimal  @default(0) @db.Decimal(14, 2)
+  commission      Decimal  @default(0) @db.Decimal(14, 2)
+  available       Decimal  @default(0) @db.Decimal(14, 2)
+  test_bonus      Decimal  @default(0) @db.Decimal(14, 2)
+  test_referral   Decimal  @default(0) @db.Decimal(14, 2)
+  test_commission Decimal  @default(0) @db.Decimal(14, 2)
+  test_available  Decimal  @default(0) @db.Decimal(14, 2)
+  statusText      String   @default("active") @map("status_text")
+  status          Boolean  @default(true)
+  wallet_pin      String   @default("")
+  monnifyAccount  Json?    @map("monnify_account")
+  createdAt       DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt       DateTime @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  /// Restrict: removing a person never removes a wallet that still exists (the app removes the wallet first, as the
+  /// Mongo code did).
+  user    User?  @relation("WalletUser", fields: [userId], references: [id], onDelete: Restrict)
+  holders User[] @relation("UserWallet")
+
+  @@map("wallets")
+}
+
+model Login {
+  id               String    @id @db.VarChar(24)
+  /// Always a user in practice (`userPath` is "User"): a real foreign key, one row per person.
+  userId           String?   @unique @map("user_id") @db.VarChar(24)
+  userPath         String    @default("User") @map("user_path")
+  attempt          Int       @default(0)
+  statusText       String    @default("active") @map("status_text")
+  status           Boolean   @default(true)
+  duration         DateTime? @db.Timestamptz(3)
+  no_of_suspension Int       @default(0)
+  createdAt        DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt        DateTime  @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  user User? @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@map("logins")
+}
+
+model JwtToken {
+  id        String   @id @db.VarChar(24)
+  /// A `String` in Mongoose (a user's id as text); a foreign key here, with one more unique key than Mongo had:
+  /// the session a person holds on a channel is one row, so "a newer login replaces it" is a single upsert.
+  userId    String   @map("user_id") @db.VarChar(24)
+  token     String
+  domain    String   @default("live")
+  channel   String   @default("auth")
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt DateTime @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, channel])
+  @@map("jwt_tokens")
+}
+
+model ApiKey {
+  id        String   @id @db.VarChar(24)
+  userId    String   @unique @map("user_id") @db.VarChar(24)
+  test_key  String   @unique
+  live_key  String   @unique
+  webhook   String?
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt DateTime @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@map("api_keys")
+}
+
+model BecomeAgent {
+  id               String   @id @db.VarChar(24)
+  userId           String   @map("user_id") @db.VarChar(24)
+  businessName     String   @map("business_name")
+  stateOfResidence String   @map("state_of_residence")
+  ninNumber        String?  @map("nin_number")
+  dateOfBirth      String?  @map("date_of_birth")
+  privilege        String
+  reason           String?
+  websiteURL       String?  @map("website_url")
+  status           Boolean  @default(false)
+  statusText       String   @default("pending") @map("status_text")
+  createdAt        DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt        DateTime @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@map("become_agents")
+}
+
+model Referral {
+  id        String   @id @db.VarChar(24)
+  /// The person who was brought in (one referral each: unique).
+  userId    String?  @unique @map("user_id") @db.VarChar(24)
+  /// The person who brought them in, who earns the bonus.
+  refereeId String?  @map("referee_id") @db.VarChar(24)
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt DateTime @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  user    User? @relation("ReferralUser", fields: [userId], references: [id], onDelete: Cascade)
+  referee User? @relation("ReferralReferee", fields: [refereeId], references: [id], onDelete: Cascade)
+
+  @@index([refereeId])
+  @@map("referrals")
+}
+
+// ─────────────────────────────── money ───────────────────────────────
+
+model Transaction {
+  id               String   @id @db.VarChar(24)
+  userId           String?  @map("user_id") @db.VarChar(24)
+  item_id          String   @default("")
+  description      String   @default("")
+  provider         String   @default("")
+  transactionType  String   @default("") @map("transaction_type")
+  deviceProperties Json?    @map("device_properties")
+  type             String   @default("transaction")
+  reference        String
+  statusText       String   @default("pending") @map("status_text")
+  status           Boolean  @default(true)
+  /// Is the person's money taken (src/server/lib/transaction-money.ts)? NULL on older transactions: they follow `status`.
+  charged          Boolean?
+  /// The provider's answer and the purchase details: a document, as in Mongo.
+  properties       Json?
+  amount           Decimal  @db.Decimal(14, 2)
+  domain           String   @default("live")
+  channel          String   @default("auth")
+  profit           Decimal  @default(0) @db.Decimal(14, 2)
+  prevBalance      Decimal  @default(0) @map("prev_balance") @db.Decimal(14, 2)
+  balance          Decimal  @default(0) @db.Decimal(14, 2)
+  case             String   @default("auto")
+  code             Int      @default(200)
+  createdAt        DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt        DateTime @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  /// SetNull: a person's transactions outlive their account, as they did in Mongo (where they were left pointing at
+  /// nothing and read back as "no user").
+  user     User?     @relation(fields: [userId], references: [id], onDelete: SetNull)
+  webhooks Webhook[]
+
+  @@index([userId, createdAt])
+  @@index([reference])
+  @@index([item_id])
+  @@map("transactions")
+}
+
+model WalletHistory {
+  id               String   @id @db.VarChar(24)
+  type             String   @default("debit")
+  prevBalance      Decimal  @default(0) @map("prev_balance") @db.Decimal(14, 2)
+  balance          Decimal  @default(0) @db.Decimal(14, 2)
+  amount           Decimal  @default(0) @db.Decimal(14, 2)
+  data             Json?
+  deviceProperties Json?    @map("device_properties")
+  item_id          String   @default("")
+  /// Polymorphic in Mongo (`refPath: transPath`): a Transaction (the default) or a BecomeAgent. A reference that can
+  /// name two tables cannot be a foreign key, so this one is not constrained.
+  transactionId    String?  @map("transaction_id") @db.VarChar(24)
+  transPath        String   @default("Transaction") @map("trans_path")
+  userId           String?  @map("user_id") @db.VarChar(24)
+  usage            String   @default("wallet")
+  description      String   @default("fund")
+  title            String   @default("wallet")
+  case             String   @default("auto")
+  domain           String   @default("live")
+  channel          String   @default("auth")
+  status           Boolean  @default(true)
+  statusText       String   @default("funded") @map("status_text")
+  createdAt        DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt        DateTime @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  user             User?            @relation(fields: [userId], references: [id], onDelete: SetNull)
+  pendingAsWallet  PendingHistory[] @relation("PendingWallet")
+  pendingAsWallet2 PendingHistory[] @relation("PendingWallet2")
+
+  @@index([userId, createdAt])
+  @@index([transactionId])
+  @@index([item_id])
+  @@map("wallet_histories")
+}
+
+model PendingHistory {
+  id         String   @id @db.VarChar(24)
+  amount     Decimal  @default(0) @db.Decimal(14, 2)
+  data       Json
+  userId     String?  @map("user_id") @db.VarChar(24)
+  status     Boolean  @default(false)
+  statusText String   @default("pending") @map("status_text")
+  domain     String   @default("live")
+  type       String   @default("virtual")
+  provider   String   @default("paystack")
+  action     String   @default("approved")
+  walletId   String?  @map("wallet_id") @db.VarChar(24)
+  wallet2Id  String?  @map("wallet2_id") @db.VarChar(24)
+  /// `<provider>:<the provider's reference>` on a funding a provider told us about: the idempotency key (ISS-0041).
+  /// One funding per provider reference, however many times the provider delivers it and however many at once. A
+  /// unique index ignores NULLs, which is what the partial Mongo index did for the records without a key.
+  fundingKey String?  @unique @map("funding_key")
+  createdAt  DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt  DateTime @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  user    User?          @relation(fields: [userId], references: [id], onDelete: SetNull)
+  wallet  WalletHistory? @relation("PendingWallet", fields: [walletId], references: [id], onDelete: SetNull)
+  wallet2 WalletHistory? @relation("PendingWallet2", fields: [wallet2Id], references: [id], onDelete: SetNull)
+
+  @@index([userId, createdAt])
+  @@index([walletId])
+  @@index([wallet2Id])
+  @@map("pending_histories")
+}
+
+model Bonus {
+  id               String   @id @db.VarChar(24)
+  userId           String?  @map("user_id") @db.VarChar(24)
+  /// The people it was given to: ids as text, no foreign key (see Notification).
+  recipients       String[] @default([])
+  title            String
+  amount           Decimal  @db.Decimal(14, 2)
+  description      String   @default("")
+  domain           String   @default("live")
+  channel          String   @default("auth")
+  category         String   @default("all")
+  deviceProperties Json?    @map("device_properties")
+  createdAt        DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt        DateTime @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  user User? @relation(fields: [userId], references: [id], onDelete: SetNull)
+
+  @@index([userId])
+  @@map("bonuses")
+}
+
+model AirtimeConverter {
+  id             String   @id @db.VarChar(24)
+  reference      String
+  item_id        String   @unique
+  network        String
+  bank_name      String?
+  account_number String?
+  amount         Decimal  @db.Decimal(14, 2)
+  returnAmount   Decimal  @map("return_amount") @db.Decimal(14, 2)
+  account_name   String?
+  statusText     String   @default("pending") @map("status_text")
+  status         Boolean  @default(false)
+  reason         String   @default("")
+  number_sent_to String   @default("")
+  credit_mode    String   @default("bank")
+  userId         String?  @map("user_id") @db.VarChar(24)
+  domain         String   @default("live")
+  channel        String   @default("auth")
+  createdAt      DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt      DateTime @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  user User? @relation(fields: [userId], references: [id], onDelete: SetNull)
+
+  @@index([userId])
+  @@map("airtime_converters")
+}
+
+model Webhook {
+  id            String   @id @db.VarChar(24)
+  userId        String?  @map("user_id") @db.VarChar(24)
+  transactionId String?  @map("transaction_id") @db.VarChar(24)
+  attempt       Int      @default(0)
+  response      Json?
+  code          Int?
+  createdAt     DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt     DateTime @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  user        User?        @relation(fields: [userId], references: [id], onDelete: SetNull)
+  transaction Transaction? @relation(fields: [transactionId], references: [id], onDelete: SetNull)
+
+  @@index([userId, transactionId])
+  @@index([transactionId])
+  @@map("webhooks")
+}
+
+model IdempotencyKey {
+  id             String            @id @db.VarChar(24)
+  userId         String            @map("user_id") @db.VarChar(24)
+  key            String
+  scope          String
+  requestHash    String            @map("request_hash")
+  status         IdempotencyStatus @default(in_progress)
+  responseStatus Int?              @map("response_status")
+  responseBody   Json?             @map("response_body")
+  lastRunAt      DateTime          @default(now()) @map("last_run_at") @db.Timestamptz(3)
+  createdAt      DateTime          @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt      DateTime          @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(3)
+  /// MongoDB deleted these two days after `createdAt` (a TTL index). PostgreSQL has no TTL: the row says when it is
+  /// stale, and a cleanup deletes it: `DELETE FROM idempotency_keys WHERE expires_at < now()` (docs/postgres-migration.md).
+  expiresAt      DateTime          @default(dbgenerated("(now() + '2 days'::interval)")) @map("expires_at") @db.Timestamptz(3)
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  /// A person's request under one key on one route is recorded once: the guarantee a retry relies on.
+  @@unique([userId, key, scope])
+  @@index([expiresAt])
+  @@map("idempotency_keys")
+}
+
+// ─────────────────────────────── messages and reports ───────────────────────────────
+
+model Notification {
+  id            String   @id @db.VarChar(24)
+  /// The sender.
+  userId        String?  @map("user_id") @db.VarChar(24)
+  /// The people it was sent to, who opened it, who it reached, who was notified: ids as text arrays, as Mongo held
+  /// them. A text[] keeps "add me to the readers" one statement and a broadcast one row; join tables would give foreign
+  /// keys back for the price of a row per person per list. No foreign key: an id of a deleted person stays harmlessly.
+  recipients    String[] @default([])
+  message       String
+  /// A Mongoose path called `id` (a legacy free-text reference, "" by default).
+  refId         String   @default("") @map("ref_id")
+  isRead        String[] @default([]) @map("is_read")
+  isDeliveredTo String[] @default([]) @map("is_delivered_to")
+  isNotifiedTo  String[] @default([]) @map("is_notified_to")
+  priority      Boolean  @default(false)
+  type          String   @default("notification")
+  title         String   @default("notification")
+  domain        String   @default("live")
+  channel       String   @default("auth")
+  createdAt     DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt     DateTime @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  user User? @relation(fields: [userId], references: [id], onDelete: SetNull)
+
+  @@index([userId])
+  @@index([recipients], type: Gin)
+  @@map("notifications")
+}
+
+model Activity {
+  id               String   @id @db.VarChar(24)
+  userId           String?  @map("user_id") @db.VarChar(24)
+  message          String
+  domain           String   @default("live")
+  /// Polymorphic in Mongo (`refPath: IdPath`: a DataPlan by default, a User, ...): not a foreign key.
+  referenceId      String?  @map("reference_id") @db.VarChar(24)
+  IdPath           String   @default("DataPlan") @map("id_path")
+  title            String   @default("")
+  deviceProperties Json?    @map("device_properties")
+  data             Json?
+  isAdmin          Boolean  @default(true) @map("is_admin")
+  createdAt        DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt        DateTime @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  user User? @relation(fields: [userId], references: [id], onDelete: SetNull)
+
+  @@index([userId, createdAt])
+  @@index([referenceId])
+  @@map("activities")
+}
+
+// ─────────────────────────────── products and prices ───────────────────────────────
+
+model DataPlan {
+  id             String   @id @db.VarChar(24)
+  planId         String   @map("plan_id")
+  /// Strings in Mongo ("1500"); prices are money, so numeric here. An empty string ("no price of this kind") is NULL.
+  price          Decimal  @db.Decimal(14, 2)
+  reseller_price Decimal? @db.Decimal(14, 2)
+  topuser_price  Decimal? @db.Decimal(14, 2)
+  network        String
+  domain         String   @default("live")
+  enabler        String   @default("enable")
+  createdAt      DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt      DateTime @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  @@map("data_plans")
+}
+
+model EducationPlan {
+  id            String   @id @db.VarChar(24)
+  type          String
+  /// Strings in Mongo; numeric here (see DataPlan). An empty string is NULL.
+  price         Decimal  @db.Decimal(14, 2)
+  resellerPrice Decimal? @map("reseller_price") @db.Decimal(14, 2)
+  topuserPrice  Decimal? @map("topuser_price") @db.Decimal(14, 2)
+  domain        String   @default("live")
+  enabler       String   @default("enable")
+  imageId       String?  @map("image_id") @db.VarChar(24)
+  createdAt     DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt     DateTime @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  image Content?       @relation(fields: [imageId], references: [id], onDelete: SetNull)
+  pins  EducationPin[]
+
+  @@index([imageId])
+  @@map("education_plans")
+}
+
+model EducationPin {
+  id         String   @id @db.VarChar(24)
+  /// The plan this pin belongs to (the Mongoose path is `type`).
+  typeId     String?  @map("type_id") @db.VarChar(24)
+  boughtById String?  @map("bought_by_id") @db.VarChar(24)
+  pin        String
+  domain     String   @default("live")
+  isBought   Boolean  @default(false) @map("is_bought")
+  createdAt  DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt  DateTime @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  /// SetNull: deleting a plan leaves its pins unattached, as Mongo did.
+  plan     EducationPlan? @relation(fields: [typeId], references: [id], onDelete: SetNull)
+  boughtBy User?          @relation(fields: [boughtById], references: [id], onDelete: SetNull)
+
+  @@index([typeId, isBought])
+  @@index([boughtById])
+  @@map("education_pins")
+}
+
+model ConversionNumber {
+  id         String   @id @db.VarChar(24)
+  telephone  String
+  /// The payout percentage, text in Mongo ("80") and still text here: it is read with Number() at the use.
+  percentage String
+  network    String   @unique
+  userId     String?  @map("user_id") @db.VarChar(24)
+  domain     String   @default("live")
+  createdAt  DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt  DateTime @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  user User? @relation(fields: [userId], references: [id], onDelete: SetNull)
+
+  @@index([userId])
+  @@map("conversion_numbers")
+}
+
+// ─────────────────────────────── the agent's settings ───────────────────────────────
+
+model Settings {
+  id                      String   @id @db.VarChar(24)
+  minimumDeposit          Decimal  @default(3000) @map("minimum_deposit") @db.Decimal(14, 2)
+  mtnCommission           Decimal  @default(2) @map("mtn_commission") @db.Decimal(7, 4)
+  gloCommission           Decimal  @default(3) @map("glo_commission") @db.Decimal(7, 4)
+  airtelCommission        Decimal  @default(2) @map("airtel_commission") @db.Decimal(7, 4)
+  mobile9Commission       Decimal  @default(3) @map("mobile9_commission") @db.Decimal(7, 4)
+  mtnCardCommission       Decimal  @default(2) @map("mtn_card_commission") @db.Decimal(7, 4)
+  gloCardCommission       Decimal  @default(3) @map("glo_card_commission") @db.Decimal(7, 4)
+  airtelCardCommission    Decimal  @default(2) @map("airtel_card_commission") @db.Decimal(7, 4)
+  mobile9CardCommission   Decimal  @default(3) @map("mobile9_card_commission") @db.Decimal(7, 4)
+  cablesCommission        Decimal  @default(0.5) @map("cables_commission") @db.Decimal(7, 4)
+  electricityCommission   Decimal  @default(0.5) @map("electricity_commission") @db.Decimal(7, 4)
+  educationCommission     Decimal  @default(1) @map("education_commission") @db.Decimal(7, 4)
+  airtimeToCashCommission Decimal  @default(80) @map("airtime_to_cash_commission") @db.Decimal(7, 4)
+  createdAt               DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt               DateTime @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  @@map("settings")
+}
+
+model UseCase {
+  id                    String   @id @db.VarChar(24)
+  registration          String   @default("enable")
+  otpRegistration       String   @default("enable") @map("otp_registration")
+  transferFund          String   @default("enable") @map("transfer_fund")
+  autoFund              String   @default("enable") @map("auto_fund")
+  fundWallet            String   @default("enable") @map("fund_wallet")
+  fundWalletPaystack    String   @default("enable") @map("fund_wallet_paystack")
+  fundWalletFlutterwave String   @default("disable") @map("fund_wallet_flutterwave")
+  fundWalletMonnify     String   @default("enable") @map("fund_wallet_monnify")
+  fundWalletMonnifyCard String   @default("enable") @map("fund_wallet_monnify_card")
+  fundWalletCebiz       String   @default("enable") @map("fund_wallet_cebiz")
+  airtime               String   @default("enable")
+  electricity           String   @default("enable")
+  education             String   @default("enable")
+  cables                String   @default("enable")
+  data                  String   @default("enable")
+  airtimeMini           Decimal  @default(100) @map("airtime_mini") @db.Decimal(14, 2)
+  airtimeMax            Decimal  @default(5000) @map("airtime_max") @db.Decimal(14, 2)
+  airtimeToCash         String   @default("enable") @map("airtime_to_cash")
+  airtimeToCashMini     Decimal  @default(100) @map("airtime_to_cash_mini") @db.Decimal(14, 2)
+  airtimeToCashMax      Decimal  @default(5000) @map("airtime_to_cash_max") @db.Decimal(14, 2)
+  cardFundingMini       Decimal  @default(100) @map("card_funding_mini") @db.Decimal(14, 2)
+  cardFundingMax        Decimal  @default(5000) @map("card_funding_max") @db.Decimal(14, 2)
+  resellerUpgrade       String   @default("enable") @map("reseller_upgrade")
+  resellerUpgradeFee    Decimal  @default(1000) @map("reseller_upgrade_fee") @db.Decimal(14, 2)
+  topuserUpgrade        String   @default("enable") @map("topuser_upgrade")
+  topuserUpgradeFee     Decimal  @default(1000) @map("topuser_upgrade_fee") @db.Decimal(14, 2)
+  mtnSme                String   @default("enable") @map("mtn_sme")
+  mtnSme2               String   @default("enable") @map("mtn_sme2")
+  mtnDg                 String   @default("enable") @map("mtn_dg")
+  mtnCg                 String   @default("enable") @map("mtn_cg")
+  airtelDg              String   @default("enable") @map("airtel_dg")
+  airtelCg              String   @default("enable") @map("airtel_cg")
+  airtelSme             String   @default("enable") @map("airtel_sme")
+  gloNormal             String   @default("enable") @map("glo_normal")
+  gloCg                 String   @default("enable") @map("glo_cg")
+  gloDg                 String   @default("enable") @map("glo_dg")
+  gloSme                String   @default("enable") @map("glo_sme")
+  mobile9Normal         String   @default("enable") @map("mobile9_normal")
+  mobile9CG             String   @default("enable") @map("mobile9_cg")
+  mobile9DG             String   @default("enable") @map("mobile9_dg")
+  mobile9Sme            String   @default("enable") @map("mobile9_sme")
+  /// "enable" | "disable"
+  referralBonus         String   @default("enable") @map("referral_bonus")
+  referralBonusType     String   @default("wallet") @map("referral_bonus_type")
+  referralBonusFixed    String   @default("fixed") @map("referral_bonus_fixed")
+  /// An amount when `referralBonusFixed` is "fixed", a percentage when it is "percentage": numeric(14,2) holds both.
+  referralBonusValue    Decimal  @default(1) @map("referral_bonus_value") @db.Decimal(14, 2)
+  /// How many referral bonuses one referred person can earn their referrer (a count).
+  referralBonusLimit    Int      @default(1) @map("referral_bonus_limit")
+  referralCommission    Decimal  @default(10) @map("referral_commission") @db.Decimal(7, 4)
+  createdAt             DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt             DateTime @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  @@map("use_cases")
+}
+
+// ─────────────────────────────── saved details, files, content ───────────────────────────────
+
+model Bank {
+  id             String   @id @db.VarChar(24)
+  slug           String?  @unique
+  account_number String
+  account_name   String
+  bank_name      String
+  bank_code      String
+  userId         String?  @map("user_id") @db.VarChar(24)
+  domain         String   @default("live")
+  createdAt      DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt      DateTime @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  user User? @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@map("banks")
+}
+
+model ManualBank {
+  id             String   @id @db.VarChar(24)
+  slug           String?  @unique
+  account_number String
+  account_name   String
+  bank_name      String
+  bank_code      String
+  userId         String?  @map("user_id") @db.VarChar(24)
+  domain         String   @default("live")
+  createdAt      DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt      DateTime @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  user User? @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@map("manual_banks")
+}
+
+model Card {
+  id          String   @id @db.VarChar(24)
+  slug        String?  @unique
+  card_number String
+  card_expiry String
+  card_cvv    String
+  userId      String?  @map("user_id") @db.VarChar(24)
+  brand       String   @default("Mastercard")
+  bank        String   @default("")
+  domain      String   @default("live")
+  createdAt   DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt   DateTime @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  user User? @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@map("cards")
+}
+
+model Content {
+  id        String   @id @db.VarChar(24)
+  name      String   @default("")
+  type      String   @default("image")
+  url       String
+  /// A Mongoose path called `id`: the file host's own id for the file (Cloudinary's public id).
+  assetId   String   @map("asset_id")
+  format    String   @default("jpg")
+  userId    String?  @map("user_id") @db.VarChar(24)
+  /// What the file belongs to, as text (not always a person).
+  reference String?
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt DateTime @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  user           User?           @relation("ContentUser", fields: [userId], references: [id], onDelete: SetNull)
+  avatarOf       User[]          @relation("UserAvatar")
+  educationPlans EducationPlan[]
+
+  @@index([userId])
+  @@map("contents")
+}
+
+model Contact {
+  id        String   @id @db.VarChar(24)
+  slug      String?  @unique
+  fullname  String
+  message   String
+  email     String
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt DateTime @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  @@map("contacts")
+}
+
+model Faq {
+  id        String   @id @db.VarChar(24)
+  details   String
+  summary   String
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt DateTime @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  @@map("faqs")
+}
+
+// ─────────────────────────────── the first-run lock ───────────────────────────────
+
+/// One row, `id = 'first-agent'`, inserted by the first setup request. Whoever's INSERT creates it owns the setup; a
+/// concurrent second request hits the primary key and is refused. Released (deleted) if setup fails. The id is a name,
+/// not a 24-character id, so this is the one table without the id format check.
+model SetupLock {
+  id        String   @id @db.VarChar(24)
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  @@map("setup_locks")
+}
