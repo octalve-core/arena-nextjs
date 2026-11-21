@@ -23,13 +23,17 @@ export async function nextSerialNo(
 	scope?: SerialScope
 ): Promise<string> {
 	const existing = await model.find(scope ?? {}, null, inSession());
-	const serials = existing
-		.filter(item => category === item.item_id.substring(0, category.length))
-		.map(item =>
-			Number(
-				item.item_id.slice(category.length + 1, item.item_id.lastIndexOf("|"))
-			)
-		);
+	return serialAfter(
+		category,
+		existing.map(item => item.item_id)
+	);
+}
+
+/** The serial that follows `itemIds` (the serials already given in the scope) in `category`. */
+export function serialAfter(category: string, itemIds: string[]): string {
+	const serials = itemIds
+		.filter(id => category === id.substring(0, category.length))
+		.map(id => Number(id.slice(category.length + 1, id.lastIndexOf("|"))));
 	const next = (serials.length === 0 ? 0 : Math.max(...serials)) + 1;
 	const stamp = moment().format("YYYYMMDDHHmmssASSS");
 	return `${category}|${next <= 9 ? `0${next}` : next}|${stamp}`;

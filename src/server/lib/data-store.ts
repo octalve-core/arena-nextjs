@@ -45,18 +45,21 @@ export const coreStore = (): DataStore => {
 export const byStore = <T extends object>(implementations: {
 	mongo: T;
 	postgres: T;
-}): T =>
-	new Proxy({} as T, {
-		get: (_target, property) =>
-			Reflect.get(implementations[coreStore()], property),
-		has: (_target, property) =>
-			Reflect.has(implementations[coreStore()], property),
-		ownKeys: () => Reflect.ownKeys(implementations[coreStore()]),
+}): T => {
+	const current = () => implementations[coreStore()];
+	return new Proxy({} as T, {
+		get: (_target, property) => Reflect.get(current(), property),
+		has: (_target, property) => Reflect.has(current(), property),
+		ownKeys: () => Reflect.ownKeys(current()),
 		getOwnPropertyDescriptor: (_target, property) => {
-			const descriptor = Reflect.getOwnPropertyDescriptor(
-				implementations[coreStore()],
-				property
-			);
+			const descriptor = Reflect.getOwnPropertyDescriptor(current(), property);
 			return descriptor && { ...descriptor, configurable: true };
 		},
+		// A test replaces a method to make it fail (`vi.spyOn(repository, "create")`): the replacement goes to the
+		// implementation in use, so it is seen by every caller, and undoing it restores the original.
+		defineProperty: (_target, property, descriptor) =>
+			Reflect.defineProperty(current(), property, descriptor),
+		deleteProperty: (_target, property) =>
+			Reflect.deleteProperty(current(), property),
 	});
+};

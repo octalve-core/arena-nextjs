@@ -57,3 +57,77 @@ export const plain = <T extends Record<string, any>>(
 	});
 	return record;
 };
+
+/**
+ * A stored row as the code above the repositories saw a Mongoose document: its fields under the names they had
+ * (`renames` maps a column's field to the old path: `userId` -> `user`), every `numeric` as a number, and an `_id`.
+ * Copies only what is in the row, so a field a query did not select is not invented. Pass `toJSON` for a record that
+ * has something to hide from a response.
+ */
+export const recordOf = (
+	row: Record<string, any> | null | undefined,
+	renames: Record<string, string> = {},
+	toJSON?: (json: Record<string, any>) => Record<string, any>
+) => {
+	if (!row) return null;
+	const fields: Record<string, any> = { _id: row.id };
+	for (const [key, value] of Object.entries(row)) {
+		fields[renames[key] ?? key] = Prisma.Decimal.isDecimal(value)
+			? num(value)
+			: value;
+	}
+	return plain(fields, toJSON);
+};
+
+/**
+ * `?page=&limit=` the way `APIfeatures` read them (page 1 and 10 per page by default), with the page size capped:
+ * `?limit=1000000000` used to ask the database for everything.
+ */
+export const MAX_PAGE_SIZE = 500;
+export const pageOf = (requestQuery: Record<string, unknown> | undefined) => {
+	const page = Number(requestQuery?.page) * 1 || 1;
+	const limit = Math.min(Number(requestQuery?.limit) * 1 || 10, MAX_PAGE_SIZE);
+	return {
+		skip: Math.max(0, Math.floor((page - 1) * Math.max(1, limit))),
+		take: Math.max(1, Math.floor(limit)),
+	};
+};
+
+/**
+ * `?sort=-createdAt,amount` as an ORDER BY over the fields a list may be sorted by (`allowed`: the request's name ->
+ * the Prisma field). A name that is not listed is ignored, never passed on: a request cannot sort by (and so probe) a
+ * column the list does not offer. `id` always breaks ties, so a page boundary never repeats or skips a row.
+ */
+export const orderBy = (
+	requestQuery: Record<string, unknown> | undefined,
+	fallback: string,
+	allowed: Record<string, string>
+): Record<string, "asc" | "desc">[] => {
+	const parse = (text: string) => {
+		const out: Record<string, "asc" | "desc">[] = [];
+		for (const token of text.split(/\s+/).filter(Boolean)) {
+			const descending = token.startsWith("-");
+			const name = descending ? token.slice(1) : token;
+			// An own property only: `constructor` and `__proto__` are not fields.
+			const field = Object.hasOwn(allowed, name) ? allowed[name] : undefined;
+			if (field && !out.some(o => field in o))
+				out.push({ [field]: descending ? "desc" : "asc" });
+		}
+		return out;
+	};
+	const raw = requestQuery?.sort;
+	const asked = Array.isArray(raw)
+		? raw.join(" ")
+		: typeof raw === "string"
+			? raw.split(",").join(" ")
+			: "";
+	const out = parse(asked);
+	return [...(out.length ? out : parse(fallback)), { id: "desc" }];
+};
+
+/**
+ * A word to give to Prisma's `contains`, so that `%`, `_` and `\` in it are letters. Prisma passes the text to
+ * ILIKE as it is, so the wildcards of a search box ("50%") would otherwise match anything.
+ */
+export const likeText = (word: unknown): string =>
+	String(word).replace(/[\\%_]/g, "\\$&");
