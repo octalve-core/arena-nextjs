@@ -2,7 +2,7 @@ import mongoose from "mongoose";
 import moment from "moment";
 import TransactionModel from "../models/transaction.model";
 import { todaysSalesFilter } from "../../shared/roles";
-import { nextSerialNo } from "../lib/serial";
+import { nextSerialNo, type SerialScope } from "../lib/serial";
 import { inSession } from "../lib/transaction";
 import { paged } from "./paging";
 
@@ -210,8 +210,8 @@ export const transactionRepository = {
 	/** A transaction made through the reseller API. */
 	findApiTransaction: (id: unknown) =>
 		TransactionModel.findOne({ channel: "api", _id: id }),
-	nextSerial: (category: string, query?: object) =>
-		nextSerialNo(TransactionModel as any, category, query),
+	nextSerial: (category: string, scope?: SerialScope) =>
+		nextSerialNo(TransactionModel as any, category, scope),
 
 	/**
 	 * Changes a transaction ONLY while it is still in the state the caller saw, in one update, and returns the
