@@ -8,6 +8,7 @@ import {
 	vi,
 } from "vitest";
 import mongoose from "mongoose";
+import { dataModel } from "../support/data";
 
 // ADR 0015, stage 1: the education price list (and the provider's lists shown beside it) is read and changed
 // through repositories. These tests drive the real controllers against a real MongoDB (only the provider's
@@ -35,8 +36,8 @@ beforeAll(async () => {
 	controller = await import("@/server/modules/education/education.controller");
 	direct = await import("@/server/modules/direct/direct.controller");
 	({ ApiResponse } = await import("@/server/http/response"));
-	Plan = (await import("@/server/models/education-plan.model")).default;
-	Content = (await import("@/server/models/content.model")).default;
+	Plan = await dataModel("education-plan");
+	Content = await dataModel("content");
 	for (const m of [Plan, Content]) await m.init();
 });
 afterAll(async () => {

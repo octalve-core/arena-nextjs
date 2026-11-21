@@ -9,6 +9,7 @@ import {
 } from "vitest";
 import bcrypt from "bcryptjs";
 import mongoose from "mongoose";
+import { dataModel } from "../support/data";
 
 // ADR 0015, stage 1: what an administrator sees and does about customers (lists, totals, histories, referrals,
 // registering the agent, resetting and deleting a customer) goes through repositories. Real MongoDB, real
@@ -49,14 +50,13 @@ beforeAll(async () => {
 	await connectDB();
 	controller = await import("@/server/modules/user/user.controller");
 	({ ApiResponse } = await import("@/server/http/response"));
-	User = (await import("@/server/models/user.model")).default;
-	Wallet = (await import("@/server/models/wallet.model")).default;
-	Transaction = (await import("@/server/models/transaction.model")).default;
-	WalletHistory = (await import("@/server/models/wallet-history.model"))
-		.default;
-	Referral = (await import("@/server/models/referral.model")).default;
-	Activity = (await import("@/server/models/activity.model")).default;
-	Login = (await import("@/server/models/login.model")).default;
+	User = await dataModel("user");
+	Wallet = await dataModel("wallet");
+	Transaction = await dataModel("transaction");
+	WalletHistory = await dataModel("wallet-history");
+	Referral = await dataModel("referral");
+	Activity = await dataModel("activity");
+	Login = await dataModel("login");
 	for (const m of [
 		User,
 		Wallet,
