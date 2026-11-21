@@ -120,6 +120,7 @@
 		"overrides": {
 			"axios": "^1.7.9",
 			"joi": "^17.13.9",
+			"effect": "^3.22.1",
 			"jest-environment-jsdom": "-"
 		},
 		"onlyBuiltDependencies": [
