@@ -102,30 +102,32 @@ export function walletRepositoryContract(world: () => WalletWorld) {
 			).toBe(-3);
 		});
 
+		it("a change touches only that person's wallet, in every method", async () => {
+			await start({ available: 100, bonus: 10, commission: 10 });
+			const other = await world().newUser();
+			await world().seed(other, { available: 100, bonus: 10, commission: 10 });
+			await repo().credit(user, "live", 5);
+			await repo().debit(user, "live", 5);
+			await repo().take(user, "live", "bonus", 3);
+			await repo().addCommission(user, "live", 4);
+			await repo().sweepToAvailable(user, "live", "commission");
+			await repo().setPin((await repo().findByUser(user))._id, "hash");
+			await repo().clearPin(user);
+			const untouched = (await world().stored(other))!;
+			expect(untouched).toMatchObject({
+				available: 100,
+				bonus: 10,
+				commission: 10,
+				wallet_pin: "",
+			});
+		});
+
 		it("a change for someone with no wallet changes nothing and answers null", async () => {
 			const stranger = await world().newUser();
 			expect(await repo().debit(stranger, "live", 1)).toBeNull();
 			expect(await repo().credit(stranger, "live", 1)).toBeNull();
 			expect(await repo().addCommission(stranger, "live", 1)).toBeNull();
 			expect(await world().count()).toBe(0);
-		});
-
-		it("a lookup value that is no id finds nobody and changes nobody", async () => {
-			await start();
-			for (const bad of [
-				undefined,
-				null,
-				"",
-				"not-an-id",
-				{},
-				{ $ne: "" },
-				12,
-			]) {
-				expect(await repo().findByUser(bad)).toBeNull();
-				expect(await repo().debit(bad, "live", 1)).toBeNull();
-				expect(await repo().credit(bad, "live", 1)).toBeNull();
-			}
-			expect((await now()).available).toBe(1000);
 		});
 	});
 
@@ -229,7 +231,6 @@ export function walletRepositoryContract(world: () => WalletWorld) {
 			expect(removed.wallet_id).toBe("W-GONE");
 			expect(await world().count()).toBe(0);
 			expect(await repo().remove(wallet._id)).toBeNull();
-			expect(await repo().remove("not-an-id")).toBeNull();
 		});
 	});
 

@@ -143,9 +143,9 @@ export const postgresWalletRepository: WalletRepository = {
 	},
 
 	/** Takes `amount` from a pocket only if it is there. Returns the updated wallet, or null. */
-	take: (userId, domain, pocket, amount) => {
+	take: async (userId, domain, pocket, amount) => {
 		const key = userKey(userId);
-		if (!key) return Promise.resolve(null);
+		if (!key) return null;
 		const col = column(domain, pocket);
 		const sum = money(amount);
 		return first(exec().$queryRaw<Record<string, any>[]>`
@@ -156,9 +156,9 @@ export const postgresWalletRepository: WalletRepository = {
 	},
 
 	/** Adds `amount` to a pocket (negative removes, without a guard: for undoing an earlier `add`). */
-	add: (userId, domain, pocket, amount) => {
+	add: async (userId, domain, pocket, amount) => {
 		const key = userKey(userId);
-		if (!key) return Promise.resolve(null);
+		if (!key) return null;
 		const col = column(domain, pocket);
 		return first(exec().$queryRaw<Record<string, any>[]>`
 			UPDATE wallets
@@ -198,15 +198,15 @@ export const postgresWalletRepository: WalletRepository = {
 	},
 
 	/** Takes `amount` from the spendable balance only if it is there. Returns the updated wallet, or null. */
-	debit: (userId, domain, amount) =>
+	debit: async (userId, domain, amount) =>
 		postgresWalletRepository.take(userId, domain, "available", amount),
 
 	/** Gives `amount` to the spendable balance (a funding, or a refund). */
-	credit: (userId, domain, amount) =>
+	credit: async (userId, domain, amount) =>
 		postgresWalletRepository.add(userId, domain, "available", amount),
 
 	/** Adds (or, negative, removes) commission earned. */
-	addCommission: (userId, domain, amount) =>
+	addCommission: async (userId, domain, amount) =>
 		postgresWalletRepository.add(userId, domain, "commission", amount),
 };
 

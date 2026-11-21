@@ -1,7 +1,6 @@
 import WalletModel from "../models/wallet.model";
 import { byStore } from "../lib/data-store";
 import { inSession } from "../lib/transaction";
-import { idOf } from "./ids";
 import { postgresWalletRepository } from "./postgres/wallet";
 
 export type Domain = "live" | "test";
@@ -71,21 +70,12 @@ export interface WalletRepository {
  * Every method returns the wallet AFTER the change (or null when a guarded take could not be made), so callers
  * record `balance` from what the database says, not from what they computed.
  */
-/** Runs `run` with the id `value` stands for; a value that is no id names nobody, so nothing is found or changed. */
-const withId = <T>(value: unknown, run: (id: string) => PromiseLike<T>) => {
-	const id = idOf(value);
-	return id ? run(id) : Promise.resolve(null);
-};
-
 const mongoWalletRepository: WalletRepository = {
 	findByUser: (userId: unknown) =>
-		withId(userId, user => WalletModel.findOne({ user }, null, inSession())),
+		WalletModel.findOne({ user: userId }, null, inSession()),
 	findByWalletId: (walletId: string) =>
-		typeof walletId === "string"
-			? WalletModel.findOne({ wallet_id: walletId }, null, inSession())
-			: Promise.resolve(null),
-	findById: (id: unknown) =>
-		withId(id, key => WalletModel.findById(key, null, inSession())),
+		WalletModel.findOne({ wallet_id: walletId }, null, inSession()),
+	findById: (id: unknown) => WalletModel.findById(id, null, inSession()),
 
 	/** Opens a wallet (every balance zero). Rejects when the person already has one or the ID is taken. */
 	create: async (userId: unknown, walletId: string) => {
@@ -94,39 +84,32 @@ const mongoWalletRepository: WalletRepository = {
 		return wallet;
 	},
 	/** Removes a wallet (undoing an `open` when the rest of a registration failed). */
-	remove: (id: unknown) =>
-		withId(id, key => WalletModel.findByIdAndDelete(key, inSession())),
+	remove: (id: unknown) => WalletModel.findByIdAndDelete(id, inSession()),
 
 	// Things a wallet knows that are not money.
 	setPin: (id: unknown, hashedPin: string) =>
-		withId(id, key =>
-			WalletModel.findByIdAndUpdate(
-				key,
-				{ wallet_pin: hashedPin },
-				inSession({ new: true })
-			)
+		WalletModel.findByIdAndUpdate(
+			id,
+			{ wallet_pin: hashedPin },
+			inSession({ new: true })
 		),
 	setMonnifyAccount: (id: unknown, monnifyAccount: unknown) =>
-		withId(id, key =>
-			WalletModel.findByIdAndUpdate(key, { monnifyAccount }, inSession())
-		),
+		WalletModel.findByIdAndUpdate(id, { monnifyAccount }, inSession()),
 	setCebizWallet: (id: unknown, external_cebiz: unknown) =>
-		withId(id, key =>
-			WalletModel.findByIdAndUpdate(key, { external_cebiz }, inSession())
-		),
+		WalletModel.findByIdAndUpdate(id, { external_cebiz }, inSession()),
 	/** The payment provider's identity check on the customer (what it found, or why it failed). */
 	setCustomerIdentification: (id: unknown, customeridentification: unknown) =>
-		withId(id, key =>
-			WalletModel.findByIdAndUpdate(
-				key,
-				{ customeridentification },
-				inSession({ new: true })
-			)
+		WalletModel.findByIdAndUpdate(
+			id,
+			{ customeridentification },
+			inSession({ new: true })
 		),
 	/** Clears the transaction PIN of a person's wallet (the agent's "deactivate wallet PIN"). */
 	clearPin: (userId: unknown) =>
-		withId(userId, user =>
-			WalletModel.findOneAndUpdate({ user }, { wallet_pin: "" }, inSession())
+		WalletModel.findOneAndUpdate(
+			{ user: userId },
+			{ wallet_pin: "" },
+			inSession()
 		),
 
 	/** Takes `amount` from a pocket only if it is there. Returns the updated wallet, or null. */

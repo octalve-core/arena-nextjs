@@ -88,6 +88,33 @@ describe("what PostgreSQL adds", () => {
 		expect(await available(user)).toBe("10.01");
 	});
 
+	it("a lookup value that is no id finds nobody and changes nobody (a bound parameter is never an operator, and the id is checked before it is bound)", async () => {
+		const user = await start({ available: 1000 });
+		for (const bad of [undefined, null, "", "not-an-id", {}, { $ne: "" }, 12]) {
+			expect(await repo.findByUser(bad)).toBeNull();
+			expect(await repo.findById(bad)).toBeNull();
+			expect(await repo.debit(bad, "live", 1)).toBeNull();
+			expect(await repo.credit(bad, "live", 1)).toBeNull();
+			expect(await repo.sweepToAvailable(bad, "live", "bonus")).toEqual({
+				wallet: null,
+				moved: 0,
+			});
+			expect(await repo.remove(bad)).toBeNull();
+			expect(await repo.setPin(bad, "x")).toBeNull();
+			expect(await repo.clearPin(bad)).toBeNull();
+		}
+		expect(await available(user)).toBe("1000");
+		expect(await db.wallet.count()).toBe(1);
+	});
+
+	it("an amount is rounded BEFORE the guard sees it: less than half a cent is nothing, so it can be taken from an empty wallet", async () => {
+		const user = await start({ available: 0 });
+		const taken = await repo.debit(user, "live", 0.004);
+		expect(taken).not.toBeNull();
+		expect(taken.available).toBe(0);
+		expect(await repo.debit(user, "live", 0.01)).toBeNull(); // a whole cent is not there
+	});
+
 	it("refuses an amount that is not a finite number, and changes nothing", async () => {
 		const user = await start({ available: 5 });
 		for (const bad of [NaN, Infinity, -Infinity, "abc", undefined, null, {}]) {
