@@ -9,6 +9,7 @@ import {
 } from "vitest";
 import jwt from "jsonwebtoken";
 import mongoose from "mongoose";
+import { dataModel } from "../support/data";
 
 // ADR 0015, stage 1: the auth middleware reaches the database only through repositories. It is the one piece every
 // request passes, so it is tested end to end against a real MongoDB: whoever the database holds is who the request
@@ -30,10 +31,10 @@ beforeAll(async () => {
 	await connectDB();
 	auth = await import("@/server/middleware/auth");
 	({ ApiResponse } = await import("@/server/http/response"));
-	User = (await import("@/server/models/user.model")).default;
-	ApiKey = (await import("@/server/models/apikey.model")).default;
-	JwtToken = (await import("@/server/models/jwt-token.model")).default;
-	Login = (await import("@/server/models/login.model")).default;
+	User = await dataModel("user");
+	ApiKey = await dataModel("apikey");
+	JwtToken = await dataModel("jwt-token");
+	Login = await dataModel("login");
 	for (const model of [User, ApiKey, JwtToken, Login]) await model.init();
 });
 afterAll(async () => {

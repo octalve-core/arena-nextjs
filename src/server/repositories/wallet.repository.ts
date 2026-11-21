@@ -1,5 +1,7 @@
 import WalletModel from "../models/wallet.model";
+import { byStore } from "../lib/data-store";
 import { inSession } from "../lib/transaction";
+import { postgresWalletRepository } from "./postgres/wallet";
 
 export type Domain = "live" | "test";
 /** The four balances a wallet holds (each has a `test_` twin for the test domain). */
@@ -17,6 +19,50 @@ export const domainOf = (value: unknown): Domain =>
 	value === "test" ? "test" : "live";
 
 /**
+ * What the wallet repository does, whichever database answers (the MongoDB and the PostgreSQL implementations both
+ * have exactly these methods; tests/integration/wallet-repository.test.ts runs the same cases against each).
+ */
+export interface WalletRepository {
+	findByUser(userId: unknown): PromiseLike<any>;
+	findByWalletId(walletId: string): PromiseLike<any>;
+	findById(id: unknown): PromiseLike<any>;
+	create(userId: unknown, walletId: string): PromiseLike<any>;
+	remove(id: unknown): PromiseLike<any>;
+	setPin(id: unknown, hashedPin: string): PromiseLike<any>;
+	setMonnifyAccount(id: unknown, monnifyAccount: unknown): PromiseLike<any>;
+	setCebizWallet(id: unknown, external_cebiz: unknown): PromiseLike<any>;
+	setCustomerIdentification(
+		id: unknown,
+		customeridentification: unknown
+	): PromiseLike<any>;
+	clearPin(userId: unknown): PromiseLike<any>;
+	take(
+		userId: unknown,
+		domain: Domain,
+		pocket: Pocket,
+		amount: number
+	): PromiseLike<any>;
+	add(
+		userId: unknown,
+		domain: Domain,
+		pocket: Pocket,
+		amount: number
+	): PromiseLike<any>;
+	sweepToAvailable(
+		userId: unknown,
+		domain: Domain,
+		pocket: Exclude<Pocket, "available">
+	): PromiseLike<{ wallet: any; moved: number }>;
+	debit(userId: unknown, domain: Domain, amount: number): PromiseLike<any>;
+	credit(userId: unknown, domain: Domain, amount: number): PromiseLike<any>;
+	addCommission(
+		userId: unknown,
+		domain: Domain,
+		amount: number
+	): PromiseLike<any>;
+}
+
+/**
  * The only code that changes a wallet's balances. Every change is ONE atomic update (`$inc`, with a balance
  * guard for debits), never "read the balance, compute, write it back": two requests at the same moment used to
  * both read the same balance and both write `balance - amount`, spending the money twice (ISS-0025).
@@ -24,7 +70,7 @@ export const domainOf = (value: unknown): Domain =>
  * Every method returns the wallet AFTER the change (or null when a guarded take could not be made), so callers
  * record `balance` from what the database says, not from what they computed.
  */
-export const walletRepository = {
+const mongoWalletRepository: WalletRepository = {
 	findByUser: (userId: unknown) =>
 		WalletModel.findOne({ user: userId }, null, inSession()),
 	findByWalletId: (walletId: string) =>
@@ -122,3 +168,8 @@ export const walletRepository = {
 	addCommission: (userId: unknown, domain: Domain, amount: number) =>
 		walletRepository.add(userId, domain, "commission", amount),
 };
+
+export const walletRepository: WalletRepository = byStore({
+	mongo: mongoWalletRepository,
+	postgres: postgresWalletRepository,
+});

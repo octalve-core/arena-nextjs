@@ -1,16 +1,71 @@
 import WalletHistory from "../models/wallet-history.model";
-import { nextSerialNo } from "../lib/serial";
+import { nextSerialNo, type SerialScope } from "../lib/serial";
+import { byStore } from "../lib/data-store";
 import { inSession } from "../lib/transaction";
 import { paged } from "./paging";
+import { postgresWalletHistoryRepository } from "./postgres/wallet-history";
 
-export const walletHistoryRepository = {
+/** What the wallet-history repository does, whichever database answers (tests/contracts/wallet-history-repository.contract.ts). */
+export interface WalletHistoryRepository {
+	create(data: object): PromiseLike<any>;
+	findByIds(ids: unknown): PromiseLike<any[]>;
+	findReferralPayments(user: unknown, referee: unknown): PromiseLike<any[]>;
+	findByData(
+		key: "transactionReference" | "flw_ref" | "reference",
+		value: unknown
+	): PromiseLike<any>;
+	findById(id: unknown): PromiseLike<any>;
+	findByFlutterwaveRef(flwRef: unknown): PromiseLike<any>;
+	findForTransaction(transactionId: unknown): PromiseLike<any>;
+	removeForTransaction(transactionId: unknown): PromiseLike<any>;
+	update(id: unknown, data: object): PromiseLike<any>;
+	remove(id: unknown): PromiseLike<any>;
+	topUpsOfUser(userId: unknown): PromiseLike<any[]>;
+	totalsOfUser(
+		userId: unknown,
+		domain: string
+	): PromiseLike<{
+		purchase: number;
+		commission: number;
+		wallet: number;
+		bonus: number;
+	}>;
+	pageOfHistory(
+		options: { domain: string; userId?: unknown; title?: string; search?: any },
+		requestQuery: Record<string, unknown> | undefined
+	): PromiseLike<{ data: any[]; total: number }>;
+	pageOfManual(
+		domain: string,
+		requestQuery: Record<string, unknown> | undefined
+	): PromiseLike<{ data: any[]; total: number }>;
+	nextSerial(category: string, scope?: SerialScope): PromiseLike<string>;
+}
+
+const mongoWalletHistoryRepository: WalletHistoryRepository = {
 	create: async (data: object) => {
 		const doc = new WalletHistory(data);
 		await doc.save(inSession());
 		return doc;
 	},
-	find: (query: object) => WalletHistory.find(query, null, inSession()),
-	findOne: (query: object) => WalletHistory.findOne(query, null, inSession()),
+	/** The entries with these ids (the ones a held transfer is made of). */
+	findByIds: (ids: unknown) =>
+		WalletHistory.find({ _id: { $in: ids } }, null, inSession()),
+	/** The referral bonuses already paid to `referee` for bringing `user` (the agent's limit counts them). */
+	findReferralPayments: (user: unknown, referee: unknown) =>
+		WalletHistory.find(
+			{
+				"data.user": String(user),
+				"data.referee": String(referee),
+				title: "referral",
+			},
+			null,
+			inSession()
+		),
+	/** The entry whose provider data holds this reference (a virtual account's, Flutterwave's, a card's). */
+	findByData: (
+		key: "transactionReference" | "flw_ref" | "reference",
+		value: unknown
+	) => WalletHistory.findOne({ [`data.${key}`]: value }, null, inSession()),
 	findById: (id: unknown) => WalletHistory.findById(id, null, inSession()),
 	/** The wallet entry made for this Flutterwave payment reference, if any. */
 	findByFlutterwaveRef: (flwRef: unknown) =>
@@ -106,6 +161,11 @@ export const walletHistoryRepository = {
 			});
 		return { data, total: await WalletHistory.countDocuments(find) };
 	},
-	nextSerial: (category: string, query?: object) =>
-		nextSerialNo(WalletHistory as any, category, query),
+	nextSerial: (category: string, scope?: SerialScope) =>
+		nextSerialNo(WalletHistory as any, category, scope),
 };
+
+export const walletHistoryRepository: WalletHistoryRepository = byStore({
+	mongo: mongoWalletHistoryRepository,
+	postgres: postgresWalletHistoryRepository,
+});

@@ -8,6 +8,7 @@ import {
 	vi,
 } from "vitest";
 import mongoose from "mongoose";
+import { dataModel } from "../support/data";
 
 // ADR 0015, stage 1: the dashboards' numbers (sales summaries, wallet totals, funding by provider) are computed
 // in repositories. These tests fix what they answer on a known data set, against a real MongoDB, so the stage 4
@@ -31,13 +32,11 @@ beforeAll(async () => {
 	await connectDB();
 	controller = await import("@/server/modules/wallet/wallet.controller");
 	({ ApiResponse } = await import("@/server/http/response"));
-	User = (await import("@/server/models/user.model")).default;
-	Transaction = (await import("@/server/models/transaction.model")).default;
-	WalletHistory = (await import("@/server/models/wallet-history.model"))
-		.default;
-	PendingHistory = (await import("@/server/models/pending-history.model"))
-		.default;
-	Wallet = (await import("@/server/models/wallet.model")).default;
+	User = await dataModel("user");
+	Transaction = await dataModel("transaction");
+	WalletHistory = await dataModel("wallet-history");
+	PendingHistory = await dataModel("pending-history");
+	Wallet = await dataModel("wallet");
 	for (const m of [User, Transaction, WalletHistory, PendingHistory, Wallet])
 		await m.init();
 });

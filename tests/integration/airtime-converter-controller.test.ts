@@ -8,6 +8,7 @@ import {
 	vi,
 } from "vitest";
 import mongoose from "mongoose";
+import { dataModel } from "../support/data";
 
 // ADR 0015, stage 1: the airtime-to-cash conversions and the numbers customers send airtime to are read and
 // changed through repositories. These tests drive the real controllers against a real MongoDB, and were
@@ -31,12 +32,11 @@ beforeAll(async () => {
 	controller =
 		await import("@/server/modules/airtime/airtime-converter.controller");
 	({ ApiResponse } = await import("@/server/http/response"));
-	User = (await import("@/server/models/user.model")).default;
-	Conversion = (await import("@/server/models/airtime-converter.model"))
-		.default;
-	Number_ = (await import("@/server/models/conversion-number.model")).default;
-	UseCase = (await import("@/server/models/use-case.model")).default;
-	Notification = (await import("@/server/models/notification.model")).default;
+	User = await dataModel("user");
+	Conversion = await dataModel("airtime-converter");
+	Number_ = await dataModel("conversion-number");
+	UseCase = await dataModel("use-case");
+	Notification = await dataModel("notification");
 	for (const m of models()) await m.init();
 });
 afterAll(async () => {

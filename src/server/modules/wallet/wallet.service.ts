@@ -486,21 +486,23 @@ export async function resolvePending(id: unknown, decline: boolean) {
 	const isTransfer = held?.type === "transfer";
 	let histories: any[] = [];
 	if (isTransfer)
-		histories = await walletHistoryRepository.find({
-			_id: { $in: held?.data },
-		});
+		histories = await walletHistoryRepository.findByIds(held?.data);
 	else {
-		let query: object | null = null;
+		let found: PromiseLike<any> | null = null;
 		if (held?.type === "virtual")
-			query = {
-				"data.transactionReference": held?.data?.transactionReference,
-			};
+			found = walletHistoryRepository.findByData(
+				"transactionReference",
+				held?.data?.transactionReference
+			);
 		if (held?.type === "card")
-			query =
+			found =
 				held?.provider === "flutterwave"
-					? { "data.flw_ref": held?.data?.flw_ref }
-					: { "data.reference": held?.data?.reference };
-		const history = query ? await walletHistoryRepository.findOne(query) : null;
+					? walletHistoryRepository.findByData("flw_ref", held?.data?.flw_ref)
+					: walletHistoryRepository.findByData(
+							"reference",
+							held?.data?.reference
+						);
+		const history = found ? await found : null;
 		if (!history)
 			throw new ServiceError(404, "Pending history not found", "id");
 		histories = [history];

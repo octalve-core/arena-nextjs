@@ -9,6 +9,7 @@ import {
 	vi,
 } from "vitest";
 import mongoose from "mongoose";
+import { dataModel } from "../support/data";
 
 // ADR 0014: a change to money and its records is ONE unit of work, kept together or not at all. That is a
 // promise the database keeps, so it is tested against a real MongoDB replica set (`pnpm db:up`): a failure is
@@ -64,15 +65,14 @@ beforeAll(async () => {
 	upgrade = await import("@/server/modules/upgrade/upgrade.service");
 	converter =
 		await import("@/server/modules/airtime/airtime-converter.service");
-	Request = (await import("@/server/models/become-agent.model")).default;
-	Conversion = (await import("@/server/models/airtime-converter.model"))
-		.default;
-	UseCase = (await import("@/server/models/use-case.model")).default;
-	Wallet = (await import("@/server/models/wallet.model")).default;
-	Transaction = (await import("@/server/models/transaction.model")).default;
-	History = (await import("@/server/models/wallet-history.model")).default;
-	Pending = (await import("@/server/models/pending-history.model")).default;
-	User = (await import("@/server/models/user.model")).default;
+	Request = await dataModel("become-agent");
+	Conversion = await dataModel("airtime-converter");
+	UseCase = await dataModel("use-case");
+	Wallet = await dataModel("wallet");
+	Transaction = await dataModel("transaction");
+	History = await dataModel("wallet-history");
+	Pending = await dataModel("pending-history");
+	User = await dataModel("user");
 	for (const model of [
 		Wallet,
 		Transaction,

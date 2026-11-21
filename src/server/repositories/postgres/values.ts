@@ -1,0 +1,133 @@
+import { Prisma } from "../../lib/prisma";
+
+/**
+ * How a value crosses between the code above the repositories (numbers, plain objects) and PostgreSQL (`numeric`
+ * columns). Shared by every PostgreSQL repository, so that money is converted in exactly one way.
+ */
+
+/**
+ * An amount to bind in a statement: exact, rounded to the two places the column holds (half away from zero, as
+ * the column itself rounds), never a JavaScript double carried into the database. A value that is not a finite number
+ * is refused rather than written as NaN or Infinity.
+ */
+export const money = (amount: unknown): Prisma.Decimal => {
+	const n = typeof amount === "string" ? Number(amount) : (amount as number);
+	if (typeof n !== "number" || !Number.isFinite(n))
+		throw new TypeError("An amount must be a finite number");
+	return new Prisma.Decimal(n).toDecimalPlaces(2, Prisma.Decimal.ROUND_HALF_UP);
+};
+
+/** A `numeric` value as a number, rounded to two places (0 when missing), as the repositories above expect it. */
+export const num = (value: unknown): number =>
+	value === null || value === undefined
+		? 0
+		: Math.round(Number(value) * 100) / 100;
+
+/** The listed money fields of a row as numbers. */
+export const balances = <K extends string>(
+	row: Record<string, unknown>,
+	keys: readonly K[]
+): Record<K, number> =>
+	Object.fromEntries(keys.map(key => [key, num(row[key])])) as Record<
+		K,
+		number
+	>;
+
+/**
+ * A record the way a Mongoose document looked from outside: its fields, and `toObject()` for a copy of them.
+ * `toJSON()` is what a response is made with; it is where a field that must never leave is dropped or reduced
+ * (ISS-0050), the counterpart of the `toJSON` transform on the Mongoose model. Both are non-enumerable, so
+ * spreading the record (`{ ...fieldsOf(record) }`) gives the fields and only the fields, as `_doc` did.
+ */
+export const plain = <T extends Record<string, any>>(
+	fields: T,
+	toJSON: (json: T) => Record<string, any> = json => json
+): T & { toObject(): T; toJSON(): Record<string, any> } => {
+	const record = { ...fields } as T & {
+		toObject(): T;
+		toJSON(): Record<string, any>;
+	};
+	Object.defineProperty(record, "toObject", {
+		value: () => ({ ...fields }),
+		enumerable: false,
+	});
+	Object.defineProperty(record, "toJSON", {
+		value: () => toJSON({ ...fields }),
+		enumerable: false,
+	});
+	return record;
+};
+
+/**
+ * A stored row as the code above the repositories saw a Mongoose document: its fields under the names they had
+ * (`renames` maps a column's field to the old path: `userId` -> `user`), every `numeric` as a number, and an `_id`.
+ * Copies only what is in the row, so a field a query did not select is not invented. Pass `toJSON` for a record that
+ * has something to hide from a response.
+ */
+export const recordOf = (
+	row: Record<string, any> | null | undefined,
+	renames: Record<string, string> = {},
+	toJSON?: (json: Record<string, any>) => Record<string, any>
+) => {
+	if (!row) return null;
+	const fields: Record<string, any> = { _id: row.id };
+	for (const [key, value] of Object.entries(row)) {
+		fields[renames[key] ?? key] = Prisma.Decimal.isDecimal(value)
+			? num(value)
+			: value;
+	}
+	return plain(fields, toJSON);
+};
+
+/**
+ * `?page=&limit=` the way `APIfeatures` read them (page 1 and 10 per page by default), with the page size capped:
+ * `?limit=1000000000` used to ask the database for everything.
+ */
+export const MAX_PAGE_SIZE = 500;
+export const pageOf = (requestQuery: Record<string, unknown> | undefined) => {
+	const page = Number(requestQuery?.page) * 1 || 1;
+	const limit = Math.min(Number(requestQuery?.limit) * 1 || 10, MAX_PAGE_SIZE);
+	return {
+		skip: Math.max(0, Math.floor((page - 1) * Math.max(1, limit))),
+		take: Math.max(1, Math.floor(limit)),
+	};
+};
+
+/**
+ * `?sort=-createdAt,amount` as an ORDER BY over the fields a list may be sorted by (`allowed`: the request's name ->
+ * the Prisma field). A name that is not listed is ignored, never passed on: a request cannot sort by (and so probe) a
+ * column the list does not offer. `id` always breaks ties, so a page boundary never repeats or skips a row.
+ */
+export const orderBy = (
+	requestQuery: Record<string, unknown> | undefined,
+	fallback: string,
+	allowed: Record<string, string>
+): Record<string, "asc" | "desc">[] => {
+	const parse = (text: string) => {
+		const out: Record<string, "asc" | "desc">[] = [];
+		for (const token of text.split(/\s+/).filter(Boolean)) {
+			const descending = token.startsWith("-");
+			const name = descending ? token.slice(1) : token;
+			// An own property only: `constructor` and `__proto__` are not fields.
+			const field = Object.hasOwn(allowed, name) ? allowed[name] : undefined;
+			if (field && !out.some(o => field in o))
+				out.push({ [field]: descending ? "desc" : "asc" });
+		}
+		return out;
+	};
+	const raw = requestQuery?.sort;
+	const asked = Array.isArray(raw)
+		? raw.join(" ")
+		: typeof raw === "string"
+			? raw.split(",").join(" ")
+			: "";
+	const out = parse(asked);
+	return [...(out.length ? out : parse(fallback)), { id: "desc" }];
+};
+
+/**
+ * A word to give to Prisma's `contains`, so that `%`, `_` and `\` in it are letters. Prisma passes the text to
+ * ILIKE as it is, so the wildcards of a search box ("50%") would otherwise match anything.
+ */
+export const likeText = (word: unknown): string =>
+	String(word).replace(/[\\%_]/g, "\\$&");

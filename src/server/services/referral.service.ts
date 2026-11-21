@@ -49,11 +49,10 @@ export async function payReferralBonus(input: ReferralInput): Promise<number> {
 	if (usecase?.referralBonusFixed === "percentage")
 		bonus = (Number(usecase?.referralBonusValue) / 100) * Number(input.amount);
 
-	const paidBefore = await walletHistoryRepository.find({
-		"data.user": referral?.user?.toString(),
-		"data.referee": referral?.referee?.toString(),
-		title: "referral",
-	});
+	const paidBefore = await walletHistoryRepository.findReferralPayments(
+		referral?.user,
+		referral?.referee
+	);
 	if (!(paidBefore?.length < usecase?.referralBonusLimit)) return 0;
 	if (!referrerWallet || !Number.isFinite(bonus)) return 0;
 

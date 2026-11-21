@@ -10,6 +10,7 @@ import {
 import bcrypt from "bcryptjs";
 import jwt from "jsonwebtoken";
 import mongoose from "mongoose";
+import { dataModel } from "../support/data";
 
 // ADR 0015, stage 1: signing in and the session's profile go through repositories. Run against a real MongoDB,
 // through the real controller: what the database holds afterwards is what is checked (the token the session keeps,
@@ -32,10 +33,10 @@ beforeAll(async () => {
 	await connectDB();
 	controller = await import("@/server/modules/user/user.controller");
 	({ ApiResponse } = await import("@/server/http/response"));
-	User = (await import("@/server/models/user.model")).default;
-	Login = (await import("@/server/models/login.model")).default;
-	JwtToken = (await import("@/server/models/jwt-token.model")).default;
-	Activity = (await import("@/server/models/activity.model")).default;
+	User = await dataModel("user");
+	Login = await dataModel("login");
+	JwtToken = await dataModel("jwt-token");
+	Activity = await dataModel("activity");
 	for (const model of [User, Login, JwtToken, Activity]) await model.init();
 	hash = await bcrypt.hash(PASSWORD, 4);
 });

@@ -1,6 +1,6 @@
 import AirtimeConverter from "../models/airtime-converter.model";
 import { inSession } from "../lib/transaction";
-import { nextSerialNo } from "../lib/serial";
+import { nextSerialNo, type SerialScope } from "../lib/serial";
 import { paged } from "./paging";
 
 /** What the screens show about the person who asked (never the whole record: ISS-0050). */
@@ -14,8 +14,8 @@ export const airtimeConverterRepository = {
 	save: (doc: { save: () => Promise<unknown> }) => doc.save(),
 	remove: (id: unknown) => AirtimeConverter.findByIdAndDelete(id),
 	/** The next serial number in a category, counting the matching earlier requests (the person's last 24 hours, usually). */
-	nextSerial: (category: string, query?: object) =>
-		nextSerialNo(AirtimeConverter as any, category, query),
+	nextSerial: (category: string, scope?: SerialScope) =>
+		nextSerialNo(AirtimeConverter as any, category, scope),
 	/** A page of conversions (all, or one person's), newest first, with who asked, and how many in all. */
 	pageOf: async (
 		criteria: { user?: unknown },
