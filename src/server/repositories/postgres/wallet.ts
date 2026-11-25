@@ -17,7 +17,7 @@ import type { Domain, Pocket, WalletRepository } from "../wallet.repository";
  */
 
 /** A wallet as the code above the repository sees it (what the Mongoose document gave). */
-const record = (row: Record<string, any> | null | undefined) => {
+export const walletRecord = (row: Record<string, any> | null | undefined) => {
 	if (!row) return null;
 	return plain(
 		{
@@ -71,7 +71,7 @@ const column = (domain: Domain, pocket: Pocket): Prisma.Sql => {
 const userKey = idOf;
 
 const first = async (rows: Promise<Record<string, any>[]>) =>
-	record((await rows)[0]);
+	walletRecord((await rows)[0]);
 
 const slugFor = (walletId: string) =>
 	`${walletId.toLowerCase().replace(/[^a-z0-9]+/g, "-")}-${randomBytes(4).toString("hex").slice(0, 7)}`;
@@ -80,25 +80,25 @@ export const postgresWalletRepository: WalletRepository = {
 	findByUser: async userId => {
 		const id = userKey(userId);
 		return id
-			? record(await exec().wallet.findUnique({ where: { userId: id } }))
+			? walletRecord(await exec().wallet.findUnique({ where: { userId: id } }))
 			: null;
 	},
 	findByWalletId: async walletId =>
 		typeof walletId === "string"
-			? record(
+			? walletRecord(
 					await exec().wallet.findUnique({ where: { wallet_id: walletId } })
 				)
 			: null,
 	findById: async id => {
 		const key = userKey(id);
 		return key
-			? record(await exec().wallet.findUnique({ where: { id: key } }))
+			? walletRecord(await exec().wallet.findUnique({ where: { id: key } }))
 			: null;
 	},
 
 	/** Opens a wallet (every balance zero). Rejects when the person already has one or the ID is taken. */
 	create: async (userId, walletId) =>
-		record(
+		walletRecord(
 			await exec().wallet.create({
 				data: {
 					id: newId(),
@@ -113,22 +113,24 @@ export const postgresWalletRepository: WalletRepository = {
 		if (!key) return null;
 		const rows = await exec().$queryRaw<Record<string, any>[]>`
 			DELETE FROM wallets WHERE id = ${key} RETURNING *`;
-		return record(rows[0]);
+		return walletRecord(rows[0]);
 	},
 
 	// Things a wallet knows that are not money.
 	setPin: async (id, hashedPin) =>
-		record(await update(id, { wallet_pin: String(hashedPin) })),
+		walletRecord(await update(id, { wallet_pin: String(hashedPin) })),
 	setMonnifyAccount: async (id, monnifyAccount) =>
-		record(
+		walletRecord(
 			await update(id, {
 				monnifyAccount: json(monnifyAccount),
 			})
 		),
 	setCebizWallet: async (id, external_cebiz) =>
-		record(await update(id, { external_cebiz: String(external_cebiz ?? "") })),
+		walletRecord(
+			await update(id, { external_cebiz: String(external_cebiz ?? "") })
+		),
 	setCustomerIdentification: async (id, customeridentification) =>
-		record(
+		walletRecord(
 			await update(id, {
 				customeridentification: json(customeridentification),
 			})
@@ -139,7 +141,7 @@ export const postgresWalletRepository: WalletRepository = {
 		const rows = await exec().$queryRaw<Record<string, any>[]>`
 			UPDATE wallets SET wallet_pin = '', updated_at = now()
 			WHERE user_id = ${key} RETURNING *`;
-		return record(rows[0]);
+		return walletRecord(rows[0]);
 	},
 
 	/** Takes `amount` from a pocket only if it is there. Returns the updated wallet, or null. */
@@ -189,7 +191,10 @@ export const postgresWalletRepository: WalletRepository = {
 			WHERE w.id = old.id
 			RETURNING w.*, old.amount AS moved_amount`;
 		if (rows[0])
-			return { wallet: record(rows[0]), moved: num(rows[0].moved_amount) };
+			return {
+				wallet: walletRecord(rows[0]),
+				moved: num(rows[0].moved_amount),
+			};
 		// Nothing to move (or no wallet): the wallet as it is.
 		return {
 			wallet: await postgresWalletRepository.findByUser(userId),
