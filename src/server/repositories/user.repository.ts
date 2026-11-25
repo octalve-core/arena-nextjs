@@ -1,6 +1,9 @@
 import UserModel from "../models/user.model";
+import WalletModel from "../models/wallet.model";
+import { byStore } from "../lib/data-store";
 import { inSession } from "../lib/transaction";
 import { paged } from "./paging";
+import { postgresUserRepository } from "./postgres/user";
 
 /** The fields a signed-in request needs about the person (never the password or tokens). */
 const SESSION_FIELDS =
@@ -33,7 +36,58 @@ const customersMatching = (search?: unknown) => ({
 const text = (value: unknown): string | null =>
 	typeof value === "string" && value.length > 0 ? value : null;
 
-export const userRepository = {
+/** What the user repository does, whichever database answers (tests/contracts/user-repository.contract.ts). */
+export interface UserRepository {
+	pageOfCustomers(
+		search: unknown,
+		requestQuery: Record<string, unknown> | undefined
+	): PromiseLike<{ data: any[]; total: number }>;
+	allCustomers(search: unknown): PromiseLike<any[]>;
+	withWallets(): PromiseLike<any[]>;
+	idsMatching(search: unknown): PromiseLike<any[]>;
+	setContact(
+		id: unknown,
+		patch: { telephone?: string; email?: string }
+	): PromiseLike<any>;
+	findForSignIn(identifier: string): PromiseLike<any>;
+	touchLastVisited(id: unknown): PromiseLike<any>;
+	findProfile(id: unknown, extended?: boolean): PromiseLike<any>;
+	findById(id: unknown): PromiseLike<any>;
+	findForSession(id: unknown): PromiseLike<any>;
+	findForLogin(email: string): PromiseLike<any>;
+	findByEmail(email: string): PromiseLike<any>;
+	findAgent(): PromiseLike<any>;
+	findByTelephone(telephone: string): PromiseLike<any>;
+	findByBvn(bvn: string): PromiseLike<any>;
+	findByBvnExcept(bvn: string, id: unknown): PromiseLike<any>;
+	findByToken(token: string): PromiseLike<any>;
+	findAwaitingActivation(token: string): PromiseLike<any>;
+	findAwaitingReset(token: string): PromiseLike<any>;
+	findByReferralCode(referralCode: string): PromiseLike<any>;
+	findAdminsExcept(excludedEmails: string[]): PromiseLike<any[]>;
+	create(data: object): PromiseLike<any>;
+	remove(id: unknown): PromiseLike<any>;
+	setWallet(id: unknown, walletId: unknown): PromiseLike<any>;
+	setBvn(id: unknown, bvn: string): PromiseLike<any>;
+	activate(id: unknown, password: string): PromiseLike<any>;
+	revertToPending(
+		id: unknown,
+		before: { token?: string; password?: string }
+	): PromiseLike<any>;
+	setToken(id: unknown, token: string): PromiseLike<any>;
+	setPassword(id: unknown, password: string): PromiseLike<any>;
+	setAvatar(id: unknown, contentId: unknown): PromiseLike<any>;
+	updateProfile(id: unknown, patch: object): PromiseLike<any>;
+	setStatus(id: unknown, active: boolean): PromiseLike<any>;
+	findForAdmin(id: unknown): PromiseLike<any>;
+	startReset(id: unknown, token: string): PromiseLike<any>;
+	finishReset(id: unknown, password: string): PromiseLike<any>;
+	setPrivilege(id: unknown, privilege: string): PromiseLike<any>;
+	hasAgent(): PromiseLike<boolean>;
+	findByPrivilege(privilege?: string): PromiseLike<any[]>;
+}
+
+const mongoUserRepository: UserRepository = {
 	/** One page of customers for an administrator (no password or code, with wallets) and how many match in all. */
 	pageOfCustomers: async (
 		search: unknown,
@@ -105,18 +159,21 @@ export const userRepository = {
 	findForSession: (id: unknown) =>
 		UserModel.findById(id).select(`${SESSION_FIELDS} isAdmin`),
 	/** The person who is trying to log in, found by e-mail, with only the fields the suspension check needs. */
-	findForLogin: (email: string) =>
-		UserModel.findOne({ email }).select(SESSION_FIELDS),
+	findForLogin: async (email: string) =>
+		text(email)
+			? UserModel.findOne({ email: text(email) }).select(SESSION_FIELDS)
+			: null,
 	findByEmail: async (email: string) =>
 		text(email) ? UserModel.findOne({ email: text(email) }) : null,
 	/** The agent (the one person who runs the system). */
 	findAgent: () => UserModel.findOne({ privilege: "agent" }),
 	findByTelephone: async (telephone: string) =>
 		text(telephone) ? UserModel.findOne({ telephone: text(telephone) }) : null,
-	findByBvn: (bvn: string) => UserModel.findOne({ bvn }),
+	findByBvn: async (bvn: string) =>
+		text(bvn) ? UserModel.findOne({ bvn: text(bvn) }) : null,
 	/** Somebody other than `id` who has this BVN (saving your own again is not a conflict). */
-	findByBvnExcept: (bvn: string, id: unknown) =>
-		UserModel.findOne({ bvn, _id: { $ne: id } }),
+	findByBvnExcept: async (bvn: string, id: unknown) =>
+		text(bvn) ? UserModel.findOne({ bvn: text(bvn), _id: { $ne: id } }) : null,
 	/** The person holding this one-time code (e-mail confirmation or password reset). */
 	findByToken: async (token: string) =>
 		text(token) ? UserModel.findOne({ token: text(token) }) : null,
@@ -130,8 +187,10 @@ export const userRepository = {
 		text(token)
 			? UserModel.findOne({ token: text(token), isToReset: true })
 			: null,
-	findByReferralCode: (referralCode: string) =>
-		UserModel.findOne({ referralCode }),
+	findByReferralCode: async (referralCode: string) =>
+		text(referralCode)
+			? UserModel.findOne({ referralCode: text(referralCode) })
+			: null,
 	/** Everyone marked as an administrator, except the given e-mail addresses. */
 	findAdminsExcept: (excludedEmails: string[]) =>
 		UserModel.find({ isAdmin: true, email: { $nin: excludedEmails } }),
@@ -141,8 +200,14 @@ export const userRepository = {
 		await person.save();
 		return person;
 	},
-	/** Removes a person (a half-finished registration being undone). */
-	remove: (id: unknown) => UserModel.findByIdAndDelete(id),
+	/**
+	 * Removes a person (a half-finished registration being undone) and the wallet that belongs to them: a wallet
+	 * cannot outlive its owner. The failed-registration paths used to leave it behind.
+	 */
+	remove: async (id: unknown) => {
+		await WalletModel.deleteOne({ user: id }, inSession());
+		return UserModel.findByIdAndDelete(id);
+	},
 	setWallet: (id: unknown, walletId: unknown) =>
 		UserModel.findByIdAndUpdate(id, { wallet: walletId }, { new: true }),
 	setBvn: (id: unknown, bvn: string) =>
@@ -214,3 +279,8 @@ export const userRepository = {
 	findByPrivilege: (privilege?: string) =>
 		privilege ? UserModel.find({ privilege }) : UserModel.find(),
 };
+
+export const userRepository: UserRepository = byStore({
+	mongo: mongoUserRepository,
+	postgres: postgresUserRepository,
+});

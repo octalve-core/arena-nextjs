@@ -137,6 +137,15 @@ export const likeText = (word: unknown): string =>
 export interface WriteSpec {
 	money?: readonly string[];
 	plain?: readonly string[];
+	/**
+	 * Text columns, cast as Mongoose cast a String path: text stays, a number or a boolean becomes its text, anything
+	 * else (an object, an array) is an error. `trim` lists the ones whose surrounding spaces go (`trim: true` in the
+	 * model).
+	 */
+	text?: readonly string[];
+	trim?: readonly string[];
+	/** Moments: a Date, an ISO text or a number of milliseconds (`Date.now()`); anything else is an error. */
+	dates?: readonly string[];
 	json?: readonly string[];
 	/** a reference: the old path -> the column's field (`user` -> `userId`). It must be an id. */
 	ids?: Record<string, string>;
@@ -156,6 +165,23 @@ export const writeColumns = (
 		if (data[key] !== undefined) out[key] = money(data[key]);
 	for (const key of spec.plain ?? [])
 		if (data[key] !== undefined) out[key] = data[key];
+	for (const key of spec.text ?? []) {
+		const value = data[key];
+		if (value === undefined) continue;
+		if (typeof value === "object" && value !== null)
+			throw new TypeError(`"${key}" must be text`);
+		const asText = value === null ? null : String(value);
+		out[key] =
+			asText !== null && spec.trim?.includes(key) ? asText.trim() : asText;
+	}
+	for (const key of spec.dates ?? []) {
+		const value = data[key];
+		if (value === undefined || value === null) continue;
+		const at = new Date(value);
+		if (Number.isNaN(at.getTime()))
+			throw new TypeError(`"${key}" must be a date`);
+		out[key] = at;
+	}
 	for (const key of spec.json ?? [])
 		if (data[key] !== undefined)
 			out[key] =
