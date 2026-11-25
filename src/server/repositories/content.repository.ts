@@ -1,7 +1,20 @@
 import ContentModel from "../models/content.model";
+import { byStore } from "../lib/data-store";
+import { postgresContentRepository } from "./postgres/content";
+
+/** What the content repository does, whichever database answers (tests/contracts/core-records.contract.ts). */
+export interface ContentRepository {
+	create(data: object): PromiseLike<unknown>;
+	assign(id: unknown, ownerId: unknown): PromiseLike<any>;
+	attach(
+		id: unknown,
+		owner: { reference: unknown; user: unknown }
+	): PromiseLike<any>;
+	remove(id: unknown): PromiseLike<any>;
+}
 
 /** Uploaded files (images, video) that other records point to: the record of where a file lives. */
-export const contentRepository = {
+const mongoContentRepository: ContentRepository = {
 	/** Saves a file record and returns its id. */
 	create: async (data: object) => {
 		const file = new ContentModel(data);
@@ -20,3 +33,8 @@ export const contentRepository = {
 		ContentModel.findByIdAndUpdate(id, owner, { new: true }),
 	remove: (id: unknown) => ContentModel.findByIdAndDelete(id),
 };
+
+export const contentRepository: ContentRepository = byStore({
+	mongo: mongoContentRepository,
+	postgres: postgresContentRepository,
+});

@@ -148,6 +148,7 @@ export function peopleRecordsContract(world: () => PeopleWorld) {
 				"three",
 				"two",
 			]);
+			expect(titles(await repo().pageOutgoing(bob, {}))).toEqual([]); // "four" is not a notification
 			expect(titles(await repo().pageForRecipient(ada, {}))).toEqual([
 				"three",
 				"two",
@@ -500,6 +501,9 @@ export function peopleRecordsContract(world: () => PeopleWorld) {
 				text((await repo().findApprovedByBusinessName("Taken Ltd"))._id)
 			).toBe(text(named._id));
 			expect(await repo().findPendingFor(bob, "reseller")).toBeNull(); // answered
+			const refused = await ask(ada, { businessName: "Refused Ltd" });
+			await repo().respond(refused._id, "declined");
+			expect(await repo().findApprovedByBusinessName("Refused Ltd")).toBeNull(); // answered, but not approved
 			expect(await repo().findApprovedByBusinessName("taken ltd")).toBeNull();
 		});
 

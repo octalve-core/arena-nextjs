@@ -1,7 +1,7 @@
 import { Prisma } from "../../lib/prisma";
 import { newId } from "../../lib/new-id";
 import { idOf } from "../ids";
-import { exec } from "./exec";
+import { exec, inUnit } from "./exec";
 import { personWith, selectPeople, type PersonPath } from "./people";
 import { orderBy, pageOf, recordOf, writeColumns } from "./values";
 import type {
@@ -199,15 +199,17 @@ export const postgresNotificationRepository: NotificationRepository = {
 		const who = idOf(userId);
 		const column = LIST_COLUMN[list];
 		if (!key || !who || !column) return null;
-		const rows = await exec().$queryRaw<{ id: string }[]>(Prisma.sql`
-			WITH old AS (SELECT * FROM notifications WHERE id = ${key} FOR UPDATE)
-			UPDATE notifications n
-			SET ${column} = CASE WHEN ${who} = ANY(n.${column}) THEN n.${column} ELSE array_append(n.${column}, ${who}) END,
-			    updated_at = now()
-			FROM old
-			WHERE n.id = old.id
-			RETURNING old.*`);
-		return rows[0] ? record(rows[0]) : null;
+		return inUnit(async tx => {
+			await tx.$queryRaw`SELECT id FROM notifications WHERE id = ${key} FOR UPDATE`;
+			const before = await tx.notification.findUnique({ where: { id: key } });
+			if (!before) return null;
+			await tx.$executeRaw(Prisma.sql`
+				UPDATE notifications
+				SET ${column} = CASE WHEN ${who} = ANY(${column}) THEN ${column} ELSE array_append(${column}, ${who}) END,
+				    updated_at = now()
+				WHERE id = ${key}`);
+			return record(before); // as it was, as `findOneAndUpdate` without `new` answered
+		});
 	},
 	/** Takes the person out of every notification sent to them (and out of its lists). */
 	removeFor: async userId => {

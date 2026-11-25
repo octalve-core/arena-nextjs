@@ -29,7 +29,6 @@ export const person = (row: any, fields: PersonFields = {}) => {
 	if (!row) return null;
 	return {
 		_id: row.id,
-		id: row.id,
 		firstName: row.firstName,
 		lastName: row.lastName,
 		email: row.email,
@@ -87,7 +86,7 @@ export const selectPeople = (paths: readonly PersonPath[]) => {
 
 export const personWith = (row: any, paths: readonly PersonPath[]) => {
 	if (!row) return null;
-	const out: Record<string, any> = { _id: row.id, id: row.id };
+	const out: Record<string, any> = { _id: row.id };
 	for (const path of paths) {
 		if (path === "avatar") {
 			if (row.avatar)
