@@ -1,4 +1,5 @@
 import { Prisma } from "../../lib/prisma";
+import { idOf } from "../ids";
 
 /**
  * How a value crosses between the code above the repositories (numbers, plain objects) and PostgreSQL (`numeric`
@@ -131,3 +132,41 @@ export const orderBy = (
  */
 export const likeText = (word: unknown): string =>
 	String(word).replace(/[\\%_]/g, "\\$&");
+
+/** Which fields of an object a write may set, and how each is stored (the paths a Mongoose document had). */
+export interface WriteSpec {
+	money?: readonly string[];
+	plain?: readonly string[];
+	json?: readonly string[];
+	/** a reference: the old path -> the column's field (`user` -> `userId`). It must be an id. */
+	ids?: Record<string, string>;
+}
+
+/**
+ * The columns a write sets, from an object keyed by the old paths. Anything not in the spec is dropped, as Mongoose's
+ * strict schema dropped it (so a request cannot set a column it was never meant to); a reference that is no id is an
+ * error, as Mongoose's cast was; a JSON field given `null` is SQL NULL.
+ */
+export const writeColumns = (
+	data: Record<string, any>,
+	spec: WriteSpec
+): Record<string, any> => {
+	const out: Record<string, any> = {};
+	for (const key of spec.money ?? [])
+		if (data[key] !== undefined) out[key] = money(data[key]);
+	for (const key of spec.plain ?? [])
+		if (data[key] !== undefined) out[key] = data[key];
+	for (const key of spec.json ?? [])
+		if (data[key] !== undefined)
+			out[key] =
+				data[key] === null
+					? Prisma.DbNull
+					: (data[key] as Prisma.InputJsonValue);
+	for (const [path, column] of Object.entries(spec.ids ?? {})) {
+		if (data[path] === undefined || data[path] === null) continue;
+		const id = idOf(data[path]);
+		if (!id) throw new TypeError(`"${path}" must be an id`);
+		out[column] = id;
+	}
+	return out;
+};

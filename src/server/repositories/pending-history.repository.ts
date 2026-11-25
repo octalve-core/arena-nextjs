@@ -1,5 +1,7 @@
 import PendingHistoryModel from "../models/pending-history.model";
+import { byStore } from "../lib/data-store";
 import { inSession } from "../lib/transaction";
+import { postgresPendingHistoryRepository } from "./postgres/pending-history";
 import { paged } from "./paging";
 import { userRepository } from "./user.repository";
 
@@ -21,8 +23,55 @@ const withSearch = async (find: any, search: any) => {
 	return { ...find, $or: any };
 };
 
+/**
+ * True when the database refused a record because another one already holds the same funding key: MongoDB's duplicate
+ * key error (11000) on its unique index, or PostgreSQL's unique violation (Prisma P2002) on `funding_key`.
+ */
+export const isDuplicateFundingKey = (error: any): boolean =>
+	(error?.code === 11000 &&
+		(error?.keyPattern?.fundingKey !== undefined ||
+			String(error?.message).includes("fundingKey"))) ||
+	(error?.code === "P2002" &&
+		String(
+			error?.meta?.driverAdapterError?.cause?.constraint?.index ?? ""
+		).includes("funding_key"));
+
+/** What the pending-history repository does, whichever database answers (tests/contracts/pending-history-repository.contract.ts). */
+export interface PendingHistoryRepository {
+	create(data: object): PromiseLike<any>;
+	findById(id: unknown): PromiseLike<any>;
+	remove(id: unknown): PromiseLike<any>;
+	findByNestedReference(reference: unknown): PromiseLike<any>;
+	findByEitherReference(reference: string): PromiseLike<any>;
+	findByTransferCode(transferCode: string): PromiseLike<any>;
+	findByMonnifyReference(transactionReference: unknown): PromiseLike<any>;
+	findByFlutterwaveRef(flwRef: unknown): PromiseLike<any>;
+	findByFundingKey(fundingKey: string): PromiseLike<any>;
+	update(id: unknown, data: object): PromiseLike<any>;
+	updateOpenCardPayment(
+		reference: unknown,
+		userId: unknown,
+		data: object
+	): PromiseLike<any>;
+	decide(id: unknown, action: "approved" | "declined"): PromiseLike<any>;
+	settleUnlessSuccess(id: unknown, data: object): PromiseLike<any>;
+	setAction(id: unknown, action: string): PromiseLike<any>;
+	findDetailed(id: unknown): PromiseLike<any>;
+	fundingByProvider(): PromiseLike<
+		Record<string, { monthly: any[]; daily: any[]; weekly: any[] }>
+	>;
+	pageAwaitingApproval(
+		options: { domain: string; type: string; search?: any },
+		requestQuery: Record<string, unknown> | undefined
+	): PromiseLike<{ data: any[]; total: number }>;
+	pageOfProviderFundings(
+		options: { provider: string; search?: any },
+		requestQuery: Record<string, unknown> | undefined
+	): PromiseLike<{ data: any[]; total: number }>;
+}
+
 /** Fundings and transfers that wait for (or record) the agent's decision. */
-export const pendingHistoryRepository = {
+const mongoPendingHistoryRepository: PendingHistoryRepository = {
 	create: async (data: object) => {
 		const doc = new PendingHistoryModel(data);
 		await doc.save(inSession());
@@ -211,3 +260,8 @@ export const pendingHistoryRepository = {
 		return { data, total: await PendingHistoryModel.countDocuments(find) };
 	},
 };
+
+export const pendingHistoryRepository: PendingHistoryRepository = byStore({
+	mongo: mongoPendingHistoryRepository,
+	postgres: postgresPendingHistoryRepository,
+});
