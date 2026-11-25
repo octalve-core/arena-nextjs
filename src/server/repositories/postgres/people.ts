@@ -6,6 +6,8 @@
 export interface PersonFields {
 	avatar?: boolean;
 	wallet?: boolean;
+	/** `false` leaves the telephone number out (one list shows names and e-mail only). */
+	telephone?: boolean;
 }
 
 /** What a query selects to build `person()`. */
@@ -14,7 +16,7 @@ export const personSelect = (fields: PersonFields = {}) => ({
 	firstName: true,
 	lastName: true,
 	email: true,
-	telephone: true,
+	...(fields.telephone === false ? {} : { telephone: true }),
 	...(fields.avatar
 		? { avatar: { select: { id: true, url: true, type: true, format: true } } }
 		: {}),
@@ -31,7 +33,7 @@ export const person = (row: any, fields: PersonFields = {}) => {
 		firstName: row.firstName,
 		lastName: row.lastName,
 		email: row.email,
-		telephone: row.telephone,
+		...(fields.telephone === false ? {} : { telephone: row.telephone }),
 		...(fields.avatar && row.avatar
 			? {
 					avatar: {

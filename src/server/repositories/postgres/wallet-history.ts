@@ -4,7 +4,14 @@ import { serialAfter, type SerialScope } from "../../lib/serial";
 import { idOf } from "../ids";
 import { exec } from "./exec";
 import { person, personSelect } from "./people";
-import { money, orderBy, pageOf, recordOf, likeText } from "./values";
+import {
+	likeText,
+	money,
+	orderBy,
+	pageOf,
+	recordOf,
+	writeColumns,
+} from "./values";
 import type { WalletHistoryRepository } from "../wallet-history.repository";
 
 /**
@@ -16,47 +23,25 @@ import type { WalletHistoryRepository } from "../wallet-history.repository";
 const RENAMES = { userId: "user", transactionId: "transaction" };
 const record = (row: any) => recordOf(row, RENAMES);
 
-/** The fields a caller may write, and where each lives. Anything else in the object is dropped, as Mongoose did. */
-const MONEY = ["prevBalance", "balance", "amount"] as const;
-const PLAIN = [
-	"type",
-	"item_id",
-	"transPath",
-	"usage",
-	"description",
-	"title",
-	"case",
-	"domain",
-	"channel",
-	"status",
-	"statusText",
-] as const;
-const JSON_FIELDS = ["data", "deviceProperties"] as const;
-
-const json = (value: unknown) =>
-	value === null || value === undefined
-		? Prisma.DbNull
-		: (value as Prisma.InputJsonValue);
-
-/** The columns a write sets, from an object keyed by the old paths. A reference that is no id is refused. */
-const columns = (data: Record<string, any>) => {
-	const out: Record<string, any> = {};
-	for (const key of MONEY)
-		if (data[key] !== undefined) out[key] = money(data[key]);
-	for (const key of PLAIN) if (data[key] !== undefined) out[key] = data[key];
-	for (const key of JSON_FIELDS)
-		if (data[key] !== undefined) out[key] = json(data[key]);
-	for (const [path, column] of [
-		["user", "userId"],
-		["transaction", "transactionId"],
-	] as const) {
-		if (data[path] === undefined || data[path] === null) continue;
-		const id = idOf(data[path]);
-		if (!id) throw new TypeError(`"${path}" must be an id`);
-		out[column] = id;
-	}
-	return out;
-};
+const WRITES = {
+	money: ["prevBalance", "balance", "amount"],
+	plain: [
+		"type",
+		"item_id",
+		"transPath",
+		"usage",
+		"description",
+		"title",
+		"case",
+		"domain",
+		"channel",
+		"status",
+		"statusText",
+	],
+	json: ["data", "deviceProperties"],
+	ids: { user: "userId", transaction: "transactionId" },
+} as const;
+const columns = (data: Record<string, any>) => writeColumns(data, WRITES);
 
 /** Puts each entry's `transaction` in: a Transaction, or a BecomeAgent (the path says which), as `refPath` did. */
 const withTransactions = async (rows: any[]) => {

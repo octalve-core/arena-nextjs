@@ -3,7 +3,9 @@ import moment from "moment";
 import TransactionModel from "../models/transaction.model";
 import { todaysSalesFilter } from "../../shared/roles";
 import { nextSerialNo, type SerialScope } from "../lib/serial";
+import { byStore } from "../lib/data-store";
 import { inSession } from "../lib/transaction";
+import { postgresTransactionRepository } from "./postgres/transaction";
 import { paged } from "./paging";
 
 /** What a transactions list may be narrowed by. The `*Like` words match anywhere, ignoring case. */
@@ -73,7 +75,56 @@ const salesMatch = (f: SalesFilter) => {
 	return match;
 };
 
-export const transactionRepository = {
+/**
+ * The state a claim is made in: the provider's answer is still this code (`resCode`: what the provider last said, as
+ * `properties.resData.code`), or the transaction's own `code` is this one, or is anything but this one. The same
+ * three guards on both databases; a repository turns one into its own condition.
+ */
+export type ClaimGuard =
+	{ resCode: number } | { code: number } | { codeIsNot: number };
+
+const claimFilter = (guard: ClaimGuard): object =>
+	"resCode" in guard
+		? { "properties.resData.code": guard.resCode }
+		: "code" in guard
+			? { code: guard.code }
+			: { code: { $ne: guard.codeIsNot } };
+
+/** What the transaction repository does, whichever database answers (tests/contracts/transaction-repository.contract.ts). */
+export interface TransactionRepository {
+	create(data: object): PromiseLike<any>;
+	findById(id: unknown): PromiseLike<any>;
+	findByReference(reference: unknown): PromiseLike<any>;
+	findForDisplay(id: unknown, hideProfit: boolean): PromiseLike<any>;
+	update(id: unknown, data: object): PromiseLike<any>;
+	remove(id: unknown): PromiseLike<any>;
+	totalSuccessfulAmount(userId: unknown): PromiseLike<number>;
+	historyOfUser(userId: unknown): PromiseLike<any[]>;
+	salesSummary(
+		user: { _id?: unknown; privilege?: string; isAdmin?: boolean },
+		domain: string
+	): PromiseLike<{
+		dash1: any[];
+		dash2: any[];
+		dash3: any[];
+		dash4: any[];
+		dayCount: number;
+	}>;
+	pageOf(
+		criteria: TransactionCriteria,
+		requestQuery: Record<string, unknown> | undefined,
+		showProfit: boolean
+	): PromiseLike<{ data: any[]; total: number }>;
+	periodTotals(
+		filter: SalesFilter,
+		field?: "amount" | "profit"
+	): PromiseLike<{ monthly: any[]; daily: any[]; weekly: any[] }>;
+	findApiTransaction(id: unknown): PromiseLike<any>;
+	nextSerial(category: string, scope?: SerialScope): PromiseLike<string>;
+	changeIf(id: unknown, guard: ClaimGuard, data: object): PromiseLike<any>;
+}
+
+const mongoTransactionRepository: TransactionRepository = {
 	create: async (data: object) => {
 		const doc = new TransactionModel(data);
 		await doc.save(inSession());
@@ -219,10 +270,15 @@ export const transactionRepository = {
 	 * it got the transaction back: two confirmations at the same moment used to both pass the "is it still
 	 * pending?" check and both move the money.
 	 */
-	changeIf: (id: unknown, whileState: object, data: object) =>
+	changeIf: (id: unknown, guard: ClaimGuard, data: object) =>
 		TransactionModel.findOneAndUpdate(
-			{ _id: id, ...whileState },
+			{ _id: id, ...claimFilter(guard) },
 			data,
 			inSession({ new: false })
 		),
 };
+
+export const transactionRepository: TransactionRepository = byStore({
+	mongo: mongoTransactionRepository,
+	postgres: postgresTransactionRepository,
+});
