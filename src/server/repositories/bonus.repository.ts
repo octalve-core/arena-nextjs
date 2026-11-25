@@ -1,8 +1,19 @@
 import BonusModel from "../models/bonus.model";
 import { inSession } from "../lib/transaction";
 import { paged } from "./paging";
+import { byStore } from "../lib/data-store";
+import { postgresBonusRepository } from "./postgres/bonus";
 
-export const bonusRepository = {
+/** What the bonus repository does, whichever database answers. */
+export interface BonusRepository {
+	create(data: object): PromiseLike<any>;
+	pageOfDomain(
+		domain: string,
+		requestQuery: Record<string, unknown> | undefined
+	): PromiseLike<{ data: any[]; total: number }>;
+}
+
+const mongoBonus: BonusRepository = {
 	create: async (data: object) => {
 		const doc = new BonusModel(data);
 		await doc.save(inSession());
@@ -25,3 +36,8 @@ export const bonusRepository = {
 		return { data, total: await BonusModel.countDocuments(find) };
 	},
 };
+
+export const bonusRepository: BonusRepository = byStore({
+	mongo: mongoBonus,
+	postgres: postgresBonusRepository,
+});

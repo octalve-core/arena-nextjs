@@ -48,12 +48,14 @@ export const plain = <T extends Record<string, any>>(
 		toObject(): T;
 		toJSON(): Record<string, any>;
 	};
+	// Both read the record as it is NOW, not as it was made: a caller that fills in a built record after saving it
+	// (`Object.assign(doc, saved)`) sees the new fields in its JSON.
 	Object.defineProperty(record, "toObject", {
-		value: () => ({ ...fields }),
+		value: () => ({ ...record }),
 		enumerable: false,
 	});
 	Object.defineProperty(record, "toJSON", {
-		value: () => toJSON({ ...fields }),
+		value: () => toJSON({ ...record }),
 		enumerable: false,
 	});
 	return record;
