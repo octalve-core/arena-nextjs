@@ -59,7 +59,11 @@ vi.mock("@/server/models/wallet.model", () => ({
 				return Promise.resolve();
 			}
 		},
-		{ findOne: async () => null, findByIdAndDelete: vi.fn() }
+		{
+			findOne: async () => null,
+			findByIdAndDelete: vi.fn(),
+			deleteOne: vi.fn(async () => ({ deletedCount: 0 })),
+		}
 	),
 }));
 vi.mock("@/server/lib/mailer", () => ({
