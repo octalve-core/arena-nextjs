@@ -8,11 +8,10 @@ import { logError } from "./logger";
  * The PostgreSQL client (ADR 0015). Modelled on the owner's AlEemaan project (`src/lib/db.ts` there), with Prisma 7's
  * driver adapter: Prisma no longer opens the connection itself, a `pg` pool does.
  *
- *  - ONE client per process, kept on `globalThis` as `db.ts` keeps its MongoDB connection, so a hot reload or a warm
- *    serverless instance reuses it instead of opening a pool per request.
+ *  - ONE client per process, kept on `globalThis`, so a hot reload or a warm serverless instance reuses it instead
+ *    of opening a pool per request.
  *  - LAZY: importing this module connects to nothing and reads no environment variable. The client is made by the
- *    first `getPrisma()`, and the pool connects on the first query. Unit tests, and the application while it still
- *    runs on MongoDB, are unaffected.
+ *    first `getPrisma()`, and the pool connects on the first query. Unit tests are unaffected.
  *  - The address is the RUNNING app's (`runtimeDatabaseUrl()`: DATABASE_URL_POOLED when set, else DATABASE_URL). The
  *    command line never comes through here (prisma.config.ts).
  *  - Generous time limits. A query is a network hop away and a Neon compute that has been idle takes a moment to

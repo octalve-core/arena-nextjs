@@ -150,6 +150,9 @@ export const postgresWalletRepository: WalletRepository = {
 		if (!key) return null;
 		const col = column(domain, pocket);
 		const sum = money(amount);
+		// "take a negative amount" would GIVE money, and pass the guard (balance >= -5): never by this method
+		if (sum.isNegative())
+			throw new RangeError("An amount to take cannot be negative");
 		return first(exec().$queryRaw<Record<string, any>[]>`
 			UPDATE wallets
 			SET ${col} = ${col} - ${sum}::numeric, updated_at = now()

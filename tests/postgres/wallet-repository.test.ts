@@ -194,3 +194,37 @@ describe("what PostgreSQL adds", () => {
 		expect(after.getTime()).toBeGreaterThan(before.getTime());
 	});
 });
+
+describe("what a hostile or careless amount cannot do", () => {
+	it("taking a NEGATIVE amount is refused: it would give money and pass the guard (balance >= -50)", async () => {
+		const user = await world.newUser();
+		await world.seed(user, { available: 100 });
+		await expect(repo.take(user, "live", "available", -50)).rejects.toThrow(
+			"cannot be negative"
+		);
+		await expect(repo.debit(user, "live", -0.01)).rejects.toThrow(
+			"cannot be negative"
+		);
+		expect((await world.stored(user))?.available).toBe(100);
+	});
+
+	it("taking nothing is allowed (a free product), and changes nothing", async () => {
+		const user = await world.newUser();
+		await world.seed(user, { available: 100 });
+		expect((await repo.take(user, "live", "available", 0))?.available).toBe(
+			100
+		);
+	});
+
+	it("an amount the column cannot hold is refused in words before the database sees it", async () => {
+		const user = await world.newUser();
+		await world.seed(user, { available: 100 });
+		for (const huge of [1e12, 1e15, -1e12, Number.MAX_SAFE_INTEGER])
+			await expect(repo.credit(user, "live", huge)).rejects.toThrow(
+				"larger than the system holds"
+			);
+		expect((await repo.credit(user, "live", 999_999_999_000))?.available).toBe(
+			999_999_999_100
+		);
+	});
+});
