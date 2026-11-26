@@ -4,7 +4,6 @@ import { describe, expect, it } from "vitest";
 import {
 	parsePrismaSchema,
 	snakeCase,
-	type PrismaField,
 	type PrismaModel,
 } from "../support/prisma-schema";
 
