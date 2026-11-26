@@ -23,7 +23,7 @@ vi.mock("@/server/lib/mailer", async importOriginal => ({
 }));
 
 let handleApi: (request: Request) => Promise<Response>;
-let resetCodeLimits: () => void;
+let resetCodeLimits: () => Promise<void>;
 let User: any, Wallet: any, UseCase: any;
 const PASSWORD_HASH = bcrypt.hashSync("Old#Passw0rd-1", 4);
 
@@ -39,7 +39,7 @@ afterAll(async () => {});
 beforeEach(async () => {
 	for (const m of [User, Wallet, UseCase]) await m.deleteMany({});
 	sendMail.mockReset();
-	resetCodeLimits();
+	await resetCodeLimits();
 });
 
 let ip = 0;

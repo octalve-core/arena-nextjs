@@ -111,7 +111,7 @@ Request bodies are capped (1 MB for JSON/urlencoded, 25 MB for multipart uploads
 
 ## Single instance vs serverless
 
-The rate limiter and `node-cache` (provider-data cache) are **in-process**. That is exactly right for one long-running Node process. With several instances or serverless functions each instance has its own counters/cache, so limits are looser than configured. For horizontal scale, move both to a shared store (Redis); tracked in [open-items.md](open-items.md).
+The **security counters** (wrong five-digit codes, code e-mails per address and per mailbox, the setup and developer tokens) are kept in PostgreSQL (`rate_limits`), so they hold however many instances or serverless functions run: ten wrong codes in 15 minutes is ten, not ten per instance (ISS-0057, ISS-0058). The general per-person call limit (`rateLimit`) and `node-cache` (provider-data cache) are still **in-process**: exactly right for one long-running Node process; with several instances each has its own counters/cache, so the call limit is looser than configured (it protects capacity, not secrets). For horizontal scale, move both to a shared store (Redis); tracked in [open-items.md](open-items.md).
 
 Email templates are read from disk at runtime; `next.config.ts` (`outputFileTracingIncludes`) ensures they ship with the API bundle.
 

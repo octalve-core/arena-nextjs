@@ -10,7 +10,7 @@ The activation and password-reset codes are five characters, and the endpoints t
 
 ## Fix
 
-Wrong codes are counted per address across both endpoints: ten in 15 minutes, then 429 for that address even with the right code. A right code does **not** clear the count (a person who owns one valid code, for example their own sign-up, must not be able to buy back guesses with it). The limit is checked before the code is looked up. It is in-process like the rest of the rate limiting (`docs/DEPLOYMENT.md`): with several server processes the real limit is the number of processes times ten, so the production deployment must either run one process per address range behind a sticky proxy or move the counters to a shared store (open item).
+Wrong codes are counted per address across both endpoints: ten in 15 minutes, then 429 for that address even with the right code. A right code does **not** clear the count (a person who owns one valid code, for example their own sign-up, must not be able to buy back guesses with it). The limit is checked before the code is looked up. The counts are kept in PostgreSQL (`rate_limits`, 2026-11-26), so they are shared by every server process: the limit is ten however many processes there are (it used to be in each process's memory, and the real limit was the number of processes times ten). Test: `tests/postgres/rate-limit-repository.test.ts` (a second process still knows the count).
 
 ## Tests
 

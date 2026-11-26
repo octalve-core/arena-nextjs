@@ -60,7 +60,7 @@ The final walkthrough is green with every required row ticked (181 of 181). Thes
 
 ## Operations
 
-- **Rate limiter and `node-cache` are per process** (see [DEPLOYMENT.md](DEPLOYMENT.md)). Move to Redis before running more than one instance.
+- **The per-person call limit and `node-cache` are per process** (see [DEPLOYMENT.md](DEPLOYMENT.md)); the security counters (code guessing, code e-mails, setup and developer tokens) are in PostgreSQL and are not. Move the call limit and the cache to Redis before running more than one instance.
 - Every API request now has an id (`X-Request-Id`) and leaves one JSON log line; unexpected failures leave an `api.unhandled` line ([DEPLOYMENT.md](DEPLOYMENT.md#logs-and-request-ids)). Left: the 309 older `console.log` calls in handlers are still free text, and no error-reporting service is connected (the hook is `logError`).
 - `pnpm preflight` checks the production environment before a deploy; [LAUNCH.md](LAUNCH.md) is the go-live checklist.
 - Gmail SMTP for transactional mail is a deliverability and quota risk.
