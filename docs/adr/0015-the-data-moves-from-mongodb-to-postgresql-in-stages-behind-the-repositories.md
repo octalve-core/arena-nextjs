@@ -1,6 +1,6 @@
 # 0015 — The data moves from MongoDB to PostgreSQL, in stages, behind the repositories
 
-Status: Accepted
+Status: Accepted · Implemented 2026-11-26 (stages 1 to 6; the cost gate passed: about 9 days against an estimate of 3 to 4 weeks for stage 3)
 Decided by: project owner · Date: 2026-11-17
 Recorded: 2026-11-17
 
