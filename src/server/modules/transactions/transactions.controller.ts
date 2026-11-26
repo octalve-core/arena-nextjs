@@ -23,28 +23,6 @@ import axios from "axios";
 import moment from "moment";
 import { hmacSha512, rawBodyOf, signatureValid } from "../../lib/webhook";
 import { dayRangeFor } from "../../lib/date-range";
-import { client } from "../../lib/cache";
-
-export const getCachedProduct = async (
-	req: ApiRequest,
-	res: ApiResponse,
-	next: NextFn
-) => {
-	try {
-		let findCheck = client.get(
-			`${req?.method}${req?.originalUrl}${req?.user?._id}`
-		);
-
-		if (findCheck) return res.json(findCheck);
-
-		next();
-	} catch (error) {
-		console.log(error.message);
-		return res.status(500).json({
-			data: [{ msg: `Server: ${error.message}`, path: "server" }],
-		});
-	}
-};
 
 export const WebhookLink = async (req: ApiRequest, res: ApiResponse) => {
 	try {
@@ -182,12 +160,6 @@ export const getTransactions = async (req: ApiRequest, res: ApiResponse) => {
 			search,
 		};
 
-		let success = client.set(
-			`${req?.method}${req?.originalUrl}`,
-			main,
-			60 * 60 * 5
-		);
-
 		res.json(main);
 	} catch (error) {
 		console.log(error.message);
@@ -265,12 +237,6 @@ export const getDataTransactions = async (
 			paginate,
 			search,
 		};
-
-		let success = client.set(
-			`${req?.method}${req?.originalUrl}${req?.user?._id}`,
-			main,
-			60 * 60 * 5
-		);
 
 		res.json(main);
 	} catch (error) {
@@ -815,12 +781,6 @@ export const getTransactionsStat = async (
 			},
 		};
 
-		let success = client.set(
-			`${req?.method}${req?.originalUrl}${req?.user?._id}`,
-			main,
-			60 * 60 * 5
-		);
-
 		res.json(main);
 	} catch (error) {
 		console.log(error.message);
@@ -906,12 +866,6 @@ export const findTransactionsStat = async (
 			},
 		};
 
-		let success = client.set(
-			`${req?.method}${req?.originalUrl}${req?.user?._id}`,
-			main,
-			60 * 60 * 5
-		);
-
 		res.json(main);
 	} catch (error) {
 		console.log(error.message);
@@ -995,12 +949,6 @@ export const getDataTransactionsStat = async (
 				daily,
 			},
 		};
-
-		let success = client.set(
-			`${req?.method}${req?.originalUrl}${req?.user?._id}`,
-			main,
-			60 * 60 * 5
-		);
 
 		res.json(main);
 	} catch (error) {

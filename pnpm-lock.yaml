@@ -71,9 +71,6 @@ importers:
       next:
         specifier: ^16.4.6
         version: 16.4.6(@babel/core@7.29.13)(@playwright/test@1.65.1)(@types/node@22.20.5)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
-      node-cache:
-        specifier: ^5.1.2
-        version: 5.1.2
       node-device-detector:
         specifier: ^2.0.13
         version: 2.2.9
@@ -1662,10 +1659,6 @@ packages:
   client-only@0.0.1:
     resolution: {integrity: sha512-IV3Ou0jSMzZrd3pZ48nLkT9DA7Ag1pnPzaiQhpW7c3RbcqqzvzzVu+L8gfqMp/8IM2MQtSiqaCxrrcfu8I8rMA==}
 
-  clone@2.1.2:
-    resolution: {integrity: sha512-3Pe/CF1Nn94hyhIYpjtiLhdCoEoz0DqQ+988E9gmeEdQZlojxnOb74wctFyuwWQHzqyf9X7C7MG8juUpqBJT8w==}
-    engines: {node: '>=0.8'}
-
   cloudinary@2.11.0:
     resolution: {integrity: sha512-o2pAkDDqrzPFE/mn9GCfFjBIGQmPs++Ts6rtkFl4vY528DNHiMovKWjH16HBjeGa9iwI7eAad24aWN2emT0aww==}
     engines: {node: '>=9'}
@@ -2939,10 +2932,6 @@ packages:
         optional: true
       sass:
         optional: true
-
-  node-cache@5.1.2:
-    resolution: {integrity: sha512-t1QzWwnk4sjLWaQAS8CHgOJ+RAfmHpxFWmc36IWTiWHQfs0w5JDMBS1b1ZxQteo0vVVuWJvIUKHDkkeK7vIGCg==}
-    engines: {node: '>= 8.0.0'}
 
   node-device-detector@2.2.9:
     resolution: {integrity: sha512-Jbv6BLxAxuiyDXoNHa6Dr2NvwFKRhtF36BqCngh75/usjO45Do4RhNzSV8eeGxfrb6ctyI1XoU3UnfsgiN9Z7w==}
@@ -5421,8 +5410,6 @@ snapshots:
 
   client-only@0.0.1: {}
 
-  clone@2.1.2: {}
-
   cloudinary@2.11.0:
     dependencies:
       lodash: 4.18.1
@@ -6860,10 +6847,6 @@ snapshots:
       - '@babel/core'
       - '@types/node'
       - babel-plugin-macros
-
-  node-cache@5.1.2:
-    dependencies:
-      clone: 2.1.2
 
   node-device-detector@2.2.9: {}
 

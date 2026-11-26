@@ -42,7 +42,6 @@ import sha512 from "js-sha512";
 import Flutterwave from "flutterwave-node-v3";
 import { referralSystem } from "../electricity/electricity.controller";
 import bcrypt from "bcryptjs";
-import { client } from "../../lib/cache";
 import { hmacSha512, rawBodyOf, signatureValid } from "../../lib/webhook";
 import { paystackBaseUrl } from "../../lib/paystack";
 
@@ -591,12 +590,6 @@ export const getWalletHistory = async (req: ApiRequest, res: ApiResponse) => {
 			search,
 		};
 
-		let success = client.set(
-			`${req?.method}${req?.originalUrl}${req?.user?._id}`,
-			main,
-			60 * 60 * 5
-		);
-
 		res.json(main);
 	} catch (error) {
 		console.log(error.message);
@@ -663,12 +656,6 @@ export const getManualApproval = async (req: ApiRequest, res: ApiResponse) => {
 			paginate,
 			search,
 		};
-
-		let success = client.set(
-			`${req?.method}${req?.originalUrl}${req?.user?._id}`,
-			main,
-			60 * 60 * 5
-		);
 
 		res.json(main);
 	} catch (error) {
@@ -1352,12 +1339,6 @@ export const getWalletUser = async (req: ApiRequest, res: ApiResponse) => {
 			},
 		};
 
-		let success = client.set(
-			`${req?.method}${req?.originalUrl}${req?.user?._id}`,
-			main,
-			60 * 60 * 10
-		);
-
 		res.json(main);
 	} catch (error) {
 		console.log(error.message);
@@ -1408,12 +1389,6 @@ export const getWalletStat = async (req: ApiRequest, res: ApiResponse) => {
 					: null,
 			},
 		};
-
-		let success = client.set(
-			`${req?.method}${req?.originalUrl}${req?.user?._id}`,
-			main,
-			60 * 60 * 10
-		);
 
 		res.json(main);
 	} catch (error) {
@@ -2003,12 +1978,6 @@ export const getWalletManualHistory = async (
 			paginate,
 		};
 
-		let success = client.set(
-			`${req?.method}${req?.originalUrl}${req?.user?._id}`,
-			main,
-			60 * 60 * 5
-		);
-
 		res.json(main);
 	} catch (error) {
 		console.log(error.message);
@@ -2047,12 +2016,6 @@ export const getWalletBonusHistory = async (
 			data,
 			paginate,
 		};
-
-		let success = client.set(
-			`${req?.method}${req?.originalUrl}${req?.user?._id}`,
-			main,
-			60 * 60 * 5
-		);
 
 		res.json(main);
 	} catch (error) {
@@ -3222,12 +3185,6 @@ export const getWalletProviderStat = async (
 			},
 		};
 
-		let success = client.set(
-			`${req?.method}${req?.originalUrl}${req?.user?._id}`,
-			main,
-			60 * 60 * 5
-		);
-
 		res.json(main);
 	} catch (error) {
 		console.log(error.message);
@@ -3680,12 +3637,6 @@ export const getWalletFundingHistory = async (
 			paginate,
 			search,
 		};
-
-		let success = client.set(
-			`${req?.method}${req?.originalUrl}${req?.user?._id}`,
-			main,
-			60 * 60 * 5
-		);
 
 		res.json(main);
 	} catch (error) {

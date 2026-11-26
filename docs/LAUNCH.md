@@ -6,19 +6,19 @@ Nothing here is started by the code. Each item says who does it.
 
 ## 0. Gate: which database goes live
 
-The decision is PostgreSQL on Neon ([ADR 0015](adr/0015-the-data-moves-from-mongodb-to-postgresql-in-stages-behind-the-repositories.md)). Go live when stage 6 of the migration is done (the app connects to PostgreSQL only and the walkthrough is green from an empty PostgreSQL database). Going live earlier means going live on MongoDB (a replica set), then moving the data later: possible, but then there **is** production data to copy, which the plan assumes there is not.
+The decision is PostgreSQL on Neon ([ADR 0015](adr/0015-the-data-moves-from-mongodb-to-postgresql-in-stages-behind-the-repositories.md)). **This gate is met (2026-11-26):** stage 6 of the migration is done (the app connects to PostgreSQL only, and the walkthrough is green from an empty PostgreSQL database). Going live earlier means going live on MongoDB (a replica set), then moving the data later: possible, but then there **is** production data to copy, which the plan assumes there is not.
 
 ## 1. Decisions only the owner can make
 
-| Decision                                    | Why it blocks                                                                                         | Options                                                                                            |
-| ------------------------------------------- | ----------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------- |
-| Where the app runs                          | Sets how it is deployed, how logs are read, and whether the per-process rate limiter is enough        | A platform that runs Next.js (Vercel, Render, Railway...) or a server with Node 22 and a proxy     |
-| Neon project and region                     | Latency to the app, and the direct and pooled connection strings                                      | Same region as the app; one project, a `main` branch for production and a `dev` branch for staging |
-| Which payment providers are live on day one | Each needs a live account, keys and a webhook registered                                              | Paystack, Monnify, Flutterwave, Cebiz: any subset; each is independent                             |
-| Which VTU provider(s) sell airtime and data | Nothing can be sold without one                                                                       | `PROVIDER_*`, `HONOURWORLD_*`, `CEBIZ_*`                                                           |
-| Transactional mail                          | Gmail SMTP has a daily limit and spam-folder risk; registration and reset depend on mail              | Keep Gmail for a soft launch, or an SMTP service (the mailer takes any SMTP credentials)           |
-| The domain                                  | TLS, `NEXT_PUBLIC_SITE_URL`, the webhook addresses and e-mail links all use it                        | One domain, the app on it                                                                          |
-| A launch date, and what may slip            | The reports (migration stage 4) are the biggest rewrite; the sale and the wallet are what earns money | Launch on stages 1-3 and 5-6 with the reports last, if time presses                                |
+| Decision                                    | Why it blocks                                                                                                                                                                             | Options                                                                                            |
+| ------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------- |
+| Where the app runs                          | Sets how it is deployed, how logs are read, and whether the per-process call limit is enough (the code-guessing and e-mail limits are in PostgreSQL and hold for any number of instances) | A platform that runs Next.js (Vercel, Render, Railway...) or a server with Node 22 and a proxy     |
+| Neon project and region                     | Latency to the app, and the direct and pooled connection strings                                                                                                                          | Same region as the app; one project, a `main` branch for production and a `dev` branch for staging |
+| Which payment providers are live on day one | Each needs a live account, keys and a webhook registered                                                                                                                                  | Paystack, Monnify, Flutterwave, Cebiz: any subset; each is independent                             |
+| Which VTU provider(s) sell airtime and data | Nothing can be sold without one                                                                                                                                                           | `PROVIDER_*`, `HONOURWORLD_*`, `CEBIZ_*`                                                           |
+| Transactional mail                          | Gmail SMTP has a daily limit and spam-folder risk; registration and reset depend on mail                                                                                                  | Keep Gmail for a soft launch, or an SMTP service (the mailer takes any SMTP credentials)           |
+| The domain                                  | TLS, `NEXT_PUBLIC_SITE_URL`, the webhook addresses and e-mail links all use it                                                                                                            | One domain, the app on it                                                                          |
+| A launch date, and what may slip            | Nothing blocks the date any more: every migration stage, the reports included, is done                                                                                                    | What may slip is the owner's list (providers, domain), not the code                                |
 
 ## 2. Accounts and keys (owner)
 
@@ -29,6 +29,7 @@ The decision is PostgreSQL on Neon ([ADR 0015](adr/0015-the-data-moves-from-mong
 - [ ] `CEBIZ_WEBHOOK_SECRET` if Cebiz funds wallets (its webhook answers 503 until set).
 - [ ] Cloudinary account for uploads; a mail account.
 - [ ] Domain, TLS, and `TRUSTED_PROXY_HOPS` (the number of proxies in front of the app).
+- [ ] Run **one** instance of the app (the call limit is per process; [DEPLOYMENT.md](DEPLOYMENT.md#single-instance-vs-serverless)) and add a rate-limiting rule on `/api/*` at the CDN or firewall, looser than the in-app 60/120/300 a minute, as the outer flood limit.
 
 ## 3. Before the deploy (me, or whoever deploys)
 
@@ -72,4 +73,4 @@ Do each once, as a real customer, and watch the logs for `level:"error"` while y
 
 ## 8. After launch (not blocking)
 
-Native route handlers in place of the Express-compatible adapter; removing the `REACT_APP_*` fallback; TypeScript `strict`; replacing the React 19 watch-list libraries; Redis for the rate limiter if more than one instance runs; the agent's bulk bonus as one transaction ([open-items.md](open-items.md)).
+Native route handlers in place of the Express-compatible adapter; removing the `REACT_APP_*` fallback; TypeScript `strict`; replacing the React 19 watch-list libraries; Redis for the call limiter if more than one instance runs (launch on one instance with a CDN flood rule); the agent's bulk bonus as one transaction ([open-items.md](open-items.md)).
