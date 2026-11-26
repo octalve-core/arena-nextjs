@@ -1,8 +1,7 @@
-import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { setupAccess, SETUP_TOKEN_MIN } from "@/server/lib/setup";
 import { getUniquePasscode } from "@/server/lib/api-helpers";
 import { sameSecret, FailureLimiter } from "@/server/lib/secret-gate";
-import UserModel from "@/server/models/user.model";
 
 describe("setupAccess (who may create the first agent)", () => {
 	const token = "a-long-enough-setup-token";
@@ -89,28 +88,7 @@ describe("secret gate", () => {
 	});
 });
 
-describe("ISS-0018: the first agent needs no BVN, everyone else does", () => {
-	const base = {
-		firstName: "A",
-		lastName: "B",
-		email: "a@x.test",
-		telephone: "08011111111",
-		password: "x",
-	};
-
-	it("validates an agent without a BVN", async () => {
-		await expect(
-			new UserModel({ ...base, privilege: "agent" }).validate()
-		).resolves.toBeUndefined();
-	});
-
-	it("still requires a BVN for a user (and by default)", async () => {
-		await expect(
-			new UserModel({ ...base, privilege: "user" }).validate()
-		).rejects.toThrow(/bvn/);
-		await expect(new UserModel(base).validate()).rejects.toThrow(/bvn/);
-	});
-});
+// ISS-0018 (the first agent needs no BVN, everyone else does) is a CHECK on the users table: tests/postgres/schema-constraints.test.ts.
 
 describe("ISS-0019: PINs use crypto randomness", () => {
 	afterEach(() => vi.restoreAllMocks());
@@ -133,8 +111,4 @@ describe("ISS-0019: PINs use crypto randomness", () => {
 		);
 		expect(seen.size).toBeGreaterThan(45);
 	});
-});
-
-beforeAll(() => {
-	expect(UserModel).toBeDefined();
 });

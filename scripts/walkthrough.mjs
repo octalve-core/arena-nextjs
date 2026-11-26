@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// pnpm walkthrough [--fast] [--skip-build] [--keep-up] [--up] [--postgres]
+// pnpm walkthrough [--fast] [--skip-build] [--keep-up] [--up]
 //
 // Runs the full walkthrough from a FRESH, EMPTY database against a PRODUCTION build:
 //   1. Mongo up (docker) and the walkthrough database dropped
@@ -13,8 +13,6 @@
 //   --up          development: (re)build, start the mock provider and the app and leave them running with the data
 //                 that is already in the database; no reset, no run. For writing one chapter at a time with
 //                 `pnpm walkthrough:scratch`. NEVER used for the final run.
-//   --postgres    the core records (people, wallets, money, notifications, ...) live in PostgreSQL
-//                 (DATA_STORE_CORE=postgres, ADR 0015 stage 3.4): a database of its own, dropped and migrated first
 //   --fast        iteration loop: keep the servers up between runs and empty the collections instead of dropping the
 //                 database (indexes survive). NEVER used for the final run.
 import { spawn, spawnSync } from "node:child_process";
@@ -33,7 +31,7 @@ const CERTS = path.join(
 	"out/walkthrough/_certs"
 );
 const DB = "data-arena_walkthrough";
-const POSTGRES = args.has("--postgres") || process.env.WT_CORE === "postgres";
+const POSTGRES = true; // the people, money and notifications live in PostgreSQL (ADR 0015); the rest is still MongoDB
 const PG_DB = "data_arena_walkthrough";
 const PG_PORT = process.env.ARENA_PG_PORT?.trim() || "5433";
 const stamp = new Date().toISOString().replace(/[:.]/g, "-");
@@ -48,13 +46,8 @@ export const env = {
 	ACCESS_TOKEN_SECRET:
 		"walkthrough-only-secret-0123456789abcdef-never-production",
 	MONGO_URL: `mongodb://127.0.0.1:27018/${DB}`,
-	...(POSTGRES
-		? {
-				DATA_STORE_CORE: "postgres",
-				DATABASE_URL: `postgresql://arena:arena@127.0.0.1:${PG_PORT}/${PG_DB}`,
-				DATABASE_URL_POOLED: "", // never a hosted address for a walkthrough
-			}
-		: { DATA_STORE_CORE: "mongo" }),
+	DATABASE_URL: `postgresql://arena:arena@127.0.0.1:${PG_PORT}/${PG_DB}`,
+	DATABASE_URL_POOLED: "", // never a hosted address for a walkthrough
 	PORT: String(APP_PORT),
 	BACKEND_ENDPOINT: `http://127.0.0.1:${APP_PORT}`,
 	DASHBOARD_ENDPOINT: `http://127.0.0.1:${APP_PORT}`,

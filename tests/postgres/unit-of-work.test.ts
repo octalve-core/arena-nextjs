@@ -13,22 +13,17 @@ import {
 
 let inTransaction: typeof import("@/server/lib/transaction").inTransaction;
 let currentTransaction: typeof import("@/server/lib/transaction").currentTransaction;
-let inSession: typeof import("@/server/lib/transaction").inSession;
 let POSTGRES_ATTEMPTS: number;
 let exec: typeof import("@/server/repositories/postgres/exec").exec;
-let coreStore: typeof import("@/server/lib/data-store").coreStore;
 let disconnectPrisma: typeof import("@/server/lib/prisma").disconnectPrisma;
 
 beforeAll(async () => {
-	process.env.DATA_STORE_CORE = "postgres";
-	({ inTransaction, currentTransaction, inSession, POSTGRES_ATTEMPTS } =
+	({ inTransaction, currentTransaction, POSTGRES_ATTEMPTS } =
 		await import("@/server/lib/transaction"));
 	({ exec } = await import("@/server/repositories/postgres/exec"));
-	({ coreStore } = await import("@/server/lib/data-store"));
 	({ disconnectPrisma } = await import("@/server/lib/prisma"));
 });
 afterAll(async () => {
-	delete process.env.DATA_STORE_CORE;
 	await disconnectPrisma();
 });
 beforeEach(resetDatabase);
@@ -41,15 +36,6 @@ const give = (userId: string, amount: number) =>
 		data: { available: { increment: amount } },
 	});
 const sleep = (ms: number) => new Promise(r => setTimeout(r, ms));
-
-describe("the store switch", () => {
-	it("is postgres here, and anything it does not know is an error", () => {
-		expect(coreStore()).toBe("postgres");
-		process.env.DATA_STORE_CORE = "postgre";
-		expect(() => coreStore()).toThrow(/must be "mongo" or "postgres"/);
-		process.env.DATA_STORE_CORE = "postgres";
-	});
-});
 
 describe("inTransaction on PostgreSQL", () => {
 	it("keeps what the work wrote, and returns what it returned", async () => {
@@ -137,12 +123,6 @@ describe("inTransaction on PostgreSQL", () => {
 		});
 		expect(exec()).toBe(plain);
 		expect(currentTransaction()).toBeUndefined();
-	});
-
-	it("gives a Mongoose repository no session: it cannot half-join a PostgreSQL unit", async () => {
-		await inTransaction(async () => {
-			expect(inSession({ new: true })).toEqual({ new: true });
-		});
 	});
 
 	it("concurrent units each see their own transaction (the AsyncLocalStorage does not leak)", async () => {

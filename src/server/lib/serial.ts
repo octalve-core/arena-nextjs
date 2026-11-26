@@ -1,5 +1,4 @@
 import moment from "moment";
-import { inSession } from "./transaction";
 
 /**
  * Which existing records count towards a serial: a person's, of one kind, since a moment (the last 24 hours, usually).
@@ -22,7 +21,7 @@ export async function nextSerialNo(
 	category: string,
 	scope?: SerialScope
 ): Promise<string> {
-	const existing = await model.find(scope ?? {}, null, inSession());
+	const existing = await model.find(scope ?? {});
 	return serialAfter(
 		category,
 		existing.map(item => item.item_id)

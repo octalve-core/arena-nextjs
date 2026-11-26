@@ -6,7 +6,7 @@ import { emulateUnitOfWork } from "./helpers/unit-of-work";
 /**
  * The product purchases that share src/server/services/purchase.service.ts: data, electricity, cables, education
  * and airtime PINs (airtime itself has tests/unit/airtime-buy.test.ts). Each is driven through its controller and
- * judged by FINAL STATE: the balances of in-memory wallets (which emulate $inc and $gte guards) and the records
+ * judged by FINAL STATE: the balances of in-memory wallets (guarded takes and adds, as the real repository does) and the records
  * written. No database, no provider.
  */
 const s = vi.hoisted(() => ({
@@ -28,65 +28,49 @@ const s = vi.hoisted(() => ({
 // what a failed unit of work puts back (there is no database here)
 emulateUnitOfWork(s, ["wallets", "transactions", "histories"]);
 
-vi.mock("@/server/models/wallet.model", () => ({
-	default: {
-		findOne: async (q: any) =>
-			s.wallets[q.user] ? { ...s.wallets[q.user] } : null,
-		findOneAndUpdate: async (filter: any, update: any) => {
-			const wallet = s.wallets[filter.user];
-			if (!wallet) return null;
-			for (const [k, cond] of Object.entries(filter)) {
-				if (k === "user") continue;
-				if (cond && typeof cond === "object" && "$gte" in (cond as any)) {
-					if (!(wallet[k] >= (cond as any).$gte)) return null;
-				} else if (wallet[k] !== cond) return null;
-			}
-			for (const [k, v] of Object.entries(update.$inc ?? {}))
-				wallet[k] = Number(wallet[k] ?? 0) + Number(v);
-			return { ...wallet };
-		},
-	},
-}));
-const record = (store: () => any[], prefix: string, failable = false) =>
-	Object.assign(
-		class {
-			_id: string;
-			constructor(d: any) {
-				Object.assign(this, d);
-				this._id = `${prefix}${++s.seq}`;
-			}
-			get _doc() {
-				return { ...this };
-			}
-			save() {
-				if (failable) {
+vi.mock("@/server/repositories/wallet.repository", async importOriginal => {
+	const { fakeWalletRepository } = await import("./helpers/repository-fakes");
+	return {
+		...(await importOriginal<object>()),
+		walletRepository: fakeWalletRepository(
+			(userId: unknown) => s.wallets[String(userId)]
+		),
+	};
+});
+vi.mock("@/server/repositories/transaction.repository", async () => {
+	const { fakeRecords } = await import("./helpers/repository-fakes");
+	return {
+		transactionRepository: fakeRecords(() => s.transactions, {
+			prefix: "t",
+			next: () => ++s.seq,
+			replace: list => (s.transactions = list),
+		}),
+	};
+});
+vi.mock("@/server/repositories/wallet-history.repository", async () => {
+	const { fakeRecords } = await import("./helpers/repository-fakes");
+	return {
+		walletHistoryRepository: {
+			...fakeRecords(() => s.histories, {
+				prefix: "h",
+				next: () => ++s.seq,
+				beforeSave: () => {
 					s.historySaves += 1;
 					if (s.historySaves === s.failHistorySaveAt)
-						return Promise.reject(new Error("history save failed"));
-				}
-				store().push(this);
-				return Promise.resolve(this);
-			}
+						throw new Error("history save failed");
+				},
+				replace: list => (s.histories = list),
+			}),
+			findReferralPayments: async (user: unknown, referee: unknown) =>
+				s.histories.filter(
+					h =>
+						h.title === "referral" &&
+						h.data?.user === String(user) &&
+						h.data?.referee === String(referee)
+				),
 		},
-		{
-			find: async (q: any = {}) =>
-				q?.title === "referral" && q["data.user"]
-					? store().filter(
-							h => h.title === "referral" && h.data?.user === q["data.user"]
-						)
-					: [],
-			findByIdAndDelete: async (id: string) => {
-				const list = store();
-				list.splice(0, list.length, ...list.filter(x => x._id !== id));
-			},
-		}
-	);
-vi.mock("@/server/models/transaction.model", () => ({
-	default: record(() => s.transactions, "t"),
-}));
-vi.mock("@/server/models/wallet-history.model", () => ({
-	default: record(() => s.histories, "h", true),
-}));
+	};
+});
 vi.mock("@/server/models/settings.model", () => ({
 	default: { find: async () => s.settings },
 }));
@@ -96,8 +80,8 @@ vi.mock("@/server/models/use-case.model", () => ({
 vi.mock("@/server/models/data-plan.model", () => ({
 	default: { findOne: async () => s.ownPlan },
 }));
-vi.mock("@/server/models/referral.model", () => ({
-	default: { findOne: async () => s.referral },
+vi.mock("@/server/repositories/referral.repository", () => ({
+	referralRepository: { findByUser: async () => s.referral },
 }));
 vi.mock("axios", () => ({ default: { get: s.axiosGet, post: s.axiosPost } }));
 vi.mock("bcryptjs", () => ({

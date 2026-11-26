@@ -5,7 +5,7 @@ import { emulateUnitOfWork } from "./helpers/unit-of-work";
 
 /**
  * The wallet module's money-moving handlers (src/server/modules/wallet/wallet.service.ts), driven through the
- * controller and judged by FINAL STATE: in-memory wallets that emulate $inc, $gte guards and equality filters,
+ * controller and judged by FINAL STATE: in-memory repositories (a guarded take, add, sweep),
  * and the histories and pending records written. No database.
  */
 const s = vi.hoisted(() => ({
@@ -26,102 +26,97 @@ emulateUnitOfWork(s, ["wallets", "histories", "pendings", "bonuses"]);
 const matches = (doc: any, filter: any) =>
 	Object.entries(filter).every(([k, cond]: [string, any]) => {
 		const value = k.split(".").reduce((o, part) => o?.[part], doc);
-		if (cond && typeof cond === "object" && "$gte" in cond)
-			return value >= cond.$gte;
-		if (cond && typeof cond === "object" && "$nin" in cond)
-			return !cond.$nin.includes(value);
-		if (cond && typeof cond === "object" && "$in" in cond)
-			return cond.$in.map(String).includes(String(value));
 		return String(value) === String(cond);
 	});
-const thenable = (doc: any) =>
-	Object.assign(Promise.resolve(doc), {
-		populate() {
-			return this;
+// a record that cannot be saved when the test says so (`failSave`), counting the histories for `failHistoryAt`
+const failing = (kind: "history" | "pending" | "bonus") => () => {
+	if (kind === "history") s.historySaves += 1;
+	if (
+		s.failSave === kind &&
+		(kind !== "history" || s.historySaves === s.failHistoryAt)
+	)
+		throw new Error(`${kind} save failed`);
+};
+
+vi.mock("@/server/repositories/wallet.repository", async importOriginal => {
+	const { fakeWalletRepository } = await import("./helpers/repository-fakes");
+	return {
+		...(await importOriginal<object>()),
+		walletRepository: fakeWalletRepository(
+			(userId: unknown) => s.wallets[String(userId)],
+			{
+				findByWalletId: async (id: string) => {
+					const wallet = Object.values(s.wallets).find(w => w.wallet_id === id);
+					return wallet ? { ...wallet } : null;
+				},
+			}
+		),
+	};
+});
+vi.mock("@/server/repositories/wallet-history.repository", async () => {
+	const { fakeRecords } = await import("./helpers/repository-fakes");
+	return {
+		walletHistoryRepository: {
+			...fakeRecords(() => s.histories, {
+				prefix: "h",
+				next: () => ++s.seq,
+				beforeSave: failing("history"),
+				replace: list => (s.histories = list),
+			}),
+			findByIds: async (ids: unknown[]) =>
+				s.histories.filter(h => (ids ?? []).map(String).includes(h._id)),
+			findByData: async (key: string, value: unknown) =>
+				s.histories.find(h => h.data?.[key] === value) ?? null,
 		},
+	};
+});
+vi.mock("@/server/repositories/pending-history.repository", async () => {
+	const { fakeRecords } = await import("./helpers/repository-fakes");
+	const records = fakeRecords(() => s.pendings, {
+		prefix: "p",
+		next: () => ++s.seq,
+		beforeSave: failing("pending"),
 	});
-const collection = (
-	store: () => any[],
-	prefix: string,
-	kind: "history" | "pending" | "bonus"
-) =>
-	Object.assign(
-		class {
-			_id: string;
-			constructor(d: any) {
-				Object.assign(this, d);
-				this._id = `${prefix}${++s.seq}`;
-			}
-			get _doc() {
-				return { ...this };
-			}
-			save() {
-				if (kind === "history") s.historySaves += 1;
-				if (
-					s.failSave === kind &&
-					(kind !== "history" || s.historySaves === s.failHistoryAt)
-				)
-					return Promise.reject(new Error(`${kind} save failed`));
-				store().push(this);
-				return Promise.resolve(this);
-			}
-		},
-		{
-			find: async (q: any = {}) =>
-				q.createdAt ? [] : store().filter(d => matches(d, q)),
-			findOne: async (q: any) => store().find(d => matches(d, q)) ?? null,
-			findById: (id: string) =>
-				thenable(store().find(d => d._id === id) ?? null),
-			findByIdAndUpdate: async (id: string, update: any) => {
-				const doc = store().find(d => d._id === id);
-				if (doc) Object.assign(doc, update);
-				return doc ?? null;
-			},
-			findOneAndUpdate: async (filter: any, update: any) => {
-				const doc = store().find(d => matches(d, filter));
-				if (!doc) return null;
-				const before = { ...doc };
-				Object.assign(doc, update);
+	return {
+		isDuplicateFundingKey: () => false,
+		pendingHistoryRepository: {
+			...records,
+			// the decision is claimed only while nobody has made it
+			decide: async (id: string, action: string) => {
+				const held = s.pendings.find(p => p._id === id);
+				if (!held || ["approved", "declined"].includes(held.action))
+					return null;
+				const before = { ...held };
+				held.action = action;
 				return before;
 			},
-			findByIdAndDelete: async (id: string) => {
-				const list = store();
-				list.splice(0, list.length, ...list.filter(x => x._id !== id));
-			},
-		}
-	);
-
-vi.mock("@/server/models/wallet.model", () => ({
-	default: {
-		findOne: async (q: any) => {
-			const wallet = Object.values(s.wallets).find(w => matches(w, q));
-			return wallet ? { ...wallet } : null;
+			findDetailed: records.findById,
 		},
-		findOneAndUpdate: async (filter: any, update: any) => {
-			const wallet = Object.values(s.wallets).find(w => matches(w, filter));
-			if (!wallet) return null;
-			for (const [k, v] of Object.entries(update.$inc ?? {}))
-				wallet[k] = Number(wallet[k] ?? 0) + Number(v);
-			return { ...wallet };
+	};
+});
+vi.mock("@/server/repositories/bonus.repository", async () => {
+	const { fakeRecords } = await import("./helpers/repository-fakes");
+	return {
+		bonusRepository: {
+			create: fakeRecords(() => s.bonuses, {
+				prefix: "b",
+				next: () => ++s.seq,
+				beforeSave: failing("bonus"),
+			}).create,
 		},
-	},
-}));
-vi.mock("@/server/models/wallet-history.model", () => ({
-	default: collection(() => s.histories, "h", "history"),
-}));
-vi.mock("@/server/models/pending-history.model", () => ({
-	default: collection(() => s.pendings, "p", "pending"),
-}));
-vi.mock("@/server/models/bonus.model", () => ({
-	default: collection(() => s.bonuses, "b", "bonus"),
-}));
-vi.mock("@/server/models/user.model", () => ({
-	default: {
-		findById: (id: string) => thenable(s.users[id] ?? null),
-		findOne: async (q: any) =>
-			Object.values(s.users).find(u => matches(u, q)) ?? null,
-		find: async (q: any = {}) =>
-			Object.values(s.users).filter(u => matches(u, q)),
+	};
+});
+vi.mock("@/server/repositories/user.repository", () => ({
+	userRepository: {
+		findById: async (id: string) => s.users[id] ?? null,
+		findByEmail: async (email: string) =>
+			Object.values(s.users).find(u => matches(u, { email })) ?? null,
+		findByTelephone: async (telephone: string) =>
+			Object.values(s.users).find(u => matches(u, { telephone })) ?? null,
+		findByPrivilege: async (privilege?: string) =>
+			Object.values(s.users).filter(
+				u => !privilege || u.privilege === privilege
+			),
 	},
 }));
 vi.mock("@/server/models/use-case.model", () => ({

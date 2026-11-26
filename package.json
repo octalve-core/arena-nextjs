@@ -32,7 +32,7 @@
 		"db:migrate": "prisma migrate deploy",
 		"db:migrate:dev": "prisma migrate dev",
 		"seed": "tsx scripts/seed-dev.ts",
-		"e2e:full": "pnpm db:up && MONGO_URL=mongodb://127.0.0.1:27018/data-arena-e2e pnpm seed && PW_PROD=1 E2E_MONGO_URL=mongodb://127.0.0.1:27018/data-arena-e2e playwright test",
+		"e2e:full": "pnpm db:up && node scripts/e2e-database.mjs && DATABASE_URL=postgresql://arena:arena@127.0.0.1:${ARENA_PG_PORT:-5433}/data_arena_e2e pnpm seed && PW_PROD=1 E2E_DATABASE_URL=postgresql://arena:arena@127.0.0.1:${ARENA_PG_PORT:-5433}/data_arena_e2e E2E_MONGO_URL=mongodb://127.0.0.1:27018/data-arena-e2e playwright test",
 		"e2e:prod": "PW_PROD=1 playwright test",
 		"test:integration": "vitest run --config vitest.integration.config.ts",
 		"test:postgres": "vitest run --config vitest.postgres.config.ts",

@@ -1,8 +1,8 @@
 # Local databases for development, the integration tests and the authenticated e2e walkthrough.
 #   pnpm db:up      start both  (MongoDB 127.0.0.1:27018, PostgreSQL 127.0.0.1:5433)
 #   pnpm db:down    stop both   (data is kept in the `arena-mongo-data` and `arena-postgres-data` volumes)
-# MongoDB (a single-node replica set) is what the app runs on today. PostgreSQL 18 is the target of the move in
-# ADR 0015 (docs/postgres-migration.md): the schema and its tests run against it, the app does not use it yet.
+# PostgreSQL 18 holds the people, money and notifications (ADR 0015, docs/postgres-migration.md); MongoDB (a
+# single-node replica set) still holds the rest until the move is finished.
 name: arena-nextjs
 services:
   mongo:

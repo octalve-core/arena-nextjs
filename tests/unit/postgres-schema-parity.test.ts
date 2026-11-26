@@ -4,7 +4,6 @@ import { describe, expect, it } from "vitest";
 import {
 	parsePrismaSchema,
 	snakeCase,
-	type PrismaField,
 	type PrismaModel,
 } from "../support/prisma-schema";
 
@@ -62,6 +61,30 @@ const MODELS: Record<string, { model: string; table: string }> = {
 	wallet: { model: "Wallet", table: "wallets" },
 	webhook: { model: "Webhook", table: "webhooks" },
 };
+
+// The 15 core models moved to PostgreSQL and their Mongoose models are deleted (stage 3.4): their tables are checked
+// by the PostgreSQL suite (tests/postgres), and here only for existing, with the id check. The other 14 are compared
+// with their Mongoose models until stage 3.5 moves them too.
+const MOVED = new Set([
+	"airtime-converter",
+	"become-agent",
+	"bonus",
+	"content",
+	"conversion-number",
+	"education-pin",
+	"education-plan",
+	"notification",
+	"pending-history",
+	"referral",
+	"transaction",
+	"user",
+	"wallet-history",
+	"wallet",
+	"webhook",
+]);
+const COMPARED = Object.fromEntries(
+	Object.entries(MODELS).filter(([file]) => !MOVED.has(file))
+);
 
 // ───────────────────────── Number paths: what each one is (docs/postgres-migration.md has the same table) ─────────────────────────
 type NumberClass = "money" | "percentage" | "count";
@@ -221,8 +244,9 @@ const sameColumns = (a: string[], b: string[]) => a.join(",") === b.join(",");
 
 describe("every Mongoose model has its table, and no table lacks a model", () => {
 	it("the map lists exactly the model files", () => {
-		expect(Object.keys(MODELS).sort()).toEqual(files);
-		expect(files).toHaveLength(29);
+		expect(Object.keys(COMPARED).sort()).toEqual(files);
+		expect(files).toHaveLength(14);
+		expect(Object.keys(MODELS)).toHaveLength(29);
 	});
 
 	it("the schema has exactly those 29 models, under the names and tables the map says", () => {
@@ -249,7 +273,7 @@ describe("every Mongoose model has its table, and no table lacks a model", () =>
 	});
 });
 
-describe.each(Object.entries(MODELS))("%s", (file, { model: modelName }) => {
+describe.each(Object.entries(COMPARED))("%s", (file, { model: modelName }) => {
 	const model = prisma.models[modelName];
 
 	it("has a column of the right type, nullability and default for every Mongoose path, and no other column", async () => {

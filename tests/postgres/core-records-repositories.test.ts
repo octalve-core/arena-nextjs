@@ -57,7 +57,6 @@ const world: CoreWorld = {
 };
 
 beforeAll(async () => {
-	process.env.DATA_STORE_CORE = "postgres";
 	repos = {
 		content: (await import("@/server/repositories/content.repository"))
 			.contentRepository,
@@ -73,7 +72,6 @@ beforeAll(async () => {
 	({ disconnectPrisma } = await import("@/server/lib/prisma"));
 });
 afterAll(async () => {
-	delete process.env.DATA_STORE_CORE;
 	await disconnectPrisma();
 });
 beforeEach(resetDatabase);

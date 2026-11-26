@@ -35,9 +35,6 @@ const inside = new AsyncLocalStorage<true>();
 let queue: Promise<unknown> = Promise.resolve();
 
 vi.mock("@/server/lib/transaction", () => ({
-	currentSession: () => undefined,
-	inSession: (options?: object) => ({ ...options }),
-	TransactionsUnavailable: class extends Error {},
 	inTransaction: (work: () => Promise<unknown>) => {
 		if (inside.getStore()) return work();
 		const run = async () => {

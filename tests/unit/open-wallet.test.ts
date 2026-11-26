@@ -3,26 +3,17 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 /** Opening a wallet at registration, activation and by the agent: the ID comes from the telephone number. */
 const s = vi.hoisted(() => ({ wallets: [] as any[], failSave: false }));
 
-vi.mock("@/server/models/wallet.model", () => ({
-	default: Object.assign(
-		class {
-			_id: string;
-			constructor(d: any) {
-				Object.assign(this, d);
-				this._id = `w${s.wallets.length + 1}`;
-			}
-			save() {
-				if (s.failSave) return Promise.reject(new Error("wallet save failed"));
-				s.wallets.push(this);
-				return Promise.resolve(this);
-			}
+vi.mock("@/server/repositories/wallet.repository", () => ({
+	walletRepository: {
+		findByWalletId: async (id: string) =>
+			s.wallets.find(w => String(w.wallet_id) === String(id)) ?? null,
+		create: async (user: string, wallet_id: string) => {
+			if (s.failSave) throw new Error("wallet save failed");
+			const wallet = { _id: `w${s.wallets.length + 1}`, user, wallet_id };
+			s.wallets.push(wallet);
+			return wallet;
 		},
-		{
-			findOne: async (q: any) =>
-				s.wallets.find(w => String(w.wallet_id) === String(q.wallet_id)) ??
-				null,
-		}
-	),
+	},
 }));
 
 import { openWallet } from "@/server/modules/wallet/wallet.service";
