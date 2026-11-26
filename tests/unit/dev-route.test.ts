@@ -1,8 +1,13 @@
 import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
 import { clearDevEmails, recordDevEmail } from "@/server/lib/dev-inbox";
 
-// No database in unit tests: the dispatcher connects only after rate limiting.
-vi.mock("@/server/lib/db", () => ({ default: vi.fn(async () => {}) }));
+// No database in unit tests: the wrong-token counts are kept in memory here (PostgreSQL's own are tested in
+// tests/postgres/rate-limit-repository.test.ts).
+vi.mock("@/server/repositories/rate-limit.repository", async () => ({
+	rateLimitRepository: (
+		await import("@/server/lib/secret-gate")
+	).memoryCounters(),
+}));
 
 let handleApi: (request: Request) => Promise<Response>;
 beforeAll(async () => {

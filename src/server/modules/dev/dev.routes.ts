@@ -18,7 +18,11 @@ const TOKEN_HEADER = "x-dev-tools-token";
 const TOKEN_FAILURE_LIMIT = 5; // wrong tokens per IP per 5 minutes
 const TOKEN_WINDOW_MS = 5 * 60_000;
 
-const failures = new FailureLimiter(TOKEN_FAILURE_LIMIT, TOKEN_WINDOW_MS);
+const failures = new FailureLimiter(
+	"dev-tools-token",
+	TOKEN_FAILURE_LIMIT,
+	TOKEN_WINDOW_MS
+);
 
 const refuse = (res: ApiResponse, status: number, msg: string) =>
 	res.status(status).json({ error: [{ msg, param: "server" }] });
@@ -36,7 +40,7 @@ function crossOrigin(req: ApiRequest): boolean {
 }
 
 /** true = the caller may proceed (otherwise a response has been sent). */
-function gate(req: ApiRequest, res: ApiResponse): boolean {
+async function gate(req: ApiRequest, res: ApiResponse): Promise<boolean> {
 	const access = devToolsAccess();
 	if (access.kind === "off") {
 		refuse(res, 404, "Not found");
@@ -49,7 +53,7 @@ function gate(req: ApiRequest, res: ApiResponse): boolean {
 		refuse(res, 401, "The dev tools token is required.");
 		return false;
 	}
-	if (failures.blocked(req.ip)) {
+	if (await failures.blocked(req.ip)) {
 		refuse(
 			res,
 			429,
@@ -58,18 +62,18 @@ function gate(req: ApiRequest, res: ApiResponse): boolean {
 		return false;
 	}
 	if (!sameSecret(given, access.token)) {
-		failures.fail(req.ip);
+		await failures.fail(req.ip);
 		refuse(res, 401, "The dev tools token is wrong.");
 		return false;
 	}
-	failures.succeed(req.ip); // a correct token is refunded: the widget polls
+	await failures.succeed(req.ip); // a correct token is refunded: the widget polls
 	return true;
 }
 
 router
 	.route("/email-inbox")
-	.get((req: ApiRequest, res: ApiResponse) => {
-		if (!gate(req, res)) return;
+	.get(async (req: ApiRequest, res: ApiResponse) => {
+		if (!(await gate(req, res))) return;
 		// `?to=<address>` narrows to one mailbox; `mailboxes` always lists every address (with counts) so a
 		// client can offer the filter.
 		const to = typeof req.query.to === "string" ? req.query.to : undefined;
@@ -81,10 +85,10 @@ router
 			},
 		});
 	})
-	.delete((req: ApiRequest, res: ApiResponse) => {
+	.delete(async (req: ApiRequest, res: ApiResponse) => {
 		if (devToolsAccess().kind !== "off" && crossOrigin(req))
 			return refuse(res, 403, "Cross-origin request blocked");
-		if (!gate(req, res)) return;
+		if (!(await gate(req, res))) return;
 		clearDevEmails();
 		res.json({ data: { cleared: true } });
 	});

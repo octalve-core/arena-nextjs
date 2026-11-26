@@ -14,7 +14,7 @@ import { RegisterAgent } from "../user/user.controller";
 //   POST /api/v1/setup   create the first agent (same result as register-agent: an activation PIN is e-mailed)
 const router = new Router();
 
-const failures = new FailureLimiter(5, 5 * 60_000);
+const failures = new FailureLimiter("setup", 5, 5 * 60_000);
 const LOCK_ID = "first-agent";
 
 const hasAgent = () => userRepository.hasAgent();
@@ -54,7 +54,7 @@ router
 				);
 
 			if (access.kind === "token") {
-				if (failures.blocked(req.ip))
+				if (await failures.blocked(req.ip))
 					return ErrorResponse(
 						res,
 						429,
@@ -70,7 +70,7 @@ router
 						"setupToken"
 					);
 				if (!sameSecret(given, access.token)) {
-					failures.fail(req.ip);
+					await failures.fail(req.ip);
 					return ErrorResponse(
 						res,
 						401,
@@ -78,7 +78,7 @@ router
 						"setupToken"
 					);
 				}
-				failures.succeed(req.ip);
+				await failures.succeed(req.ip);
 			}
 
 			// Atomic claim: only the request whose upsert creates the lock may run setup.

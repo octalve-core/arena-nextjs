@@ -737,6 +737,23 @@ model Faq {
   @@map("faqs")
 }
 
+// ─────────────────────────────── counters shared by every server process ───────────────────────────────
+
+/// Wrong-guess and request counters for the endpoints an attacker can hammer (the five-digit codes, the code e-mails,
+/// the setup and developer tokens), kept here instead of in a process's memory so the limit holds however many server
+/// processes there are (ISS-0057, ISS-0058). One row per (scope, key) and window: a hit after `reset_at` starts a new
+/// window. Stale rows are swept by the requests themselves.
+model RateLimit {
+  scope   String
+  key     String
+  count   Int      @default(0)
+  resetAt DateTime @map("reset_at") @db.Timestamptz(3)
+
+  @@id([scope, key])
+  @@index([resetAt])
+  @@map("rate_limits")
+}
+
 // ─────────────────────────────── the first-run lock ───────────────────────────────
 
 /// One row, `id = 'first-agent'`, inserted by the first setup request. Whoever's INSERT creates it owns the setup; a

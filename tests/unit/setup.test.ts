@@ -1,7 +1,11 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { setupAccess, SETUP_TOKEN_MIN } from "@/server/lib/setup";
 import { getUniquePasscode } from "@/server/lib/api-helpers";
-import { sameSecret, FailureLimiter } from "@/server/lib/secret-gate";
+import {
+	sameSecret,
+	FailureLimiter,
+	memoryCounters,
+} from "@/server/lib/secret-gate";
 
 describe("setupAccess (who may create the first agent)", () => {
 	const token = "a-long-enough-setup-token";
@@ -68,22 +72,42 @@ describe("secret gate", () => {
 		expect(sameSecret("", "secret-token")).toBe(false);
 	});
 
-	it("blocks after the limit, per key, and a success clears it", () => {
-		const limiter = new FailureLimiter(3, 60_000);
-		for (let i = 0; i < 3; i++) limiter.fail("1.1.1.1");
-		expect(limiter.blocked("1.1.1.1")).toBe(true);
-		expect(limiter.blocked("2.2.2.2")).toBe(false);
-		limiter.succeed("1.1.1.1");
-		expect(limiter.blocked("1.1.1.1")).toBe(false);
+	it("blocks after the limit, per key, and a success clears it", async () => {
+		const limiter = new FailureLimiter("t", 3, 60_000, memoryCounters());
+		for (let i = 0; i < 3; i++) await limiter.fail("1.1.1.1");
+		expect(await limiter.blocked("1.1.1.1")).toBe(true);
+		expect(await limiter.blocked("2.2.2.2")).toBe(false);
+		await limiter.succeed("1.1.1.1");
+		expect(await limiter.blocked("1.1.1.1")).toBe(false);
 	});
 
-	it("lets the window expire", () => {
+	it("two limiters of different scopes sharing one store do not count each other's hits", async () => {
+		const store = memoryCounters();
+		const a = new FailureLimiter("a", 1, 60_000, store);
+		const b = new FailureLimiter("b", 1, 60_000, store);
+		await a.fail("ip");
+		expect(await a.blocked("ip")).toBe(true);
+		expect(await b.blocked("ip")).toBe(false);
+		await a.reset();
+		expect(await a.blocked("ip")).toBe(false);
+	});
+
+	it("an unknown address shares one bucket instead of escaping the limit", async () => {
+		const limiter = new FailureLimiter("t", 2, 60_000, memoryCounters());
+		await limiter.fail(undefined as any);
+		await limiter.fail("");
+		expect(await limiter.blocked(undefined as any)).toBe(true);
+		expect(await limiter.blocked("")).toBe(true);
+		expect(await limiter.blocked("1.1.1.1")).toBe(false);
+	});
+
+	it("lets the window expire", async () => {
 		vi.useFakeTimers();
-		const limiter = new FailureLimiter(1, 1000);
-		limiter.fail("ip");
-		expect(limiter.blocked("ip")).toBe(true);
+		const limiter = new FailureLimiter("t", 1, 1000, memoryCounters());
+		await limiter.fail("ip");
+		expect(await limiter.blocked("ip")).toBe(true);
 		vi.advanceTimersByTime(1001);
-		expect(limiter.blocked("ip")).toBe(false);
+		expect(await limiter.blocked("ip")).toBe(false);
 		vi.useRealTimers();
 	});
 });
