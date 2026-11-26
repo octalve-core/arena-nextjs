@@ -1,4 +1,3 @@
-import connectDB from "../lib/db";
 import {
 	apiLimiter,
 	apiLimiterDouble,
@@ -7,7 +6,12 @@ import {
 import { assertServerConfig } from "../lib/config";
 import { log, logError } from "../lib/logger";
 import { requestIdOf } from "../lib/request-id";
-import { buildRequest, cleanupUploads, PayloadTooLargeError } from "./request";
+import {
+	buildRequest,
+	cleanupUploads,
+	InvalidRequestError,
+	PayloadTooLargeError,
+} from "./request";
 import { ApiResponse } from "./response";
 import { runChain, type Router } from "./router";
 import type { Middleware } from "./types";
@@ -147,7 +151,6 @@ export async function handleApi(request: Request): Promise<Response> {
 			return finish(decorate(res.toResponse(), request));
 
 		assertServerConfig();
-		await connectDB();
 
 		const handled = await mount.router.handle(req, res);
 		if (!handled) {
@@ -155,6 +158,9 @@ export async function handleApi(request: Request): Promise<Response> {
 		}
 		return finish(decorate(res.toResponse(), request));
 	} catch (error: any) {
+		if (error instanceof InvalidRequestError) {
+			return finish(decorate(jsonError(400, error.message, "body"), request));
+		}
 		if (error instanceof PayloadTooLargeError) {
 			return finish(
 				decorate(jsonError(413, "Request entity too large", "body"), request)

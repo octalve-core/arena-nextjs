@@ -12,7 +12,7 @@ import { codeRequestsFrom, codesMailedTo } from "../lib/code-limits";
  * must not tell a visitor who has an account. Because it also runs before `UserLoginTimer`, which answers 404 for
  * an unknown e-mail on the reset route, those requests are counted too.
  */
-export const limitCodeRequests = (
+export const limitCodeRequests = async (
 	req: ApiRequest,
 	res: ApiResponse,
 	next: NextFn
@@ -22,14 +22,17 @@ export const limitCodeRequests = (
 		return ErrorResponse(res, 400, "Email required", "email");
 
 	const mailbox = email.trim().toLowerCase();
-	if (codeRequestsFrom.blocked(req.ip) || codesMailedTo.blocked(mailbox))
+	if (
+		(await codeRequestsFrom.blocked(req.ip)) ||
+		(await codesMailedTo.blocked(mailbox))
+	)
 		return ErrorResponse(
 			res,
 			429,
 			"Too many requests for a code. Please try again in a few minutes.",
 			"email"
 		);
-	codeRequestsFrom.fail(req.ip);
-	codesMailedTo.fail(mailbox);
+	await codeRequestsFrom.fail(req.ip);
+	await codesMailedTo.fail(mailbox);
 	next();
 };

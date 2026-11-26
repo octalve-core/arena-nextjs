@@ -8,16 +8,12 @@ import {
 	vi,
 } from "vitest";
 import bcrypt from "bcryptjs";
-import mongoose from "mongoose";
+import { dataModel } from "../support/data";
+import { ObjectId } from "../support/object-id";
 
 // ADR 0015, stage 1: the signed-in person's own account (profile, picture, password), the administrator's
 // suspend/switch of a customer, the manual bank accounts and resending the e-mail code go through repositories.
 // Real MongoDB, real controller; what the database holds afterwards is what is checked.
-const DB = `arena_it_user_account_${process.pid}`;
-vi.stubEnv(
-	"MONGO_URL",
-	`${process.env.IT_MONGO_URL ?? "mongodb://127.0.0.1:27018"}/${DB}`
-);
 vi.stubEnv("ACCESS_TOKEN_SECRET", "it-secret-it-secret-it-secret-0123456789");
 
 const world = vi.hoisted(() => ({
@@ -54,24 +50,18 @@ const PASSWORD = "Passw0rd!x";
 let hash: string;
 
 beforeAll(async () => {
-	const { default: connectDB } = await import("@/server/lib/db");
-	await connectDB();
 	controller = await import("@/server/modules/user/user.controller");
 	({ ApiResponse } = await import("@/server/http/response"));
-	User = (await import("@/server/models/user.model")).default;
-	Content = (await import("@/server/models/content.model")).default;
-	ManualAccount = (await import("@/server/models/manual-account.model"))
-		.default;
-	Activity = (await import("@/server/models/activity.model")).default;
-	Wallet = (await import("@/server/models/wallet.model")).default;
+	User = await dataModel("user");
+	Content = await dataModel("content");
+	ManualAccount = await dataModel("manual-account");
+	Activity = await dataModel("activity");
+	Wallet = await dataModel("wallet");
 	for (const m of [User, Content, ManualAccount, Activity, Wallet])
 		await m.init();
 	hash = await bcrypt.hash(PASSWORD, 4);
 });
-afterAll(async () => {
-	await mongoose.connection.dropDatabase();
-	await mongoose.disconnect();
-});
+afterAll(async () => {});
 beforeEach(async () => {
 	for (const m of [User, Content, ManualAccount, Activity, Wallet])
 		await m.deleteMany({});
@@ -300,9 +290,7 @@ describe("an administrator suspends, restores or switches a customer", () => {
 		const boss = await admin();
 		const other = await admin();
 		expect((await suspend(boss, other._id)).status).toBe(404);
-		expect((await suspend(boss, new mongoose.Types.ObjectId())).status).toBe(
-			404
-		);
+		expect((await suspend(boss, new ObjectId())).status).toBe(404);
 		expect((await suspend(boss, "not-an-id")).status).toBe(400);
 		expect((await User.findById(other._id)).status).toBe(true);
 	});
@@ -368,7 +356,7 @@ describe("manual bank accounts (addBankManual, getBankManual, deleteBankManual)"
 		const del = (id: string) =>
 			call(controller.deleteBankManual, { ...asUser(boss), query: { id } });
 		expect((await del("nope")).status).toBe(400);
-		expect((await del(String(new mongoose.Types.ObjectId()))).status).toBe(404);
+		expect((await del(String(new ObjectId()))).status).toBe(404);
 		const r = await del(added.body.data._id);
 		expect(r.status).toBe(200);
 		expect(r.body.msg).toBe("GTB 0123456789 deleted successfully");

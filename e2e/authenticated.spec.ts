@@ -3,11 +3,11 @@ import { expect, test, type Page } from "@playwright/test";
 /**
  * Full walkthrough with a real database. Needs the local Mongo + seeded accounts:
  *   pnpm e2e:full
- * (starts Mongo, seeds scripts/seed-dev.ts accounts, runs Playwright with E2E_MONGO_URL)
+ * (starts PostgreSQL, seeds scripts/seed-dev.ts accounts, runs Playwright with E2E_DATABASE_URL)
  */
 test.skip(
-	!process.env.E2E_MONGO_URL,
-	"needs E2E_MONGO_URL (run: pnpm e2e:full)"
+	!process.env.E2E_DATABASE_URL,
+	"needs E2E_DATABASE_URL (run: pnpm e2e:full)"
 );
 test.describe.configure({ mode: "serial" }); // login attempts are counted per account
 

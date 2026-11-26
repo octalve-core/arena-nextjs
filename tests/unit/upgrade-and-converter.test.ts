@@ -6,8 +6,8 @@ import { emulateUnitOfWork } from "./helpers/unit-of-work";
 /**
  * The agent's two decisions that pay or charge a customer: approving an upgrade request (the fee is taken from the
  * customer's wallet) and completing an airtime-to-cash conversion (the customer's wallet is credited). Driven
- * through the controllers and judged by FINAL STATE: in-memory wallets that emulate $inc and $gte guards,
- * collections that hand out copies (as a database does), and the records written. No database.
+ * through the controllers and judged by FINAL STATE: in-memory repositories (a guarded take, an add, a claim that
+ * answers a request once, copies handed out as a database does), and the records written. No database.
  */
 const s = vi.hoisted(() => ({
 	wallets: {} as Record<string, any>,
@@ -32,126 +32,125 @@ emulateUnitOfWork(s, [
 	"conversions",
 ]);
 
-const matches = (doc: any, filter: any) =>
-	Object.entries(filter).every(([k, cond]: [string, any]) => {
-		const value = k.split(".").reduce((o, part) => o?.[part], doc);
-		if (cond && typeof cond === "object" && "$gte" in cond)
-			return value >= cond.$gte;
-		return String(value) === String(cond);
-	});
-/** a query: awaiting it gives the document, `.populate()` swaps the user id for the user */
-const query = (doc: any) => ({
-	then: (a: any, b: any) => Promise.resolve(doc).then(a, b),
-	populate: () =>
-		Promise.resolve(
-			doc ? { ...doc, user: s.users[doc.user] ?? doc.user } : null
-		),
-});
-const collection = (
-	store: () => any[],
-	prefix: string,
-	fails?: () => boolean,
-	/** what the schema fills in when a new document does not say */
-	defaults: object = {}
-) =>
-	Object.assign(
-		class {
-			_id: string;
-			constructor(d: any) {
-				Object.assign(this, defaults, d);
-				this._id = `${prefix}${++s.seq}`;
-			}
-			save() {
-				if (fails?.())
-					return Promise.reject(new Error(`${prefix} save failed`));
-				store().push(this);
-				return Promise.resolve(this);
-			}
-		},
-		{
-			find: async () => [],
-			findOne: async (q: any) => {
-				const doc = store().find(d => matches(d, q));
-				return doc ? { ...doc } : null;
-			},
-			findById: (id: string) => {
-				const doc = store().find(d => d._id === id);
-				return query(doc ? { ...doc } : null);
-			},
-			findByIdAndUpdate: async (id: string, update: any) => {
-				const doc = store().find(d => d._id === id);
-				if (doc) Object.assign(doc, update);
-				return doc ?? null;
-			},
-			findOneAndUpdate: async (filter: any, update: any) => {
-				const doc = store().find(d => matches(d, filter));
-				if (!doc) return null;
-				const before = { ...doc };
-				Object.assign(doc, update);
-				return before;
-			},
-			findByIdAndDelete: async (id: string) => {
-				const list = store();
-				list.splice(0, list.length, ...list.filter(x => x._id !== id));
-			},
-		}
-	);
+const copyOf = (doc: any) => (doc ? { ...doc } : null);
+const byId = (store: () => any[], id: unknown) =>
+	store().find(d => String(d._id) === String(id));
+/** the record with its user swapped for the user (what a "detailed" read answers) */
+const detailed = (store: () => any[]) => async (id: unknown) => {
+	const doc = byId(store, id);
+	return doc ? { ...doc, user: s.users[doc.user] ?? doc.user } : null;
+};
+/** answers a request or conversion once: only while it is not yet answered, and returns it as it was */
+const claim =
+	(store: () => any[], change: (doc: any) => void) => async (id: unknown) => {
+		const doc = byId(store, id);
+		if (!doc || doc.status) return null;
+		const before = { ...doc };
+		change(doc);
+		return before;
+	};
 
-vi.mock("@/server/models/wallet.model", () => ({
-	default: {
-		findOne: async (q: any) => {
-			const w = Object.values(s.wallets).find(x => matches(x, q));
-			return w ? { ...w } : null;
+vi.mock("@/server/repositories/wallet.repository", async importOriginal => {
+	const { fakeWalletRepository } = await import("./helpers/repository-fakes");
+	return {
+		...(await importOriginal<object>()),
+		walletRepository: fakeWalletRepository(
+			(userId: unknown) => s.wallets[String(userId)]
+		),
+	};
+});
+vi.mock("@/server/repositories/wallet-history.repository", async () => {
+	const { fakeRecords } = await import("./helpers/repository-fakes");
+	return {
+		walletHistoryRepository: fakeRecords(() => s.histories, {
+			prefix: "h",
+			next: () => ++s.seq,
+			beforeSave: () => {
+				if (s.failHistory) throw new Error("h save failed");
+			},
+			replace: list => (s.histories = list),
+		}),
+	};
+});
+vi.mock("@/server/repositories/become-agent.repository", () => ({
+	becomeAgentRepository: {
+		findById: async (id: unknown) => copyOf(byId(() => s.requests, id)),
+		findPendingFor: async (user: string, privilege: string) =>
+			s.requests.find(
+				r => r.user === user && r.privilege === privilege && !r.status
+			) ?? null,
+		findApprovedByBusinessName: async (businessName: string) =>
+			s.requests.find(
+				r => r.businessName === businessName && r.statusText === "approved"
+			) ?? null,
+		create: async (data: object) => {
+			const request = {
+				status: false,
+				statusText: "pending",
+				...data,
+				_id: `r${++s.seq}`,
+			};
+			s.requests.push(request);
+			return request;
 		},
-		findOneAndUpdate: async (filter: any, update: any) => {
-			const w = Object.values(s.wallets).find(x => matches(x, filter));
-			if (!w) return null;
-			for (const [k, v] of Object.entries(update.$inc ?? {}))
-				w[k] = Number(w[k] ?? 0) + Number(v);
-			return { ...w };
+		findDetailed: detailed(() => s.requests),
+		respond: (id: unknown, statusText: string, reason?: string) =>
+			claim(
+				() => s.requests,
+				doc =>
+					Object.assign(doc, {
+						status: true,
+						statusText,
+						...(reason === undefined ? {} : { reason }),
+					})
+			)(id),
+	},
+}));
+vi.mock("@/server/repositories/airtime-converter.repository", () => ({
+	airtimeConverterRepository: {
+		findById: async (id: unknown) => copyOf(byId(() => s.conversions, id)),
+		findDetailed: detailed(() => s.conversions),
+		complete: claim(
+			() => s.conversions,
+			doc => Object.assign(doc, { status: true, statusText: "delivered" })
+		),
+	},
+}));
+vi.mock("@/server/repositories/conversion-number.repository", () => ({
+	conversionNumberRepository: {
+		findByNetwork: async (network: string) =>
+			s.routes.find(r => r.network === network) ?? null,
+	},
+}));
+vi.mock("@/server/repositories/notification.repository", () => ({
+	notificationRepository: {
+		create: async (data: object) => {
+			if (s.failNotification) throw new Error("n save failed");
+			const notification = { ...data, _id: `n${++s.seq}` };
+			s.notifications.push(notification);
+			return notification;
 		},
 	},
 }));
-vi.mock("@/server/models/wallet-history.model", () => ({
-	default: collection(
-		() => s.histories,
-		"h",
-		() => s.failHistory
-	),
-}));
-vi.mock("@/server/models/become-agent.model", () => ({
-	default: collection(() => s.requests, "r", undefined, {
-		status: false,
-		statusText: "pending",
-	}),
-}));
-vi.mock("@/server/models/airtime-converter.model", () => ({
-	default: collection(() => s.conversions, "c"),
-}));
-vi.mock("@/server/models/conversion-number.model", () => ({
-	default: { findOne: async (q: any) => s.routes.find(r => matches(r, q)) },
-}));
-vi.mock("@/server/models/notification.model", () => ({
-	default: collection(
-		() => s.notifications,
-		"n",
-		() => s.failNotification
-	),
-}));
-vi.mock("@/server/models/user.model", () => ({
-	default: {
-		findById: (id: string) => query(s.users[id] ?? null),
-		find: async (q: any = {}) =>
-			Object.values(s.users).filter(u => matches(u, q)),
-		findByIdAndUpdate: async (id: string, update: any) => {
+vi.mock("@/server/repositories/user.repository", () => ({
+	userRepository: {
+		findById: async (id: string) => copyOf(s.users[id]),
+		findByPrivilege: async (privilege?: string) =>
+			Object.values(s.users).filter(
+				u => !privilege || u.privilege === privilege
+			),
+		setPrivilege: async (id: string, privilege: string) => {
 			if (s.failUserUpdate) throw new Error("user update failed");
-			if (s.users[id]) Object.assign(s.users[id], update);
+			if (s.users[id]) s.users[id].privilege = privilege;
 			return s.users[id];
 		},
 	},
 }));
-vi.mock("@/server/models/use-case.model", () => ({
-	default: { find: async () => s.usecase },
+vi.mock("@/server/repositories/config.repository", () => ({
+	configRepository: {
+		useCase: async () => s.usecase?.[0],
+		useCases: async () => s.usecase,
+	},
 }));
 vi.mock("@/server/middleware/auth", () => ({
 	isValidObjectId: (id: string) => /^[a-z0-9]+$/i.test(String(id)),

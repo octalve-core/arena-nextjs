@@ -303,7 +303,7 @@ export const UserLoginTimer = async (
 export const isValidObjectId = (id: unknown): boolean => isId(id);
 
 /** Wrong developer credentials per address: the developer password cannot be guessed at the mount's call rate. */
-const devFailures = new FailureLimiter(5, 5 * 60_000);
+const devFailures = new FailureLimiter("dev-auth", 5, 5 * 60_000);
 
 /**
  * The developer's own endpoints (HTTP Basic against DEV_USERNAME / DEV_PASSWORD). It fails closed: no
@@ -330,7 +330,7 @@ export const DevAuth = async (
 		const token = req.header("Authorization");
 		if (!token) return deny();
 
-		if (devFailures.blocked(req.ip))
+		if (await devFailures.blocked(req.ip))
 			return res.status(429).json({
 				error: [
 					{
@@ -354,10 +354,10 @@ export const DevAuth = async (
 		const userOk = sameSecret(givenUser, username);
 		const passwordOk = sameSecret(givenPassword, password);
 		if (!userOk || !passwordOk) {
-			devFailures.fail(req.ip);
+			await devFailures.fail(req.ip);
 			return deny("Endpoint only accessible by the developer");
 		}
-		devFailures.succeed(req.ip);
+		await devFailures.succeed(req.ip);
 		req.user = [givenUser];
 		next();
 	} catch (error) {

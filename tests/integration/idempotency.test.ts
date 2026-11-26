@@ -7,16 +7,12 @@ import {
 	it,
 	vi,
 } from "vitest";
-import mongoose from "mongoose";
+import { dataModel } from "../support/data";
+import { ObjectId } from "../support/object-id";
 
 // ADR 0015, stage 1: the idempotency middleware keeps its records through a repository. It guards payments (a
 // retried request must not pay twice), so it is tested end to end against a real MongoDB, and was written (and
 // passed) BEFORE the move.
-const DB = `arena_it_idempotency_${process.pid}`;
-vi.stubEnv(
-	"MONGO_URL",
-	`${process.env.IT_MONGO_URL ?? "mongodb://127.0.0.1:27018"}/${DB}`
-);
 vi.stubEnv("ACCESS_TOKEN_SECRET", "it-secret-it-secret-it-secret-0123456789");
 
 let middleware: typeof import("@/server/middleware/idempotency").paymentIdempotency;
@@ -24,24 +20,35 @@ let ApiResponse: typeof import("@/server/http/response").ApiResponse;
 let Key: any;
 
 beforeAll(async () => {
-	const { default: connectDB } = await import("@/server/lib/db");
-	await connectDB();
 	({ paymentIdempotency: middleware } =
 		await import("@/server/middleware/idempotency"));
 	({ ApiResponse } = await import("@/server/http/response"));
-	Key = (await import("@/server/models/idempotency-key.model")).default;
+	Key = await dataModel("idempotency-key");
 	await Key.init();
 });
-afterAll(async () => {
-	await mongoose.connection.dropDatabase();
-	await mongoose.disconnect();
-});
+afterAll(async () => {});
 beforeEach(async () => {
 	await Key.deleteMany({});
+	const User = await dataModel("user");
+	for (const [person, name] of [
+		[ada, "ada"],
+		[bo, "bo"],
+	] as const)
+		if (!(await User.findById(person._id)))
+			await User.create({
+				_id: person._id,
+				firstName: name,
+				lastName: "Test",
+				email: `${name}@example.test`,
+				telephone: `0800000${name.length}`,
+				bvn: `2222222222${name.length}`,
+				password: "hashed",
+			});
 });
 
-const ada = { _id: new mongoose.Types.ObjectId() };
-const bo = { _id: new mongoose.Types.ObjectId() };
+// the people the keys belong to: a key is tied to a person who exists
+const ada = { _id: new ObjectId() };
+const bo = { _id: new ObjectId() };
 
 /**
  * Sends one request through the middleware the way the dispatcher does. When it lets the request on (next()), the

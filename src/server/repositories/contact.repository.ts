@@ -1,21 +1,16 @@
-import ContactUsModel from "../models/contact.model";
-import { paged } from "./paging";
+import { postgresContactRepository } from "./postgres/contact";
 
 /** The messages visitors send through the contact form. */
-export const contactRepository = {
-	create: async (data: {
+export interface ContactRepository {
+	create(data: {
 		fullname: string;
 		email: string;
 		message: string;
-	}) => {
-		const doc = new ContactUsModel(data);
-		await doc.save();
-		return doc;
-	},
+	}): PromiseLike<any>;
 	/** A page of messages, newest first, and how many there are in all. */
-	page: async (requestQuery: Record<string, unknown> | undefined) => {
-		const data = await paged(ContactUsModel.find(), requestQuery, "-createdAt");
-		const total = await ContactUsModel.countDocuments({});
-		return { data, total };
-	},
-};
+	page(
+		requestQuery: Record<string, unknown> | undefined
+	): PromiseLike<{ data: any[]; total: number }>;
+}
+
+export const contactRepository: ContactRepository = postgresContactRepository;

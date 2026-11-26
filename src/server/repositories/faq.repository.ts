@@ -1,13 +1,14 @@
-import FaqModel from "../models/faq.model";
+import { postgresFaqRepository } from "./postgres/faq";
 
 /** The questions and answers shown on the help page. */
-export const faqRepository = {
-	list: () => FaqModel.find(),
-	findById: (id: unknown) => FaqModel.findById(id),
+export interface FaqRepository {
+	list(): PromiseLike<any[]>;
+	findById(id: unknown): PromiseLike<any>;
 	/** A new entry, not saved yet (the caller keeps it, so it can be removed if something goes wrong after the save). */
-	build: (data: object) => new FaqModel(data),
-	save: (doc: { save: () => Promise<unknown> }) => doc.save(),
-	update: (id: unknown, patch: object) =>
-		FaqModel.findByIdAndUpdate(id, patch, { new: true }),
-	remove: (id: unknown) => FaqModel.findByIdAndDelete(id),
-};
+	build(data: object): any;
+	save(doc: any): PromiseLike<unknown>;
+	update(id: unknown, patch: object): PromiseLike<any>;
+	remove(id: unknown): PromiseLike<any>;
+}
+
+export const faqRepository: FaqRepository = postgresFaqRepository;

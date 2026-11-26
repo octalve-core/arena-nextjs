@@ -7,15 +7,10 @@ import {
 	it,
 	vi,
 } from "vitest";
-import mongoose from "mongoose";
+import { dataModel } from "../support/data";
 
 // ADR 0015, stage 1: the reseller API keys are read and changed through a repository. These tests drive the
 // real controllers against a real MongoDB, and were written (and passed) BEFORE the move.
-const DB = `arena_it_keys_${process.pid}`;
-vi.stubEnv(
-	"MONGO_URL",
-	`${process.env.IT_MONGO_URL ?? "mongodb://127.0.0.1:27018"}/${DB}`
-);
 vi.stubEnv("ACCESS_TOKEN_SECRET", "it-secret-it-secret-it-secret-0123456789");
 
 // the key generator answers from a queue when a test fills it (to force a clash), and as usual otherwise
@@ -36,18 +31,13 @@ let ApiResponse: typeof import("@/server/http/response").ApiResponse;
 let User: any, Apikey: any;
 
 beforeAll(async () => {
-	const { default: connectDB } = await import("@/server/lib/db");
-	await connectDB();
 	controller = await import("@/server/modules/keys/keys.controller");
 	({ ApiResponse } = await import("@/server/http/response"));
-	User = (await import("@/server/models/user.model")).default;
-	Apikey = (await import("@/server/models/apikey.model")).default;
+	User = await dataModel("user");
+	Apikey = await dataModel("apikey");
 	for (const m of [User, Apikey]) await m.init();
 });
-afterAll(async () => {
-	await mongoose.connection.dropDatabase();
-	await mongoose.disconnect();
-});
+afterAll(async () => {});
 beforeEach(async () => {
 	queued.length = 0;
 	for (const m of [User, Apikey]) await m.deleteMany({});

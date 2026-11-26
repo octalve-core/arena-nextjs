@@ -8,17 +8,13 @@ import {
 	vi,
 } from "vitest";
 import jwt from "jsonwebtoken";
-import mongoose from "mongoose";
+import { dataModel } from "../support/data";
+import { ObjectId } from "../support/object-id";
 
 // ADR 0015, stage 1: the site's own content and switches (FAQs, the contact form, the commission settings and the
 // feature switches) are read and changed through repositories. Their handlers sit on the routers, so these tests
 // go through the real dispatcher with a signed-in person, against a real MongoDB. Written (and passed) BEFORE the
 // move.
-const DB = `arena_it_site_content_${process.pid}`;
-vi.stubEnv(
-	"MONGO_URL",
-	`${process.env.IT_MONGO_URL ?? "mongodb://127.0.0.1:27018"}/${DB}`
-);
 vi.stubEnv("ACCESS_TOKEN_SECRET", "it-secret-it-secret-it-secret-0123456789");
 vi.stubEnv("AGENT_ACCOUNT_NAME", "DataArena");
 vi.stubEnv("MAIL_USER", "inbox@example.test");
@@ -35,19 +31,14 @@ const models = () => [User, Faq, Contact, Settings, UseCase];
 
 beforeAll(async () => {
 	({ handleApi } = await import("@/server/http/app"));
-	const { default: connectDB } = await import("@/server/lib/db");
-	await connectDB();
-	User = (await import("@/server/models/user.model")).default;
-	Faq = (await import("@/server/models/faq.model")).default;
-	Contact = (await import("@/server/models/contact.model")).default;
-	Settings = (await import("@/server/models/settings.model")).default;
-	UseCase = (await import("@/server/models/use-case.model")).default;
+	User = await dataModel("user");
+	Faq = await dataModel("faq");
+	Contact = await dataModel("contact");
+	Settings = await dataModel("settings");
+	UseCase = await dataModel("use-case");
 	for (const m of models()) await m.init();
 });
-afterAll(async () => {
-	await mongoose.connection.dropDatabase();
-	await mongoose.disconnect();
-});
+afterAll(async () => {});
 beforeEach(async () => {
 	for (const m of models()) await m.deleteMany({});
 	sendMail.mockReset();
@@ -94,7 +85,7 @@ const api = async (
 	);
 	return { status: res.status, body: await res.json().catch(() => null) };
 };
-const oid = () => String(new mongoose.Types.ObjectId());
+const oid = () => String(new ObjectId());
 
 describe("FAQs", () => {
 	const faq = (extra: object = {}) =>

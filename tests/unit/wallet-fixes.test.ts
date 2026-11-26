@@ -6,60 +6,62 @@ import type { ApiRequest } from "@/server/http/types";
 import { referralSystem } from "@/server/modules/electricity/electricity.controller";
 
 // Controller-level tests for ISS-0001 (transferFund pin), ISS-0002 (Paystack webhook payload) and ISS-0022
-// (Paystack webhook lookups / idempotency). The models are in-memory fakes: no database.
+// (Paystack webhook lookups / idempotency). The repositories are in-memory fakes: no database.
 const db = vi.hoisted(() => ({
-	pendingFindOne: vi.fn(),
+	pendingByReference: vi.fn(),
+	pendingByTransfer: vi.fn(),
 	pendingUpdate: vi.fn(),
 	pendingSettle: vi.fn(),
 	pendingSaves: [] as any[],
-	walletFindOne: vi.fn(),
-	walletUpdate: vi.fn(),
+	walletByUser: vi.fn(),
+	walletCredit: vi.fn(),
 	histories: [] as any[],
-	userFindOne: vi.fn(),
-	userFindById: vi.fn(),
+	userByEmail: vi.fn(),
 	notifications: [] as any[],
 	usecase: [] as any[],
 	historyDelete: vi.fn(),
 	axiosGet: vi.fn(),
 }));
 
-const doc = (sink: any[]) =>
-	class {
-		_id = "id-1";
-		constructor(d: any) {
-			Object.assign(this, d);
-		}
-		save() {
-			sink.push({ ...this });
-			return Promise.resolve(this);
-		}
-	};
+const saved = (sink: any[]) => async (data: any) => {
+	const record = { _id: `id-${sink.length + 1}`, ...data };
+	sink.push(record);
+	return record;
+};
 
-vi.mock("@/server/models/pending-history.model", () => ({
-	default: Object.assign(doc(db.pendingSaves), {
-		findOne: db.pendingFindOne,
-		findByIdAndUpdate: db.pendingUpdate,
-		findOneAndUpdate: db.pendingSettle,
-	}),
+vi.mock("@/server/repositories/pending-history.repository", () => ({
+	isDuplicateFundingKey: () => false,
+	pendingHistoryRepository: {
+		create: saved(db.pendingSaves),
+		findByEitherReference: db.pendingByReference,
+		findByTransferCode: db.pendingByTransfer,
+		update: db.pendingUpdate,
+		settleUnlessSuccess: db.pendingSettle,
+	},
 }));
-vi.mock("@/server/models/wallet-history.model", () => ({
-	default: Object.assign(doc(db.histories), {
-		findByIdAndDelete: db.historyDelete,
-		find: async () => [],
-	}),
+vi.mock("@/server/repositories/wallet-history.repository", () => ({
+	walletHistoryRepository: {
+		create: saved(db.histories),
+		remove: db.historyDelete,
+		nextSerial: async () => "SN-1",
+	},
 }));
 vi.mock("axios", () => ({ default: { get: db.axiosGet } }));
-vi.mock("@/server/models/notification.model", () => ({
-	default: doc(db.notifications),
+vi.mock("@/server/repositories/notification.repository", () => ({
+	notificationRepository: { create: saved(db.notifications) },
 }));
-vi.mock("@/server/models/wallet.model", () => ({
-	default: { findOne: db.walletFindOne, findOneAndUpdate: db.walletUpdate },
+vi.mock("@/server/repositories/wallet.repository", async importOriginal => ({
+	...(await importOriginal<object>()),
+	walletRepository: { findByUser: db.walletByUser, credit: db.walletCredit },
 }));
-vi.mock("@/server/models/user.model", () => ({
-	default: { findOne: db.userFindOne, findById: db.userFindById },
+vi.mock("@/server/repositories/user.repository", () => ({
+	userRepository: { findByEmail: db.userByEmail },
 }));
-vi.mock("@/server/models/use-case.model", () => ({
-	default: { find: () => Promise.resolve(db.usecase) },
+vi.mock("@/server/repositories/config.repository", () => ({
+	configRepository: {
+		useCase: async () => db.usecase?.[0],
+		useCases: async () => db.usecase,
+	},
 }));
 vi.mock("@/server/modules/data/data.controller", () => ({
 	getSerialNo: async () => "SN-1",
@@ -87,7 +89,7 @@ beforeEach(() => {
 	db.histories.length = 0;
 	db.notifications.length = 0;
 	// the wallet after a credit, as the database would answer
-	db.walletUpdate.mockResolvedValue({ available: 6000 });
+	db.walletCredit.mockResolvedValue({ available: 6000 });
 	db.pendingSettle.mockImplementation(async () => ({ statusText: "pending" }));
 	db.usecase = [
 		{ transferFund: "enable", cardFundingMini: 0, cardFundingMax: 1e9 },
@@ -98,9 +100,9 @@ describe("ISS-0001: transferFund checks the wallet PIN instead of crashing", () 
 	const hash = bcrypt.hashSync("1234", 4);
 	const sender = (extra = {}) => ({ wallet_pin: hash, available: 0, ...extra });
 	const setup = (senderWallet: any) => {
-		db.userFindOne.mockResolvedValue({ _id: "u2" });
-		db.walletFindOne.mockImplementation(async (q: any) =>
-			q?.user === "u1" ? senderWallet : { available: 10 }
+		db.userByEmail.mockResolvedValue({ _id: "u2" });
+		db.walletByUser.mockImplementation(async (userId: any) =>
+			userId === "u1" ? senderWallet : { available: 10 }
 		);
 	};
 	const call = async (body: object, extra: Partial<ApiRequest> = {}) => {
@@ -177,8 +179,8 @@ describe("Paystack webhook (ISS-0002, ISS-0022)", () => {
 	};
 	const wallet = { available: 1000 };
 	beforeEach(() => {
-		db.userFindOne.mockResolvedValue({ _id: "u1" });
-		db.walletFindOne.mockResolvedValue(wallet);
+		db.userByEmail.mockResolvedValue({ _id: "u1" });
+		db.walletByUser.mockResolvedValue(wallet);
 	});
 
 	it("rejects a bad signature", async () => {
@@ -190,19 +192,17 @@ describe("Paystack webhook (ISS-0002, ISS-0022)", () => {
 		expect(db.histories).toHaveLength(0);
 	});
 
-	it("looks the payment up by TRANSACTION reference (both record shapes), never by the card's authorization code", async () => {
-		db.pendingFindOne.mockResolvedValue(null);
+	// the repository matches both record shapes (the webhook's `data.reference`, the client verify's
+	// `data.data.reference`): tests/contracts/pending-history-repository.contract.ts
+	it("looks the payment up by TRANSACTION reference, never by the card's authorization code", async () => {
+		db.pendingByReference.mockResolvedValue(null);
 		await hook(event("charge.success", charge));
-		expect(db.pendingFindOne).toHaveBeenCalledTimes(1);
-		const query = JSON.stringify(db.pendingFindOne.mock.calls[0][0]);
-		expect(query).toContain('"data.reference":"ref-1"');
-		expect(query).toContain('"data.data.reference":"ref-1"');
-		expect(query).not.toContain("authorization");
-		expect(query).not.toContain("?.");
+		expect(db.pendingByReference).toHaveBeenCalledTimes(1);
+		expect(db.pendingByReference).toHaveBeenCalledWith("ref-1");
 	});
 
 	it("credits a payment nobody has seen yet, exactly once, storing the event as the history data", async () => {
-		db.pendingFindOne.mockResolvedValue(null);
+		db.pendingByReference.mockResolvedValue(null);
 		const r = await hook(event("charge.success", charge));
 		expect(r.status).toBe(200);
 		expect(db.histories).toHaveLength(1);
@@ -211,15 +211,11 @@ describe("Paystack webhook (ISS-0002, ISS-0022)", () => {
 			amount: 5000,
 			data: charge,
 		});
-		expect(db.walletUpdate).toHaveBeenCalledWith(
-			{ user: "u1" },
-			{ $inc: { available: 5000 } },
-			{ new: true }
-		);
+		expect(db.walletCredit).toHaveBeenCalledWith("u1", "live", 5000);
 	});
 
 	it("a replayed event for a payment already recorded as successful credits nothing (webhooks are retried)", async () => {
-		db.pendingFindOne.mockResolvedValue({
+		db.pendingByReference.mockResolvedValue({
 			_id: "p1",
 			user: "u1",
 			statusText: "success",
@@ -228,11 +224,11 @@ describe("Paystack webhook (ISS-0002, ISS-0022)", () => {
 		const r = await hook(event("charge.success", charge));
 		expect(r.status).toBe(200);
 		expect(db.histories).toHaveLength(0);
-		expect(db.walletUpdate).not.toHaveBeenCalled();
+		expect(db.walletCredit).not.toHaveBeenCalled();
 	});
 
 	it("a pending payment is completed by the webhook: no ReferenceError, event stored as the history data", async () => {
-		db.pendingFindOne.mockResolvedValue({
+		db.pendingByReference.mockResolvedValue({
 			_id: "p1",
 			user: "u1",
 			statusText: "pending",
@@ -242,32 +238,27 @@ describe("Paystack webhook (ISS-0002, ISS-0022)", () => {
 		expect(r.status).toBe(200);
 		// settled with a conditional update (only while not yet a success), so a second delivery credits nothing
 		expect(db.pendingSettle).toHaveBeenCalledWith(
-			{ _id: "p1", statusText: { $not: /^success$/i } },
-			expect.objectContaining({ status: true, statusText: "success" }),
-			{ new: false }
+			"p1",
+			expect.objectContaining({ status: true, statusText: "success" })
 		);
 		expect(db.histories).toHaveLength(1);
 		expect(db.histories[0].data).toEqual(charge);
-		expect(db.walletUpdate).toHaveBeenCalledWith(
-			{ user: "u1" },
-			{ $inc: { available: 5000 } },
-			{ new: true }
-		);
+		expect(db.walletCredit).toHaveBeenCalledWith("u1", "live", 5000);
 	});
 
 	it("an event without a reference never matches an arbitrary record", async () => {
-		db.pendingFindOne.mockResolvedValue({
+		db.pendingByReference.mockResolvedValue({
 			_id: "other",
 			statusText: "success",
 		});
 		const { reference, ...noRef } = charge;
 		void reference;
 		await hook(event("charge.success", noRef));
-		expect(db.pendingFindOne).not.toHaveBeenCalled();
+		expect(db.pendingByReference).not.toHaveBeenCalled();
 	});
 
 	it("transfer events are matched by `data.transfer_code` (the key used to contain `?.`)", async () => {
-		db.pendingFindOne.mockResolvedValue({
+		db.pendingByTransfer.mockResolvedValue({
 			_id: "p9",
 			user: "u1",
 			statusText: "pending",
@@ -276,14 +267,10 @@ describe("Paystack webhook (ISS-0002, ISS-0022)", () => {
 		await hook(
 			event("transfer.success", { transfer_code: "TRF_1", reason: "r" })
 		);
-		// the query (the repository adds the unit-of-work options after it)
-		expect(db.pendingFindOne.mock.calls[0][0]).toEqual({
-			"data.transfer_code": "TRF_1",
-		});
+		expect(db.pendingByTransfer).toHaveBeenCalledWith("TRF_1");
 		expect(db.pendingUpdate).toHaveBeenCalledWith(
 			"p9",
-			expect.objectContaining({ statusText: "success" }),
-			{ new: true }
+			expect.objectContaining({ statusText: "success" })
 		);
 	});
 });
@@ -306,7 +293,7 @@ describe("ISS-0008, ISS-0041: a card funding is credited once and never half-rec
 			{ fundWallet: "enable", fundWalletPaystack: "enable", autoFund },
 		];
 		db.axiosGet.mockResolvedValue(verified);
-		db.walletFindOne.mockResolvedValue({ available: 1000 });
+		db.walletByUser.mockResolvedValue({ available: 1000 });
 		const { fundWallet } =
 			await import("@/server/modules/wallet/wallet.controller");
 		return run(fundWallet, {
@@ -316,7 +303,7 @@ describe("ISS-0008, ISS-0041: a card funding is credited once and never half-rec
 		});
 	};
 
-	// ISS-0041: the credit, the history and the record are one unit of work (MongoDB undoes a half-written funding:
+	// ISS-0041: the credit, the history and the record are one unit of work (the database undoes a half-written funding:
 	// tests/integration/in-app-funding.test.ts), and a referral bonus is paid afterwards, so its failure no longer
 	// takes the funding back (it used to, and answered 500 for a payment that had been verified).
 	it("auto-funded: a referral bonus that fails does not undo the funding", async () => {
@@ -325,9 +312,7 @@ describe("ISS-0008, ISS-0041: a card funding is credited once and never half-rec
 		expect(r.status).toBe(200);
 		expect(db.histories).toHaveLength(1);
 		expect(db.historyDelete).not.toHaveBeenCalled();
-		expect(db.walletUpdate.mock.calls).toEqual([
-			[{ user: "u1" }, { $inc: { available: 5000 } }, { new: true }], // credited once, never taken back
-		]);
+		expect(db.walletCredit.mock.calls).toEqual([["u1", "live", 5000]]); // credited once, never taken back
 	});
 
 	it("pending flow (autoFund off): nothing is credited and the balance is never touched", async () => {
@@ -335,15 +320,13 @@ describe("ISS-0008, ISS-0041: a card funding is credited once and never half-rec
 		const r = await fund("disable");
 		expect(r.status).toBe(200);
 		expect(db.histories).toHaveLength(1);
-		expect(db.walletUpdate).not.toHaveBeenCalled();
+		expect(db.walletCredit).not.toHaveBeenCalled();
 	});
 
 	it("happy path: credited once, nothing rolled back", async () => {
 		const r = await fund("enable");
 		expect(r.status).toBe(200);
-		expect(db.walletUpdate.mock.calls).toEqual([
-			[{ user: "u1" }, { $inc: { available: 5000 } }, { new: true }],
-		]);
+		expect(db.walletCredit.mock.calls).toEqual([["u1", "live", 5000]]);
 		expect(db.historyDelete).not.toHaveBeenCalled();
 	});
 });

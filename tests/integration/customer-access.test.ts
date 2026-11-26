@@ -8,16 +8,11 @@ import {
 	vi,
 } from "vitest";
 import jwt from "jsonwebtoken";
-import mongoose from "mongoose";
+import { dataModel } from "../support/data";
 
 // ISS-0047 and ISS-0052: what a customer may do with other people's transactions and wallet history, through the
 // real dispatcher (real routes, real tokens) against a real MongoDB. The handlers' own tests are in
 // transactions-controller.test.ts; here the point is what a customer can actually reach.
-const DB = `arena_it_customer_access_${process.pid}`;
-vi.stubEnv(
-	"MONGO_URL",
-	`${process.env.IT_MONGO_URL ?? "mongodb://127.0.0.1:27018"}/${DB}`
-);
 vi.stubEnv("ACCESS_TOKEN_SECRET", "it-secret-it-secret-it-secret-0123456789");
 vi.stubEnv("AGENT_ACCOUNT_NAME", "DataArena");
 
@@ -27,19 +22,13 @@ const models = () => [User, Wallet, Transaction, WalletHistory];
 
 beforeAll(async () => {
 	({ handleApi } = await import("@/server/http/app"));
-	const { default: connectDB } = await import("@/server/lib/db");
-	await connectDB();
-	User = (await import("@/server/models/user.model")).default;
-	Wallet = (await import("@/server/models/wallet.model")).default;
-	Transaction = (await import("@/server/models/transaction.model")).default;
-	WalletHistory = (await import("@/server/models/wallet-history.model"))
-		.default;
+	User = await dataModel("user");
+	Wallet = await dataModel("wallet");
+	Transaction = await dataModel("transaction");
+	WalletHistory = await dataModel("wallet-history");
 	for (const m of models()) await m.init();
 });
-afterAll(async () => {
-	await mongoose.connection.dropDatabase();
-	await mongoose.disconnect();
-});
+afterAll(async () => {});
 beforeEach(async () => {
 	for (const m of models()) await m.deleteMany({});
 	const { client } = await import("@/server/lib/cache");

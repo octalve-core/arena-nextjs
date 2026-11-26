@@ -18,49 +18,34 @@ const db = vi.hoisted(() => ({
 	axiosDelete: vi.fn(),
 }));
 
-vi.mock("@/server/models/use-case.model", () => ({
-	default: {
-		findOne: () => Promise.resolve(db.usecase),
-		create: async () => db.usecase,
+vi.mock("@/server/repositories/config.repository", () => ({
+	configRepository: { useCaseOrCreate: async () => db.usecase },
+}));
+vi.mock("@/server/repositories/user.repository", () => ({
+	userRepository: {
+		findByEmail: async () => null,
+		findByBvn: async () => null,
+		findByTelephone: async () => null,
+		findByToken: async () => null,
+		findByReferralCode: async () => null,
+		create: async (data: any) => {
+			db.users.push(data);
+			return { _id: "u-new", ...data };
+		},
+		remove: db.userDelete,
+		setWallet: db.userUpdate,
+		findAdminsExcept: db.userFind,
 	},
 }));
-vi.mock("@/server/models/user.model", () => ({
-	default: Object.assign(
-		class {
-			_id = "u-new";
-			constructor(public d: any) {
-				Object.assign(this, d);
-			}
-			get _doc() {
-				return this.d;
-			}
-			save() {
-				db.users.push(this.d);
-				return Promise.resolve();
-			}
+vi.mock("@/server/repositories/wallet.repository", () => ({
+	walletRepository: {
+		findByWalletId: async () => null,
+		create: async (user: unknown, wallet_id: string) => {
+			db.wallets.push({ user, wallet_id });
+			return { _id: "w-new", user, wallet_id };
 		},
-		{
-			findOne: async () => null,
-			find: db.userFind,
-			findByIdAndDelete: db.userDelete,
-			findByIdAndUpdate: db.userUpdate,
-		}
-	),
-}));
-vi.mock("@/server/models/wallet.model", () => ({
-	default: Object.assign(
-		class {
-			_id = "w-new";
-			constructor(public d: any) {
-				Object.assign(this, d);
-			}
-			save() {
-				db.wallets.push(this.d);
-				return Promise.resolve();
-			}
-		},
-		{ findOne: async () => null, findByIdAndDelete: vi.fn() }
-	),
+		remove: vi.fn(),
+	},
 }));
 vi.mock("@/server/lib/mailer", () => ({
 	EmailGmail: (...a: unknown[]) => db.mail(...a),
@@ -165,17 +150,11 @@ describe("ISS-0042: the server holds a new password to the rule the form states"
 describe("admin notifications", () => {
 	it("exclude only what ADMIN_NOTIFY_EXCLUDE lists (nothing by default, no hard-coded person)", async () => {
 		await register();
-		expect(db.userFind.mock.calls[0][0]).toEqual({
-			isAdmin: true,
-			email: { $nin: [] },
-		});
+		expect(db.userFind.mock.calls[0][0]).toEqual([]);
 		db.userFind.mockClear();
 		vi.stubEnv("ADMIN_NOTIFY_EXCLUDE", "a@x.test, b@x.test ");
 		await register();
-		expect(db.userFind.mock.calls[0][0]).toEqual({
-			isAdmin: true,
-			email: { $nin: ["a@x.test", "b@x.test"] },
-		});
+		expect(db.userFind.mock.calls[0][0]).toEqual(["a@x.test", "b@x.test"]);
 	});
 });
 

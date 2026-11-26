@@ -528,7 +528,7 @@ export function confirmPending(trans: any): Promise<boolean> {
 	return inTransaction(async () => {
 		const claimed = await transactionRepository.changeIf(
 			trans._id,
-			{ "properties.resData.code": 400 },
+			{ resCode: 400 },
 			{
 				status: true,
 				charged: true,
@@ -578,7 +578,7 @@ export function failPending(trans: any): Promise<boolean> {
 	return inTransaction(async () => {
 		const claimed = await transactionRepository.changeIf(
 			trans._id,
-			{ "properties.resData.code": 400 },
+			{ resCode: 400 },
 			{
 				status: false,
 				charged: false,
@@ -653,7 +653,7 @@ export function applyProviderUpdate(
 				if (data?.[key]) details[key] = data[key];
 			const claimed = await transactionRepository.changeIf(
 				trans._id,
-				{ code: { $ne: 200 } },
+				{ codeIsNot: 200 },
 				{
 					statusText: data?.message || "successful",
 					properties: { ...trans.properties, resData: data, ...details },

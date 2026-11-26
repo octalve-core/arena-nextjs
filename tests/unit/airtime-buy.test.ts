@@ -6,8 +6,8 @@ import { emulateUnitOfWork } from "./helpers/unit-of-work";
 /**
  * Characterization tests for POST /api/v1/airtime/buy (buyAirtimePlan). They assert FINAL STATE (the wallet's
  * balances and the records written), not which calls were made, so they hold across the services/repositories
- * refactor (ADR 0006). A stateful in-memory wallet emulates the Mongo update operators the code uses ($inc,
- * $gte guards, plain sets). No database, no provider.
+ * refactor (ADR 0006). A stateful in-memory wallet repository keeps the promises the real one keeps (a guarded
+ * take, an add). No database, no provider.
  */
 const s = vi.hoisted(() => {
 	const state = {
@@ -27,86 +27,45 @@ const s = vi.hoisted(() => {
 // what a failed unit of work puts back (there is no database here)
 emulateUnitOfWork(s, ["wallet", "transactions", "histories"]);
 
-const applyUpdate = (wallet: any, update: any) => {
-	if (update.$inc)
-		for (const [k, v] of Object.entries(update.$inc))
-			wallet[k] = Number(wallet[k] ?? 0) + Number(v);
-	const { $inc, $set, ...plain } = update;
-	Object.assign(wallet, $set ?? {}, plain);
-};
-
-vi.mock("@/server/models/wallet.model", () => ({
-	default: {
-		findOne: async () => ({ ...s.wallet }),
-		findOneAndUpdate: async (filter: any, update: any) => {
-			for (const [k, cond] of Object.entries(filter)) {
-				if (
-					k !== "user" &&
-					cond &&
-					typeof cond === "object" &&
-					"$gte" in (cond as any) &&
-					!(s.wallet[k] >= (cond as any).$gte)
-				)
-					return null;
-			}
-			applyUpdate(s.wallet, update);
-			return { ...s.wallet };
-		},
-	},
-}));
-vi.mock("@/server/models/transaction.model", () => ({
-	default: Object.assign(
-		class {
-			_id: string;
-			constructor(d: any) {
-				Object.assign(this, d);
-				this._id = `t${++s.seq}`;
-			}
-			get _doc() {
-				return { ...this };
-			}
-			save() {
-				s.transactions.push(this);
-				return Promise.resolve(this);
-			}
-		},
-		{
-			find: async () => [],
-			findByIdAndDelete: async (id: string) => {
-				s.transactions = s.transactions.filter(t => t._id !== id);
-			},
-		}
-	),
-}));
-vi.mock("@/server/models/wallet-history.model", () => ({
-	default: Object.assign(
-		class {
-			_id: string;
-			constructor(d: any) {
-				Object.assign(this, d);
-				this._id = `h${++s.seq}`;
-			}
-			save() {
+vi.mock("@/server/repositories/wallet.repository", async importOriginal => {
+	const { fakeWalletRepository } = await import("./helpers/repository-fakes");
+	return {
+		...(await importOriginal<object>()),
+		walletRepository: fakeWalletRepository(() => s.wallet),
+	};
+});
+vi.mock("@/server/repositories/transaction.repository", async () => {
+	const { fakeRecords } = await import("./helpers/repository-fakes");
+	return {
+		transactionRepository: fakeRecords(() => s.transactions, {
+			prefix: "t",
+			next: () => ++s.seq,
+			replace: list => (s.transactions = list),
+		}),
+	};
+});
+vi.mock("@/server/repositories/wallet-history.repository", async () => {
+	const { fakeRecords } = await import("./helpers/repository-fakes");
+	return {
+		walletHistoryRepository: fakeRecords(() => s.histories, {
+			prefix: "h",
+			next: () => ++s.seq,
+			beforeSave: () => {
 				s.historySaves += 1;
 				if (s.failHistorySaveAt && s.historySaves === s.failHistorySaveAt)
-					return Promise.reject(new Error("history save failed"));
-				s.histories.push(this);
-				return Promise.resolve(this);
-			}
-		},
-		{
-			find: async () => [],
-			findByIdAndDelete: async (id: string) => {
-				s.histories = s.histories.filter(h => h._id !== id);
+					throw new Error("history save failed");
 			},
-		}
-	),
-}));
-vi.mock("@/server/models/settings.model", () => ({
-	default: { find: async () => s.settings },
-}));
-vi.mock("@/server/models/use-case.model", () => ({
-	default: { find: async () => s.usecase },
+			replace: list => (s.histories = list),
+		}),
+	};
+});
+vi.mock("@/server/repositories/config.repository", () => ({
+	configRepository: {
+		useCase: async () => s.usecase?.[0],
+		useCases: async () => s.usecase,
+		settings: async () => s.settings?.[0],
+		settingsList: async () => s.settings,
+	},
 }));
 vi.mock("axios", () => ({ default: { get: s.axiosGet, post: s.axiosPost } }));
 vi.stubEnv("AGENT_ACCOUNT_NAME", "DataArena");

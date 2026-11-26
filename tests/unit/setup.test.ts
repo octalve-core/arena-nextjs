@@ -1,8 +1,11 @@
-import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { setupAccess, SETUP_TOKEN_MIN } from "@/server/lib/setup";
 import { getUniquePasscode } from "@/server/lib/api-helpers";
-import { sameSecret, FailureLimiter } from "@/server/lib/secret-gate";
-import UserModel from "@/server/models/user.model";
+import {
+	sameSecret,
+	FailureLimiter,
+	memoryCounters,
+} from "@/server/lib/secret-gate";
 
 describe("setupAccess (who may create the first agent)", () => {
 	const token = "a-long-enough-setup-token";
@@ -69,48 +72,47 @@ describe("secret gate", () => {
 		expect(sameSecret("", "secret-token")).toBe(false);
 	});
 
-	it("blocks after the limit, per key, and a success clears it", () => {
-		const limiter = new FailureLimiter(3, 60_000);
-		for (let i = 0; i < 3; i++) limiter.fail("1.1.1.1");
-		expect(limiter.blocked("1.1.1.1")).toBe(true);
-		expect(limiter.blocked("2.2.2.2")).toBe(false);
-		limiter.succeed("1.1.1.1");
-		expect(limiter.blocked("1.1.1.1")).toBe(false);
+	it("blocks after the limit, per key, and a success clears it", async () => {
+		const limiter = new FailureLimiter("t", 3, 60_000, memoryCounters());
+		for (let i = 0; i < 3; i++) await limiter.fail("1.1.1.1");
+		expect(await limiter.blocked("1.1.1.1")).toBe(true);
+		expect(await limiter.blocked("2.2.2.2")).toBe(false);
+		await limiter.succeed("1.1.1.1");
+		expect(await limiter.blocked("1.1.1.1")).toBe(false);
 	});
 
-	it("lets the window expire", () => {
+	it("two limiters of different scopes sharing one store do not count each other's hits", async () => {
+		const store = memoryCounters();
+		const a = new FailureLimiter("a", 1, 60_000, store);
+		const b = new FailureLimiter("b", 1, 60_000, store);
+		await a.fail("ip");
+		expect(await a.blocked("ip")).toBe(true);
+		expect(await b.blocked("ip")).toBe(false);
+		await a.reset();
+		expect(await a.blocked("ip")).toBe(false);
+	});
+
+	it("an unknown address shares one bucket instead of escaping the limit", async () => {
+		const limiter = new FailureLimiter("t", 2, 60_000, memoryCounters());
+		await limiter.fail(undefined as any);
+		await limiter.fail("");
+		expect(await limiter.blocked(undefined as any)).toBe(true);
+		expect(await limiter.blocked("")).toBe(true);
+		expect(await limiter.blocked("1.1.1.1")).toBe(false);
+	});
+
+	it("lets the window expire", async () => {
 		vi.useFakeTimers();
-		const limiter = new FailureLimiter(1, 1000);
-		limiter.fail("ip");
-		expect(limiter.blocked("ip")).toBe(true);
+		const limiter = new FailureLimiter("t", 1, 1000, memoryCounters());
+		await limiter.fail("ip");
+		expect(await limiter.blocked("ip")).toBe(true);
 		vi.advanceTimersByTime(1001);
-		expect(limiter.blocked("ip")).toBe(false);
+		expect(await limiter.blocked("ip")).toBe(false);
 		vi.useRealTimers();
 	});
 });
 
-describe("ISS-0018: the first agent needs no BVN, everyone else does", () => {
-	const base = {
-		firstName: "A",
-		lastName: "B",
-		email: "a@x.test",
-		telephone: "08011111111",
-		password: "x",
-	};
-
-	it("validates an agent without a BVN", async () => {
-		await expect(
-			new UserModel({ ...base, privilege: "agent" }).validate()
-		).resolves.toBeUndefined();
-	});
-
-	it("still requires a BVN for a user (and by default)", async () => {
-		await expect(
-			new UserModel({ ...base, privilege: "user" }).validate()
-		).rejects.toThrow(/bvn/);
-		await expect(new UserModel(base).validate()).rejects.toThrow(/bvn/);
-	});
-});
+// ISS-0018 (the first agent needs no BVN, everyone else does) is a CHECK on the users table: tests/postgres/schema-constraints.test.ts.
 
 describe("ISS-0019: PINs use crypto randomness", () => {
 	afterEach(() => vi.restoreAllMocks());
@@ -133,8 +135,4 @@ describe("ISS-0019: PINs use crypto randomness", () => {
 		);
 		expect(seen.size).toBeGreaterThan(45);
 	});
-});
-
-beforeAll(() => {
-	expect(UserModel).toBeDefined();
 });

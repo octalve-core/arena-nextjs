@@ -3,7 +3,10 @@ import { serialPrefix } from "../../lib/brand";
 import { ServiceError } from "../../lib/service-error";
 import { inTransaction } from "../../lib/transaction";
 import { notificationRepository } from "../../repositories/notification.repository";
-import { pendingHistoryRepository } from "../../repositories/pending-history.repository";
+import {
+	isDuplicateFundingKey,
+	pendingHistoryRepository,
+} from "../../repositories/pending-history.repository";
 import { walletHistoryRepository } from "../../repositories/wallet-history.repository";
 import {
 	balanceOf,
@@ -43,12 +46,6 @@ export interface FundingResult {
 }
 
 const since24h = () => moment(moment().subtract(24, "hours")).toISOString();
-
-/** True when MongoDB refused a record because another one already holds the same funding key. */
-const isDuplicateFunding = (error: any) =>
-	error?.code === 11000 &&
-	(error?.keyPattern?.fundingKey !== undefined ||
-		String(error?.message).includes("fundingKey"));
 
 export const fundingKey = (provider: string, reference: string) =>
 	`${provider}:${reference}`;
@@ -110,7 +107,7 @@ export async function recordFunding(
 			return { duplicate: false, history, pending };
 		});
 	} catch (error) {
-		if (isDuplicateFunding(error)) return { duplicate: true };
+		if (isDuplicateFundingKey(error)) return { duplicate: true };
 		throw error;
 	}
 }

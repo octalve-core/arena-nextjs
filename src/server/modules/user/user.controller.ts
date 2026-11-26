@@ -612,12 +612,12 @@ export const confirmEmail2 = async (req: ApiRequest, res: ApiResponse) => {
 		let { otp } = req.body;
 
 		// five-digit codes on an open endpoint: only so many wrong ones per address (ISS-0057)
-		if (wrongCodes.blocked(req.ip)) return tooManyWrongCodes(res);
+		if (await wrongCodes.blocked(req.ip)) return tooManyWrongCodes(res);
 
 		var otpCheck = await userRepository.findAwaitingActivation(otp);
 
 		if (!otpCheck) {
-			wrongCodes.fail(req.ip);
+			await wrongCodes.fail(req.ip);
 			return ErrorResponse(res, 404, "Invalid otp", "otp");
 		}
 
@@ -906,12 +906,12 @@ export const validateResetOtp = async (req: ApiRequest, res: ApiResponse) => {
 
 		let { otp, password } = req.body;
 
-		if (wrongCodes.blocked(req.ip)) return tooManyWrongCodes(res);
+		if (await wrongCodes.blocked(req.ip)) return tooManyWrongCodes(res);
 
 		let otpCheck = await userRepository.findAwaitingReset(otp);
 
 		if (!otpCheck) {
-			wrongCodes.fail(req.ip);
+			await wrongCodes.fail(req.ip);
 			return ErrorResponse(res, 404, "Invalid otp", "otp");
 		}
 

@@ -8,7 +8,7 @@ import {
 	vi,
 } from "vitest";
 import jwt from "jsonwebtoken";
-import mongoose from "mongoose";
+import { dataModel } from "../support/data";
 
 // AUTHORIZATION AUDIT. Every route registered on every router is enumerated (Router#routes), and each one must be
 // in exactly one of the reviewed lists below. A route nobody has decided about has no entry, so it is treated as
@@ -24,11 +24,6 @@ import mongoose from "mongoose";
 // sign-in check, an active customer is refused by every agent-only route, a suspended customer by every
 // SIGNED_IN_ACTIVE route, and an agent by the routes meant for customers alone. This runs the real dispatcher
 // against a real MongoDB; no handler behind a guard is reached.
-const DB = `arena_it_route_auth_${process.pid}`;
-vi.stubEnv(
-	"MONGO_URL",
-	`${process.env.IT_MONGO_URL ?? "mongodb://127.0.0.1:27018"}/${DB}`
-);
 vi.stubEnv("ACCESS_TOKEN_SECRET", "it-secret-it-secret-it-secret-0123456789");
 vi.stubEnv("AGENT_ACCOUNT_NAME", "DataArena");
 vi.stubEnv("MAIL_USER", "inbox@example.test");
@@ -222,9 +217,7 @@ beforeAll(async () => {
 	app = await import("@/server/http/app");
 	auth = await import("@/server/middleware/auth");
 	limiters = await import("@/server/middleware/rate-limiter");
-	const { default: connectDB } = await import("@/server/lib/db");
-	await connectDB();
-	User = (await import("@/server/models/user.model")).default;
+	User = await dataModel("user");
 	await User.init();
 	routes = app.mounts.flatMap(m =>
 		m.router.routes().map(r => {
@@ -238,10 +231,7 @@ beforeAll(async () => {
 		})
 	);
 });
-afterAll(async () => {
-	await mongoose.connection.dropDatabase();
-	await mongoose.disconnect();
-});
+afterAll(async () => {});
 beforeEach(() => sendMail.mockReset());
 
 let ip = 0;

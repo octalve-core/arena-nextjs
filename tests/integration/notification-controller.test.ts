@@ -7,15 +7,11 @@ import {
 	it,
 	vi,
 } from "vitest";
-import mongoose from "mongoose";
+import { dataModel } from "../support/data";
+import { ObjectId } from "../support/object-id";
 
 // ADR 0015, stage 1: the notification module reads and changes notifications through repositories. These tests
 // drive the real controllers against a real MongoDB, and were written (and passed) BEFORE the move.
-const DB = `arena_it_notification_${process.pid}`;
-vi.stubEnv(
-	"MONGO_URL",
-	`${process.env.IT_MONGO_URL ?? "mongodb://127.0.0.1:27018"}/${DB}`
-);
 vi.stubEnv("ACCESS_TOKEN_SECRET", "it-secret-it-secret-it-secret-0123456789");
 
 let controller: typeof import("@/server/modules/notification/notification.controller");
@@ -23,19 +19,14 @@ let ApiResponse: typeof import("@/server/http/response").ApiResponse;
 let User: any, Notification: any;
 
 beforeAll(async () => {
-	const { default: connectDB } = await import("@/server/lib/db");
-	await connectDB();
 	controller =
 		await import("@/server/modules/notification/notification.controller");
 	({ ApiResponse } = await import("@/server/http/response"));
-	User = (await import("@/server/models/user.model")).default;
-	Notification = (await import("@/server/models/notification.model")).default;
+	User = await dataModel("user");
+	Notification = await dataModel("notification");
 	for (const m of [User, Notification]) await m.init();
 });
-afterAll(async () => {
-	await mongoose.connection.dropDatabase();
-	await mongoose.disconnect();
-});
+afterAll(async () => {});
 beforeEach(async () => {
 	for (const m of [User, Notification]) await m.deleteMany({});
 });
@@ -93,7 +84,7 @@ const note = (from: any, to: any[], extra: object = {}) =>
 const stored = (x: any) => Notification.findById(x._id).lean();
 const strings = (list: any[]) => list.map(String).sort();
 const ids = (...users: any[]) => strings(users.map(u => u._id));
-const oid = () => String(new mongoose.Types.ObjectId());
+const oid = () => String(new ObjectId());
 
 describe("sending a notification (createNotify)", () => {
 	const send = (who: any, body: object) =>

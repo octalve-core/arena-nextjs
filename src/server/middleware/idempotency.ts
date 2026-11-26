@@ -101,15 +101,15 @@ export const paymentIdempotency = async (
 
 		const originalJson = res.json.bind(res);
 		res.json = body => {
-			idempotencyRepository
-				.finish(docId, {
+			Promise.resolve(
+				idempotencyRepository.finish(docId, {
 					status: responseStatus >= 500 ? "failed" : "completed",
 					responseStatus,
 					responseBody: body,
 				})
-				.catch(error => {
-					console.log({ idempotencyStoreError: error?.message });
-				});
+			).catch(error => {
+				console.log({ idempotencyStoreError: error?.message });
+			});
 
 			return originalJson(body);
 		};

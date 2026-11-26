@@ -6,7 +6,7 @@ import { emulateUnitOfWork } from "./helpers/unit-of-work";
 /**
  * The product purchases that share src/server/services/purchase.service.ts: data, electricity, cables, education
  * and airtime PINs (airtime itself has tests/unit/airtime-buy.test.ts). Each is driven through its controller and
- * judged by FINAL STATE: the balances of in-memory wallets (which emulate $inc and $gte guards) and the records
+ * judged by FINAL STATE: the balances of in-memory wallets (guarded takes and adds, as the real repository does) and the records
  * written. No database, no provider.
  */
 const s = vi.hoisted(() => ({
@@ -28,76 +28,62 @@ const s = vi.hoisted(() => ({
 // what a failed unit of work puts back (there is no database here)
 emulateUnitOfWork(s, ["wallets", "transactions", "histories"]);
 
-vi.mock("@/server/models/wallet.model", () => ({
-	default: {
-		findOne: async (q: any) =>
-			s.wallets[q.user] ? { ...s.wallets[q.user] } : null,
-		findOneAndUpdate: async (filter: any, update: any) => {
-			const wallet = s.wallets[filter.user];
-			if (!wallet) return null;
-			for (const [k, cond] of Object.entries(filter)) {
-				if (k === "user") continue;
-				if (cond && typeof cond === "object" && "$gte" in (cond as any)) {
-					if (!(wallet[k] >= (cond as any).$gte)) return null;
-				} else if (wallet[k] !== cond) return null;
-			}
-			for (const [k, v] of Object.entries(update.$inc ?? {}))
-				wallet[k] = Number(wallet[k] ?? 0) + Number(v);
-			return { ...wallet };
-		},
-	},
-}));
-const record = (store: () => any[], prefix: string, failable = false) =>
-	Object.assign(
-		class {
-			_id: string;
-			constructor(d: any) {
-				Object.assign(this, d);
-				this._id = `${prefix}${++s.seq}`;
-			}
-			get _doc() {
-				return { ...this };
-			}
-			save() {
-				if (failable) {
+vi.mock("@/server/repositories/wallet.repository", async importOriginal => {
+	const { fakeWalletRepository } = await import("./helpers/repository-fakes");
+	return {
+		...(await importOriginal<object>()),
+		walletRepository: fakeWalletRepository(
+			(userId: unknown) => s.wallets[String(userId)]
+		),
+	};
+});
+vi.mock("@/server/repositories/transaction.repository", async () => {
+	const { fakeRecords } = await import("./helpers/repository-fakes");
+	return {
+		transactionRepository: fakeRecords(() => s.transactions, {
+			prefix: "t",
+			next: () => ++s.seq,
+			replace: list => (s.transactions = list),
+		}),
+	};
+});
+vi.mock("@/server/repositories/wallet-history.repository", async () => {
+	const { fakeRecords } = await import("./helpers/repository-fakes");
+	return {
+		walletHistoryRepository: {
+			...fakeRecords(() => s.histories, {
+				prefix: "h",
+				next: () => ++s.seq,
+				beforeSave: () => {
 					s.historySaves += 1;
 					if (s.historySaves === s.failHistorySaveAt)
-						return Promise.reject(new Error("history save failed"));
-				}
-				store().push(this);
-				return Promise.resolve(this);
-			}
+						throw new Error("history save failed");
+				},
+				replace: list => (s.histories = list),
+			}),
+			findReferralPayments: async (user: unknown, referee: unknown) =>
+				s.histories.filter(
+					h =>
+						h.title === "referral" &&
+						h.data?.user === String(user) &&
+						h.data?.referee === String(referee)
+				),
 		},
-		{
-			find: async (q: any = {}) =>
-				q?.title === "referral" && q["data.user"]
-					? store().filter(
-							h => h.title === "referral" && h.data?.user === q["data.user"]
-						)
-					: [],
-			findByIdAndDelete: async (id: string) => {
-				const list = store();
-				list.splice(0, list.length, ...list.filter(x => x._id !== id));
-			},
-		}
-	);
-vi.mock("@/server/models/transaction.model", () => ({
-	default: record(() => s.transactions, "t"),
+	};
+});
+vi.mock("@/server/repositories/config.repository", () => ({
+	configRepository: {
+		useCase: async () => s.usecase?.[0],
+		useCases: async () => s.usecase,
+		settings: async () => s.settings?.[0],
+		settingsList: async () => s.settings,
+	},
 }));
-vi.mock("@/server/models/wallet-history.model", () => ({
-	default: record(() => s.histories, "h", true),
+vi.mock("@/server/repositories/data-plan.repository", () => ({
+	dataPlanRepository: { findByNetworkAndPlan: async () => s.ownPlan },
 }));
-vi.mock("@/server/models/settings.model", () => ({
-	default: { find: async () => s.settings },
-}));
-vi.mock("@/server/models/use-case.model", () => ({
-	default: { find: async () => s.usecase },
-}));
-vi.mock("@/server/models/data-plan.model", () => ({
-	default: { findOne: async () => s.ownPlan },
-}));
-vi.mock("@/server/models/referral.model", () => ({
-	default: { findOne: async () => s.referral },
+vi.mock("@/server/repositories/referral.repository", () => ({
+	referralRepository: { findByUser: async () => s.referral },
 }));
 vi.mock("axios", () => ({ default: { get: s.axiosGet, post: s.axiosPost } }));
 vi.mock("bcryptjs", () => ({
@@ -151,6 +137,25 @@ const call = async (
 	return { status: out.status, body: await out.json().catch(() => null) };
 };
 const error = (r: { body: any }) => r.body?.error?.[0];
+/**
+ * What a web caller is answered with after a purchase: every field of the transaction record, and the caller
+ * themselves as `user` (the API channel gets a compact answer instead). The record is spread into the answer, so
+ * what the record holds is what the answer holds: nothing of the wallet or of a secret may be among it.
+ */
+const webAnswer = (r: { status: number; body: any }, type: string) => {
+	expect(r.status).toBe(200);
+	const data = r.body.data;
+	expect(data).toMatchObject({
+		type,
+		status: true,
+		user: { _id: "u1", email: "tunde@x.test" },
+	});
+	expect(String(data._id)).toMatch(/^t\d+$/);
+	expect(data.item_id).toMatch(/\|TN\|/);
+	expect(data.amount).toBeGreaterThan(0);
+	expect(Object.keys(data)).not.toContain("toObject");
+	expect(JSON.stringify(data)).not.toMatch(/password|wallet_pin|token-abc/);
+};
 
 beforeEach(() => {
 	vi.clearAllMocks();
@@ -271,6 +276,10 @@ describe("data bundle", () => {
 		expect(s.axiosGet.mock.calls[0][0]).toBe(
 			"http://self.test/api/v1/direct/data"
 		);
+	});
+
+	it("a web caller is answered with the whole transaction, and themselves as the user", async () => {
+		webAnswer(await buy(), "data");
 	});
 
 	it("a reseller and a top user pay their own price; the agent pays the provider's", async () => {
@@ -434,6 +443,10 @@ describe("electricity bill", () => {
 		});
 	});
 
+	it("a web caller is answered with the whole transaction, and themselves as the user", async () => {
+		webAnswer(await buy(), "electricity");
+	});
+
 	it("api callers get the token and units", async () => {
 		s.axiosPost.mockResolvedValue({
 			data: { data: { token: "4821-9937", unit: "24.5kWh", message: "ok" } },
@@ -511,6 +524,10 @@ describe("cable subscription", () => {
 		expect(s.axiosPost.mock.calls[0][1]).toMatchObject({ amount: 2_950 });
 	});
 
+	it("a web caller is answered with the whole transaction, and themselves as the user", async () => {
+		webAnswer(await buy(), "cables");
+	});
+
 	it("a company without packages takes the amount the customer names", async () => {
 		const r = await buy(
 			{},
@@ -570,6 +587,10 @@ describe("education PINs", () => {
 		});
 		// the provider's balance is not consulted for education: only the catalogue is read
 		expect(s.axiosGet).toHaveBeenCalledTimes(1);
+	});
+
+	it("a web caller is answered with the whole transaction, and themselves as the user", async () => {
+		webAnswer(await buy(), "education");
 	});
 
 	it("JAMB needs a valid sub type and a profile id; the number of PINs must be positive", async () => {

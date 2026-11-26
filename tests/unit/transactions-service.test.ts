@@ -6,8 +6,8 @@ import { hmacSha512 } from "@/server/lib/webhook";
 
 /**
  * What the agent can do to transactions that moves money (src/server/modules/transactions/transactions.service.ts),
- * driven through the controller and judged by FINAL STATE: in-memory collections that emulate the conditional
- * updates the code relies on ($inc, $gte, equality and dotted-path filters, "return the document as it was").
+ * driven through the controller and judged by FINAL STATE: in-memory repositories that keep the promises the code
+ * relies on (a guarded take, a claim that changes a transaction only while its guard holds and answers it as it was).
  * No database, no provider.
  */
 const s = vi.hoisted(() => ({
@@ -30,134 +30,109 @@ emulateUnitOfWork(s, ["wallets", "transactions", "histories", "pins"]);
 
 const get = (doc: any, path: string) =>
 	path.split(".").reduce((o, part) => o?.[part], doc);
-const matches = (doc: any, filter: any) =>
-	Object.entries(filter).every(([k, cond]: [string, any]) => {
-		const value = get(doc, k);
-		if (cond && typeof cond === "object" && "$gte" in cond)
-			return value >= cond.$gte;
-		if (cond && typeof cond === "object" && "$ne" in cond)
-			return value !== cond.$ne;
-		if (cond && typeof cond === "object" && "$in" in cond)
-			return cond.$in.map(String).includes(String(value));
-		return String(value) === String(cond);
+// copies, as a real database hands out: a request must not see another request's later update
+const copyOf = (doc: any) => (doc ? { ...doc } : null);
+const byId = (store: () => any[], id: unknown) =>
+	store().find(d => String(d._id) === String(id));
+
+vi.mock("@/server/repositories/wallet.repository", async importOriginal => {
+	const { fakeWalletRepository } = await import("./helpers/repository-fakes");
+	return {
+		...(await importOriginal<object>()),
+		walletRepository: fakeWalletRepository(
+			(userId: unknown) => s.wallets[String(userId)]
+		),
+	};
+});
+vi.mock("@/server/repositories/transaction.repository", async () => {
+	const { fakeRecords } = await import("./helpers/repository-fakes");
+	const records = fakeRecords(() => s.transactions, {
+		prefix: "t",
+		next: () => ++s.seq,
 	});
-const thenable = (doc: any) =>
-	Object.assign(Promise.resolve(doc), {
-		populate() {
-			return this;
-		},
-		select() {
-			return this;
-		},
-	});
-const collection = (store: () => any[], prefix: string, failable = false) =>
-	Object.assign(
-		class {
-			_id: string;
-			constructor(d: any) {
-				Object.assign(this, d);
-				if (!this._id) this._id = `${prefix}${++s.seq}`;
-			}
-			get _doc() {
-				return { ...this };
-			}
-			save() {
-				if (failable) {
-					s.historySaves += 1;
-					if (s.historySaves === s.failHistoryAt)
-						return Promise.reject(new Error("history save failed"));
-				}
-				store().push(this);
-				return Promise.resolve(this);
-			}
-		},
-		{
-			find: async () => [],
-			// copies, as a real database hands out: a request must not see another request's later update
-			findOne: async (q: any) => {
-				const doc = store().find(d => matches(d, q));
-				return doc ? { ...doc } : null;
-			},
-			findById: (id: string) => {
-				const doc = store().find(d => d._id === id);
-				return thenable(doc ? { ...doc } : null);
-			},
-			findByIdAndUpdate: async (id: string, update: any) => {
-				const doc = store().find(d => d._id === id);
-				if (doc) Object.assign(doc, update);
-				return doc ?? null;
-			},
-			findOneAndUpdate: async (filter: any, update: any) => {
-				const doc = store().find(d => matches(d, filter));
+	return {
+		transactionRepository: {
+			...records,
+			findById: async (id: unknown) => copyOf(byId(() => s.transactions, id)),
+			findForDisplay: async (id: unknown) =>
+				copyOf(byId(() => s.transactions, id)),
+			findByReference: async (reference: unknown) =>
+				copyOf(s.transactions.find(t => t.reference === reference)),
+			// the guard the real repository turns into its own condition (ClaimGuard); the record as it was is returned
+			changeIf: async (id: unknown, guard: any, data: object) => {
+				const doc = byId(() => s.transactions, id);
 				if (!doc) return null;
+				const holds =
+					"resCode" in guard
+						? get(doc, "properties.resData.code") === guard.resCode
+						: "code" in guard
+							? doc.code === guard.code
+							: doc.code !== guard.codeIsNot;
+				if (!holds) return null;
 				const before = { ...doc };
-				Object.assign(doc, update);
+				Object.assign(doc, data);
 				return before;
 			},
-			findOneAndDelete: async (q: any) => {
-				const list = store();
-				const doc = list.find(d => matches(d, q));
-				if (doc) list.splice(list.indexOf(doc), 1);
-				return doc ?? null;
-			},
-			findByIdAndDelete: async (id: string) => {
-				const list = store();
-				const doc = list.find(d => d._id === id);
-				if (doc) list.splice(list.indexOf(doc), 1);
-				return doc ?? null;
-			},
-		}
-	);
-
-vi.mock("@/server/models/wallet.model", () => ({
-	default: {
-		findOne: async (q: any) => {
-			const w = Object.values(s.wallets).find(x => matches(x, q));
-			return w ? { ...w } : null;
 		},
-		findOneAndUpdate: async (filter: any, update: any) => {
-			const w = Object.values(s.wallets).find(x => matches(x, filter));
-			if (!w) return null;
-			for (const [k, v] of Object.entries(update.$inc ?? {}))
-				w[k] = Number(w[k] ?? 0) + Number(v);
-			return { ...w };
+	};
+});
+vi.mock("@/server/repositories/wallet-history.repository", async () => {
+	const { fakeRecords } = await import("./helpers/repository-fakes");
+	const records = fakeRecords(() => s.histories, {
+		prefix: "h",
+		next: () => ++s.seq,
+		beforeSave: () => {
+			s.historySaves += 1;
+			if (s.historySaves === s.failHistoryAt)
+				throw new Error("history save failed");
 		},
-	},
+		replace: list => (s.histories = list),
+	});
+	return {
+		walletHistoryRepository: {
+			...records,
+			findForTransaction: async (transactionId: unknown) =>
+				copyOf(
+					s.histories.find(h => String(h.transaction) === String(transactionId))
+				),
+			removeForTransaction: async (transactionId: unknown) => {
+				const found = s.histories.find(
+					h => String(h.transaction) === String(transactionId)
+				);
+				if (found) await records.remove(found._id);
+				return found ?? null;
+			},
+		},
+	};
+});
+vi.mock("@/server/repositories/user.repository", () => ({
+	userRepository: { findById: async (id: string) => s.users[id] ?? null },
 }));
-vi.mock("@/server/models/transaction.model", () => ({
-	default: collection(() => s.transactions, "t"),
-}));
-vi.mock("@/server/models/wallet-history.model", () => ({
-	default: collection(() => s.histories, "h", true),
-}));
-vi.mock("@/server/models/user.model", () => ({
-	default: { findById: (id: string) => thenable(s.users[id] ?? null) },
-}));
-vi.mock("@/server/models/use-case.model", () => ({
-	default: { find: async () => s.usecase },
-}));
-vi.mock("@/server/models/data-plan.model", () => ({
-	default: { findOne: async () => s.ownPlan },
-}));
-vi.mock("@/server/models/education-plan.model", () => ({
-	default: { findOne: async () => s.educationPlan },
-}));
-vi.mock("@/server/models/education-pin.model", () => ({
-	default: {
-		find: async (q: any) =>
-			s.pins.filter(p => !p.isBought && String(p.type) === String(q.type)),
-		updateMany: async (filter: any, update: any) => {
-			let modifiedCount = 0;
-			for (const p of s.pins)
-				if (matches(p, filter)) {
-					const { $unset, ...set } = update;
-					Object.assign(p, set);
-					if ($unset) for (const k of Object.keys($unset)) delete p[k];
-					modifiedCount += 1;
+vi.mock("@/server/repositories/education.repository", () => ({
+	educationRepository: {
+		findPlan: async () => s.educationPlan,
+		findUnsoldPins: async (planId: unknown) =>
+			s.pins.filter(p => !p.isBought && String(p.type) === String(planId)),
+		// the pins still unsold among these are given, in one step; answers how many
+		markSold: async (pinIds: unknown[], userId: unknown) => {
+			let sold = 0;
+			for (const pin of s.pins)
+				if (!pin.isBought && pinIds.map(String).includes(String(pin._id))) {
+					Object.assign(pin, { isBought: true, boughtBy: userId });
+					sold += 1;
 				}
-			return { modifiedCount };
+			return sold;
 		},
 	},
+}));
+vi.mock("@/server/repositories/config.repository", () => ({
+	configRepository: {
+		useCase: async () => s.usecase?.[0],
+		useCases: async () => s.usecase,
+	},
+}));
+vi.mock("@/server/repositories/data-plan.repository", () => ({
+	dataPlanRepository: { findByNetworkAndPlan: async () => s.ownPlan },
 }));
 vi.mock("@/server/middleware/auth", () => ({
 	isValidObjectId: (id: string) => /^[a-z0-9]+$/i.test(String(id)),

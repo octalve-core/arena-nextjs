@@ -5,27 +5,36 @@ import type { ApiRequest } from "@/server/http/types";
 import { hmacSha512, rawBodyOf, signatureValid } from "@/server/lib/webhook";
 
 // Webhook authentication (ISS-0015 raw body, ISS-0024 fail-open / unauthenticated). In-memory fakes: no database.
-vi.mock("@/server/models/use-case.model", () => ({
-	default: { find: async () => [] },
-}));
-vi.mock("@/server/models/user.model", () => ({
-	default: { findOne: async () => null },
-}));
-vi.mock("@/server/models/wallet.model", () => ({
-	default: { findOne: async () => null },
-}));
-vi.mock("@/server/models/pending-history.model", () => ({
-	default: { findOne: async () => null },
-}));
-vi.mock("@/server/models/notification.model", () => ({
-	default: class {
-		save() {
-			return Promise.resolve();
-		}
+vi.mock("@/server/repositories/config.repository", () => ({
+	configRepository: {
+		useCase: async () => []?.[0],
+		useCases: async () => [],
 	},
 }));
-vi.mock("@/server/models/transaction.model", () => ({
-	default: { findOne: async () => null },
+vi.mock("@/server/repositories/user.repository", async () => ({
+	userRepository: (
+		await import("./helpers/empty-repository")
+	).emptyRepository(),
+}));
+vi.mock("@/server/repositories/wallet.repository", async () => ({
+	walletRepository: (
+		await import("./helpers/empty-repository")
+	).emptyRepository(),
+}));
+vi.mock("@/server/repositories/pending-history.repository", async () => ({
+	pendingHistoryRepository: (
+		await import("./helpers/empty-repository")
+	).emptyRepository(),
+}));
+vi.mock("@/server/repositories/notification.repository", async () => ({
+	notificationRepository: (
+		await import("./helpers/empty-repository")
+	).emptyRepository(),
+}));
+vi.mock("@/server/repositories/transaction.repository", async () => ({
+	transactionRepository: (
+		await import("./helpers/empty-repository")
+	).emptyRepository(),
 }));
 vi.mock("@/server/modules/data/data.controller", () => ({
 	getSerialNo: async () => "SN-1",
