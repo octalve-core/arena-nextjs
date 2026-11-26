@@ -137,6 +137,25 @@ const call = async (
 	return { status: out.status, body: await out.json().catch(() => null) };
 };
 const error = (r: { body: any }) => r.body?.error?.[0];
+/**
+ * What a web caller is answered with after a purchase: every field of the transaction record, and the caller
+ * themselves as `user` (the API channel gets a compact answer instead). The record is spread into the answer, so
+ * what the record holds is what the answer holds: nothing of the wallet or of a secret may be among it.
+ */
+const webAnswer = (r: { status: number; body: any }, type: string) => {
+	expect(r.status).toBe(200);
+	const data = r.body.data;
+	expect(data).toMatchObject({
+		type,
+		status: true,
+		user: { _id: "u1", email: "tunde@x.test" },
+	});
+	expect(String(data._id)).toMatch(/^t\d+$/);
+	expect(data.item_id).toMatch(/\|TN\|/);
+	expect(data.amount).toBeGreaterThan(0);
+	expect(Object.keys(data)).not.toContain("toObject");
+	expect(JSON.stringify(data)).not.toMatch(/password|wallet_pin|token-abc/);
+};
 
 beforeEach(() => {
 	vi.clearAllMocks();
@@ -257,6 +276,10 @@ describe("data bundle", () => {
 		expect(s.axiosGet.mock.calls[0][0]).toBe(
 			"http://self.test/api/v1/direct/data"
 		);
+	});
+
+	it("a web caller is answered with the whole transaction, and themselves as the user", async () => {
+		webAnswer(await buy(), "data");
 	});
 
 	it("a reseller and a top user pay their own price; the agent pays the provider's", async () => {
@@ -420,6 +443,10 @@ describe("electricity bill", () => {
 		});
 	});
 
+	it("a web caller is answered with the whole transaction, and themselves as the user", async () => {
+		webAnswer(await buy(), "electricity");
+	});
+
 	it("api callers get the token and units", async () => {
 		s.axiosPost.mockResolvedValue({
 			data: { data: { token: "4821-9937", unit: "24.5kWh", message: "ok" } },
@@ -497,6 +524,10 @@ describe("cable subscription", () => {
 		expect(s.axiosPost.mock.calls[0][1]).toMatchObject({ amount: 2_950 });
 	});
 
+	it("a web caller is answered with the whole transaction, and themselves as the user", async () => {
+		webAnswer(await buy(), "cables");
+	});
+
 	it("a company without packages takes the amount the customer names", async () => {
 		const r = await buy(
 			{},
@@ -556,6 +587,10 @@ describe("education PINs", () => {
 		});
 		// the provider's balance is not consulted for education: only the catalogue is read
 		expect(s.axiosGet).toHaveBeenCalledTimes(1);
+	});
+
+	it("a web caller is answered with the whole transaction, and themselves as the user", async () => {
+		webAnswer(await buy(), "education");
 	});
 
 	it("JAMB needs a valid sub type and a profile id; the number of PINs must be positive", async () => {
