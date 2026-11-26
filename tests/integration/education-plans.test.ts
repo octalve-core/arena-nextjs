@@ -39,6 +39,21 @@ beforeAll(async () => {
 	Plan = await dataModel("education-plan");
 	Content = await dataModel("content");
 	for (const m of [Plan, Content]) await m.init();
+	// The agent who acts is a person the database knows: a picture is recorded as theirs, and PostgreSQL checks that.
+	const User = await dataModel("user");
+	await User.init();
+	await User.deleteMany({});
+	await User.create({
+		_id: boss.user._id,
+		firstName: "Boss",
+		lastName: "Agent",
+		email: "boss-edu@example.test",
+		telephone: "08061990001",
+		bvn: "77770000001",
+		password: "x",
+		privilege: "agent",
+		referralCode: "BOSSEDU",
+	});
 });
 afterAll(async () => {
 	await mongoose.connection.dropDatabase();

@@ -63,8 +63,14 @@ export class TransactionsUnavailable extends Error {
 /** What PostgreSQL says when two units of work met and one has to go again: a write conflict or a deadlock. */
 const isRetryable = (error: any) =>
 	error?.code === "P2034" ||
+	// The database's own code is what decides, never the message: Prisma's messages are replaced before they leave the
+	// client (prisma-errors.ts), and `meta` still has the code PostgreSQL gave.
 	["40001", "40P01"].includes(
-		String(error?.meta?.code ?? error?.cause?.code)
+		String(
+			error?.meta?.driverAdapterError?.cause?.originalCode ??
+				error?.meta?.code ??
+				error?.cause?.code
+		)
 	) ||
 	/deadlock detected|could not serialize access/i.test(String(error?.message));
 

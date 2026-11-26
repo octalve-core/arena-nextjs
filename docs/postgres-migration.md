@@ -67,6 +67,17 @@ Reading the code before starting stage 3 changed its shape, not its total cost. 
 
 - **Ported so far** (each with one contract file run on MongoDB and PostgreSQL, and mutation-checked): wallet, wallet history, transaction, pending history, user, notification, referral, bonus, webhook, become-agent, content, conversion number, airtime converter, education (plans and PINs). **All 15 now have a PostgreSQL implementation.** Every aggregation pipeline that remains is inside the MongoDB side of a repository that has its PostgreSQL twin, so nothing is left loose. What remains is the flip itself: running the whole application (the integration suite, the unit-of-work tests and the walkthrough) with `DATA_STORE_CORE=postgres`, finding what only the whole application shows, then deleting the MongoDB implementations of the 15 and the switch.
 
+### Stage 3.4 so far: the whole application on PostgreSQL
+
+Run 2026-11-26 with `DATA_STORE_CORE=postgres`: the 427 controller-level integration tests (`tests/support/postgres-models.ts` is a Mongoose-shaped door to the 15 tables, so the files run unchanged; the files that test the MongoDB repositories on MongoDB are left out, their contracts run on PostgreSQL in `pnpm test:postgres`), the unit-of-work tests, and the full walkthrough from an empty database (`ARENA_PG_PORT=5435 node scripts/walkthrough.mjs --postgres`, 14.5 minutes, green, no 5xx, the rows in the PostgreSQL tables). What only the whole application showed:
+
+- **Database errors leaked.** A rejected write threw a Prisma error whose message holds the source file, the code around the call and the data written (a password hash, a PIN), and 357 controller sites send `error.message` to the client. The message is now replaced at the client (`src/server/lib/prisma-errors.ts`); `code` and `meta` stay. The deadlock retry had read the message and now reads PostgreSQL's own code.
+- **A record where an id belongs.** Mongoose cast a document or `{ _id }` given for a reference (`plan.image = content`) to its id; `idOf` does the same, one level deep, and the `_id` must itself be an id.
+- **Foreign keys check what MongoDB did not.** Fixtures that name a person who does not exist now fail (the education test's acting agent is seeded). In the application the acting person always exists.
+- **Unset fields are absent, not null,** in the test door, as a Mongoose document had them; the API answers with the repositories' records, which already omit them.
+
+Still to do for 3.4: delete the MongoDB side of the 15 and the switch, make `dataModel` Prisma-only, and judge the ADR 0015 cost gate.
+
 Observed, not changed: the MongoDB wallet repository throws a `CastError` for a lookup value that is not an id (the PostgreSQL one answers null), and the in-memory fakes of the unit tests use ids such as `"u1"`, so tightening it would have changed behaviour. It fails closed (no match), so it is left as it was.
 
 ## Stage 2: the PostgreSQL foundation, what is there and how to run it

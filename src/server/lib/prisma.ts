@@ -1,6 +1,7 @@
 import { PrismaPg } from "@prisma/adapter-pg";
 import { Prisma, PrismaClient } from "../generated/prisma/client";
 import { runtimeDatabaseUrl } from "./db-url";
+import { cleanPrismaError } from "./prisma-errors";
 import { logError } from "./logger";
 
 /**
@@ -45,7 +46,23 @@ export function createPrismaClient(connectionString: string): PrismaClient {
 			onPoolError: error => logError("postgres.pool_error", error),
 		}
 	);
-	return new PrismaClient({ adapter, transactionOptions: TRANSACTION_OPTIONS });
+	const client = new PrismaClient({
+		adapter,
+		transactionOptions: TRANSACTION_OPTIONS,
+	});
+	// Every query, a transaction's included, answers a failure with a message that cannot leak (prisma-errors.ts).
+	return client.$extends({
+		name: "clean-error-messages",
+		query: {
+			async $allOperations({ args, query }) {
+				try {
+					return await query(args);
+				} catch (error) {
+					throw cleanPrismaError(error);
+				}
+			},
+		},
+	}) as unknown as PrismaClient;
 }
 
 const globalCache = globalThis as unknown as {
