@@ -47,8 +47,6 @@ afterAll(async () => {});
 beforeEach(async () => {
 	for (const m of models()) await m.deleteMany({});
 	axiosPost.mockReset();
-	const { client } = await import("@/server/lib/cache");
-	client.flushAll();
 });
 
 const call = async (

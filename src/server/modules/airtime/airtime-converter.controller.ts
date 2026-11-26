@@ -15,7 +15,6 @@ import { ServiceError, respondServiceError } from "../../lib/service-error";
 import { purchaseContextOf } from "../../lib/request-context";
 import { completeConversion } from "./airtime-converter.service";
 import { notifyAgents } from "../notification/notify-agents";
-import { client } from "../../lib/cache";
 import moment from "moment";
 import { paystackBaseUrl } from "../../lib/paystack";
 
@@ -149,12 +148,6 @@ export const getListOfBanks = async (req: ApiRequest, res: ApiResponse) => {
 		}
 
 		let main: any = { data: res1?.data?.data, msg: res1?.data?.message };
-
-		let success = client.set(
-			`${req?.method}${req?.originalUrl}${req?.user?._id}`,
-			main,
-			60 * 60 * 480
-		);
 
 		res.json(main);
 	} catch (error) {

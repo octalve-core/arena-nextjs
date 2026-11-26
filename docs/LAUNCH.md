@@ -29,6 +29,7 @@ The decision is PostgreSQL on Neon ([ADR 0015](adr/0015-the-data-moves-from-mong
 - [ ] `CEBIZ_WEBHOOK_SECRET` if Cebiz funds wallets (its webhook answers 503 until set).
 - [ ] Cloudinary account for uploads; a mail account.
 - [ ] Domain, TLS, and `TRUSTED_PROXY_HOPS` (the number of proxies in front of the app).
+- [ ] Run **one** instance of the app (the call limit is per process; [DEPLOYMENT.md](DEPLOYMENT.md#single-instance-vs-serverless)) and add a rate-limiting rule on `/api/*` at the CDN or firewall, looser than the in-app 60/120/300 a minute, as the outer flood limit.
 
 ## 3. Before the deploy (me, or whoever deploys)
 
@@ -72,4 +73,4 @@ Do each once, as a real customer, and watch the logs for `level:"error"` while y
 
 ## 8. After launch (not blocking)
 
-Native route handlers in place of the Express-compatible adapter; removing the `REACT_APP_*` fallback; TypeScript `strict`; replacing the React 19 watch-list libraries; Redis for the rate limiter if more than one instance runs; the agent's bulk bonus as one transaction ([open-items.md](open-items.md)).
+Native route handlers in place of the Express-compatible adapter; removing the `REACT_APP_*` fallback; TypeScript `strict`; replacing the React 19 watch-list libraries; Redis for the call limiter if more than one instance runs (launch on one instance with a CDN flood rule); the agent's bulk bonus as one transaction ([open-items.md](open-items.md)).

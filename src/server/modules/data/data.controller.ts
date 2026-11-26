@@ -99,12 +99,6 @@ export const getNormalDataPlans = async (req: ApiRequest, res: ApiResponse) => {
 			data: newData,
 		};
 
-		// let success = client.set(
-		// 	`${req?.method}${req?.originalUrl}${req?.user?._id}`,
-		// 	main,
-		// 	60 * 60 * 5
-		// );
-
 		res.json(main);
 	} catch (error) {
 		console.log(error.message);
