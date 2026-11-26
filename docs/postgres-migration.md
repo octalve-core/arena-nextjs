@@ -76,7 +76,9 @@ Run 2026-11-26 with `DATA_STORE_CORE=postgres`: the 427 controller-level integra
 - **Foreign keys check what MongoDB did not.** Fixtures that name a person who does not exist now fail (the education test's acting agent is seeded). In the application the acting person always exists.
 - **Unset fields are absent, not null,** in the test door, as a Mongoose document had them; the API answers with the repositories' records, which already omit them.
 
-Still to do for 3.4: delete the MongoDB side of the 15 and the switch, make `dataModel` Prisma-only, and judge the ADR 0015 cost gate.
+**The deletion (branch `feat/stage3-delete-mongo-core`, stacked on the flip).** The MongoDB side of the 14 repository files (1,179 lines), the 15 Mongoose models, `DATA_STORE_CORE`/`byStore` and the MongoDB unit of work are gone; `inTransaction` is one PostgreSQL transaction; `inSession` is gone from the four MongoDB repositories that remain (they were never in a PostgreSQL unit); `isDuplicateFundingKey` knows only P2002; the e2e seed and the walkthrough use PostgreSQL for the people. The integration suite (427), the PostgreSQL suite (277) and the schema-parity test (the 14 models still on MongoDB) pass. **Not finished:** six unit-test files (117 tests: airtime-buy, purchase-services, transactions-service, wallet-service, wallet-fixes, upgrade-and-converter) still fake the deleted Mongoose models and are being rebuilt on repository fakes (`tests/unit/helpers/empty-repository.ts` and per-file fakes; five other files are done). The branch is not a PR until they are green.
+
+Still to do for 3.4: those six files, CI on the branch, the walkthrough once more on the final code, and the ADR 0015 cost gate.
 
 Observed, not changed: the MongoDB wallet repository throws a `CastError` for a lookup value that is not an id (the PostgreSQL one answers null), and the in-memory fakes of the unit tests use ids such as `"u1"`, so tightening it would have changed behaviour. It fails closed (no match), so it is left as it was.
 
