@@ -2,16 +2,35 @@ import AirtimeConverter from "../models/airtime-converter.model";
 import { inSession } from "../lib/transaction";
 import { nextSerialNo, type SerialScope } from "../lib/serial";
 import { paged } from "./paging";
+import { byStore } from "../lib/data-store";
+import { postgresAirtimeConverterRepository } from "./postgres/airtime-converter";
 
 /** What the screens show about the person who asked (never the whole record: ISS-0050). */
 const REQUESTER = "avatar lastName firstName email telephone";
 
+/** What the airtime-converter repository does, whichever database answers. */
+export interface AirtimeConverterRepository {
+	findById(id: unknown): PromiseLike<any>;
+	build(data: object): any;
+	save(doc: any): PromiseLike<unknown>;
+	remove(id: unknown): PromiseLike<any>;
+	nextSerial(category: string, scope?: SerialScope): PromiseLike<string>;
+	pageOf(
+		criteria: { user?: unknown },
+		requestQuery: Record<string, unknown> | undefined
+	): PromiseLike<{ data: any[]; total: number }>;
+	decline(id: unknown, reason: unknown): PromiseLike<any>;
+	findDetailed(id: unknown): PromiseLike<any>;
+	complete(id: unknown): PromiseLike<any>;
+	reopen(id: unknown, statusText: string): PromiseLike<any>;
+}
+
 /** Airtime-to-cash conversion requests. */
-export const airtimeConverterRepository = {
+const mongoAirtimeConverterRepository: AirtimeConverterRepository = {
 	findById: (id: unknown) => AirtimeConverter.findById(id),
 	/** A new conversion request, not saved yet (the caller keeps it, so it can be removed if something goes wrong after the save). */
 	build: (data: object) => new AirtimeConverter(data),
-	save: (doc: { save: () => Promise<unknown> }) => doc.save(),
+	save: (doc: any) => doc.save(),
 	remove: (id: unknown) => AirtimeConverter.findByIdAndDelete(id),
 	/** The next serial number in a category, counting the matching earlier requests (the person's last 24 hours, usually). */
 	nextSerial: (category: string, scope?: SerialScope) =>
@@ -59,3 +78,8 @@ export const airtimeConverterRepository = {
 			inSession()
 		),
 };
+
+export const airtimeConverterRepository: AirtimeConverterRepository = byStore({
+	mongo: mongoAirtimeConverterRepository,
+	postgres: postgresAirtimeConverterRepository,
+});

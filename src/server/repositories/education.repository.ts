@@ -1,8 +1,23 @@
 import EducationPinModel from "../models/education-pin.model";
 import EducationPlanModel from "../models/education-plan.model";
 import { inSession } from "../lib/transaction";
+import { byStore } from "../lib/data-store";
+import { postgresEducationRepository } from "./postgres/education";
 
-export const educationRepository = {
+/** What the education repository does, whichever database answers. */
+export interface EducationRepository {
+	findPlan(id: unknown, domain: string): PromiseLike<any>;
+	listPlans(trimmed: boolean): PromiseLike<any[]>;
+	findPlanById(id: unknown): PromiseLike<any>;
+	findPlanByType(type: unknown): PromiseLike<any>;
+	createPlan(data: object): PromiseLike<any>;
+	updatePlan(id: unknown, patch: object): PromiseLike<any>;
+	removePlan(id: unknown): PromiseLike<any>;
+	findUnsoldPins(planId: unknown, domain: string): PromiseLike<any[]>;
+	markSold(pinIds: unknown[], userId: unknown): PromiseLike<number>;
+}
+
+const mongoEducationRepository: EducationRepository = {
 	findPlan: (id: unknown, domain: string) =>
 		EducationPlanModel.findOne({ _id: id, domain }),
 	/** Every plan, newest first; `trimmed` keeps only what the API channel shows. */
@@ -36,3 +51,8 @@ export const educationRepository = {
 			)
 		).modifiedCount,
 };
+
+export const educationRepository: EducationRepository = byStore({
+	mongo: mongoEducationRepository,
+	postgres: postgresEducationRepository,
+});

@@ -22,7 +22,7 @@ import type {
  */
 
 /** The agent's profit is theirs alone: a record shown to anyone else does not carry it (`select("-profit")`). */
-const record = (row: any, hideProfit = false) => {
+export const transactionRecord = (row: any, hideProfit = false) => {
 	if (row && hideProfit) {
 		const { profit: _profit, ...rest } = row;
 		return recordOf(rest, { userId: "user" });
@@ -148,7 +148,7 @@ const holds = (row: any, guard: ClaimGuard): boolean =>
 
 export const postgresTransactionRepository: TransactionRepository = {
 	create: async data =>
-		record(
+		transactionRecord(
 			await exec().transaction.create({
 				data: { id: newId(), ...checked(data as any) } as any,
 			})
@@ -156,12 +156,14 @@ export const postgresTransactionRepository: TransactionRepository = {
 	findById: async id => {
 		const key = idOf(id);
 		return key
-			? record(await exec().transaction.findUnique({ where: { id: key } }))
+			? transactionRecord(
+					await exec().transaction.findUnique({ where: { id: key } })
+				)
 			: null;
 	},
 	findByReference: async reference =>
 		typeof reference === "string"
-			? record(
+			? transactionRecord(
 					await exec().transaction.findFirst({
 						where: { reference },
 						orderBy: { createdAt: "asc" },
@@ -175,13 +177,15 @@ export const postgresTransactionRepository: TransactionRepository = {
 			where: { id: key },
 			include: { user: { select: personSelect() } },
 		});
-		return row ? { ...record(row, hideProfit)!, user: person(row.user) } : null;
+		return row
+			? { ...transactionRecord(row, hideProfit)!, user: person(row.user) }
+			: null;
 	},
 	update: async (id, data) => {
 		const key = idOf(id);
 		if (!key) return null;
 		try {
-			return record(
+			return transactionRecord(
 				await exec().transaction.update({
 					where: { id: key },
 					data: checked(data as any),
@@ -196,7 +200,9 @@ export const postgresTransactionRepository: TransactionRepository = {
 		const key = idOf(id);
 		if (!key) return null;
 		try {
-			return record(await exec().transaction.delete({ where: { id: key } }));
+			return transactionRecord(
+				await exec().transaction.delete({ where: { id: key } })
+			);
 		} catch (error: any) {
 			if (error?.code === "P2025") return null;
 			throw error;
@@ -220,7 +226,7 @@ export const postgresTransactionRepository: TransactionRepository = {
 			include: { user: { select: personSelect({ avatar: true }) } },
 		});
 		return rows.map(row => ({
-			...record(row)!,
+			...transactionRecord(row)!,
 			user: person(row.user, { avatar: true }),
 		}));
 	},
@@ -262,7 +268,7 @@ export const postgresTransactionRepository: TransactionRepository = {
 		]);
 		return {
 			data: rows.map(row => ({
-				...record(row, !showProfit)!,
+				...transactionRecord(row, !showProfit)!,
 				user: person(row.user),
 			})),
 			total,
@@ -280,7 +286,7 @@ export const postgresTransactionRepository: TransactionRepository = {
 	findApiTransaction: async id => {
 		const key = idOf(id);
 		return key
-			? record(
+			? transactionRecord(
 					await exec().transaction.findFirst({
 						where: { id: key, channel: "api" },
 					})
@@ -311,7 +317,7 @@ export const postgresTransactionRepository: TransactionRepository = {
 			const before = await tx.transaction.findUnique({ where: { id: key } });
 			if (!before || !holds(before, guard)) return null;
 			await tx.transaction.update({ where: { id: key }, data: change });
-			return record(before);
+			return transactionRecord(before);
 		});
 	},
 };
