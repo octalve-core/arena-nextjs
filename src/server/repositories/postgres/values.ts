@@ -1,3 +1,4 @@
+import { randomBytes } from "node:crypto";
 import { Prisma } from "../../lib/prisma";
 import { idOf } from "../ids";
 
@@ -75,6 +76,9 @@ export const recordOf = (
 	if (!row) return null;
 	const fields: Record<string, any> = { _id: row.id };
 	for (const [key, value] of Object.entries(row)) {
+		// The primary key is `_id` (a Mongoose document's JSON had no `id` beside it); a column called `id` in the
+		// model's own paths (a content's file id, a notification's reference) arrives renamed from its column.
+		if (key === "id") continue;
 		fields[renames[key] ?? key] = Prisma.Decimal.isDecimal(value)
 			? num(value)
 			: value;
@@ -198,3 +202,30 @@ export const writeColumns = (
 	}
 	return out;
 };
+
+/**
+ * A record's slug: its words in lower case joined by dashes, then 7 random hex digits (what `mongoose-slug-updater`
+ * made from `slugPaddingSize: 7`), so two records with the same words still get different slugs.
+ */
+export const slugOf = (...words: unknown[]): string =>
+	`${words
+		.map(word => String(word ?? "").toLowerCase())
+		.join("-")
+		.replace(/[^a-z0-9]+/g, "-")
+		.replace(/^-+|-+$/g, "")}-${randomBytes(4).toString("hex").slice(0, 7)}`;
+
+/** A decimal to bind as it is (the column rounds it to its own scale): finite numbers and numeric text only. */
+export const decimalOf = (value: unknown): Prisma.Decimal => {
+	const n = typeof value === "string" ? Number(value) : (value as number);
+	if (
+		(typeof value === "string" && value.trim() === "") ||
+		typeof n !== "number" ||
+		!Number.isFinite(n)
+	)
+		throw new TypeError("A value must be a finite number");
+	return new Prisma.Decimal(n);
+};
+
+/** A `numeric` value as a number, exactly as stored (percentages keep their four places). */
+export const exactNum = (value: unknown): number =>
+	value === null || value === undefined ? 0 : Number(value);

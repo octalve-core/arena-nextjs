@@ -12,8 +12,11 @@ const db = vi.hoisted(() => ({
 	converterDelete: vi.fn(),
 }));
 
-vi.mock("@/server/models/use-case.model", () => ({
-	default: { find: () => Promise.resolve(db.usecase) },
+vi.mock("@/server/repositories/config.repository", () => ({
+	configRepository: {
+		useCase: async () => db.usecase?.[0],
+		useCases: async () => db.usecase,
+	},
 }));
 vi.mock("@/server/repositories/conversion-number.repository", () => ({
 	conversionNumberRepository: {

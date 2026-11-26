@@ -8,17 +8,12 @@ import {
 	vi,
 } from "vitest";
 import bcrypt from "bcryptjs";
-import mongoose from "mongoose";
 import { dataModel } from "../support/data";
+import { ObjectId } from "../support/object-id";
 
 // ADR 0015, stage 1: what an administrator sees and does about customers (lists, totals, histories, referrals,
 // registering the agent, resetting and deleting a customer) goes through repositories. Real MongoDB, real
 // controller; what the database holds afterwards is what is checked.
-const DB = `arena_it_user_admin_${process.pid}`;
-vi.stubEnv(
-	"MONGO_URL",
-	`${process.env.IT_MONGO_URL ?? "mongodb://127.0.0.1:27018"}/${DB}`
-);
 vi.stubEnv("ACCESS_TOKEN_SECRET", "it-secret-it-secret-it-secret-0123456789");
 vi.stubEnv("MONNIFY_SECRET_KEY", "");
 
@@ -46,8 +41,6 @@ const PASSWORD = "Passw0rd!x";
 let hash: string;
 
 beforeAll(async () => {
-	const { default: connectDB } = await import("@/server/lib/db");
-	await connectDB();
 	controller = await import("@/server/modules/user/user.controller");
 	({ ApiResponse } = await import("@/server/http/response"));
 	User = await dataModel("user");
@@ -69,10 +62,7 @@ beforeAll(async () => {
 		await m.init();
 	hash = await bcrypt.hash(PASSWORD, 4);
 });
-afterAll(async () => {
-	await mongoose.connection.dropDatabase();
-	await mongoose.disconnect();
-});
+afterAll(async () => {});
 beforeEach(async () => {
 	for (const m of [
 		User,
@@ -329,9 +319,7 @@ describe("one customer's history (getUsersWalletPurchase)", () => {
 		const a = await person();
 		expect((await history(agent, a._id, "bogus")).status).toBe(400);
 		expect((await history(agent, "nope", "wallet")).status).toBe(400);
-		expect(
-			(await history(agent, new mongoose.Types.ObjectId(), "wallet")).status
-		).toBe(404);
+		expect((await history(agent, new ObjectId(), "wallet")).status).toBe(404);
 		expect((await history(agent, agent._id, "wallet")).status).toBe(404);
 	});
 });
@@ -506,9 +494,7 @@ describe("resetting something for a customer (resetActivities)", () => {
 		const a = await person();
 		expect((await reset(agent, a._id, "bogus")).status).toBe(400);
 		expect((await reset(agent, "nope", "login")).status).toBe(400);
-		expect(
-			(await reset(agent, new mongoose.Types.ObjectId(), "login")).status
-		).toBe(400);
+		expect((await reset(agent, new ObjectId(), "login")).status).toBe(400);
 	});
 });
 
@@ -538,7 +524,7 @@ describe("deleting a customer (deleteUser)", () => {
 		const sup = await person({ privilege: "superadmin" });
 		expect((await del(agent, agent._id)).status).toBe(400);
 		expect((await del(agent, sup._id)).status).toBe(400);
-		expect((await del(agent, new mongoose.Types.ObjectId())).status).toBe(400);
+		expect((await del(agent, new ObjectId())).status).toBe(400);
 		expect((await del(agent, "nope")).status).toBe(400);
 		expect(await User.countDocuments()).toBe(2);
 	});

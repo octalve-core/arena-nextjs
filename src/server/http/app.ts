@@ -1,4 +1,3 @@
-import connectDB from "../lib/db";
 import {
 	apiLimiter,
 	apiLimiterDouble,
@@ -147,7 +146,6 @@ export async function handleApi(request: Request): Promise<Response> {
 			return finish(decorate(res.toResponse(), request));
 
 		assertServerConfig();
-		await connectDB();
 
 		const handled = await mount.router.handle(req, res);
 		if (!handled) {

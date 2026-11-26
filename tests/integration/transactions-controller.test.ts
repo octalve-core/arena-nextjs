@@ -7,19 +7,14 @@ import {
 	it,
 	vi,
 } from "vitest";
-import mongoose from "mongoose";
 import moment from "moment";
 import { dataModel } from "../support/data";
+import { ObjectId } from "../support/object-id";
 
 // ADR 0015, stage 1: the transactions module reads and changes transactions through repositories. These tests
 // drive the real controllers against a real MongoDB, and were written (and passed) BEFORE the move, so they
 // fix what the module answers today: the lists and their filters, the agent's actions on pending
 // transactions, the statistics, and the reseller webhook.
-const DB = `arena_it_transactions_${process.pid}`;
-vi.stubEnv(
-	"MONGO_URL",
-	`${process.env.IT_MONGO_URL ?? "mongodb://127.0.0.1:27018"}/${DB}`
-);
 vi.stubEnv("ACCESS_TOKEN_SECRET", "it-secret-it-secret-it-secret-0123456789");
 vi.stubEnv("PROVIDER_API_KEY", "it-provider-key");
 
@@ -36,8 +31,6 @@ let Apikey: any, Webhook: any;
 const models = () => [User, Transaction, Wallet, History, Apikey, Webhook];
 
 beforeAll(async () => {
-	const { default: connectDB } = await import("@/server/lib/db");
-	await connectDB();
 	controller =
 		await import("@/server/modules/transactions/transactions.controller");
 	({ ApiResponse } = await import("@/server/http/response"));
@@ -50,10 +43,7 @@ beforeAll(async () => {
 	Webhook = await dataModel("webhook");
 	for (const m of models()) await m.init();
 });
-afterAll(async () => {
-	await mongoose.connection.dropDatabase();
-	await mongoose.disconnect();
-});
+afterAll(async () => {});
 beforeEach(async () => {
 	for (const m of models()) await m.deleteMany({});
 	axiosPost.mockReset();
@@ -331,7 +321,7 @@ describe("the transactions list (getTransactions)", () => {
 		expect(r.body.error[0].msg).toBe("User not found");
 		r = await call(controller.getTransactions, {
 			...as(boss),
-			query: { type: "data", user: String(new mongoose.Types.ObjectId()) },
+			query: { type: "data", user: String(new ObjectId()) },
 		});
 		expect(r.status).toBe(404);
 		expect(r.body.error[0].msg).toBe("User not found");
@@ -500,7 +490,7 @@ describe("an agent deletes a transaction (deleteTransaction)", () => {
 		let r = await del(boss, "nope");
 		expect(r.status).toBe(400);
 		expect(r.body.error[0].msg).toBe("Transaction not found");
-		r = await del(boss, new mongoose.Types.ObjectId());
+		r = await del(boss, new ObjectId());
 		expect(r.status).toBe(404);
 		expect(r.body.error[0].msg).toBe("Transaction not found");
 	});
@@ -601,7 +591,7 @@ describe("an agent deletes several (deleteMultipleTransaction)", () => {
 		const odd = await tx(ada, { properties: { resData: { code: 300 } } });
 		const r = await delMany(boss, [
 			"nope",
-			String(new mongoose.Types.ObjectId()),
+			String(new ObjectId()),
 			String(charged._id),
 			String(free._id),
 			String(delivered._id),
@@ -649,7 +639,7 @@ describe("an agent fails a pending transaction (failTransaction)", () => {
 		r = await fail(boss, "nope");
 		expect(r.status).toBe(400);
 		expect(r.body.error[0].msg).toBe("Transaction not found");
-		r = await fail(boss, new mongoose.Types.ObjectId());
+		r = await fail(boss, new ObjectId());
 		expect(r.status).toBe(404);
 	});
 
@@ -731,7 +721,7 @@ describe("an agent fails several (failedMultipleTransaction)", () => {
 			body: {
 				id: [
 					"nope",
-					String(new mongoose.Types.ObjectId()),
+					String(new ObjectId()),
 					String(a._id),
 					String(b._id),
 					String(done._id),
@@ -784,7 +774,7 @@ describe("an agent confirms a pending transaction (successTransaction)", () => {
 		expect(r.status).toBe(400);
 		r = await ok(boss, "nope");
 		expect(r.status).toBe(400);
-		r = await ok(boss, new mongoose.Types.ObjectId());
+		r = await ok(boss, new ObjectId());
 		expect(r.status).toBe(404);
 	});
 
@@ -859,7 +849,7 @@ describe("an agent confirms several (successMultipleTransaction)", () => {
 			body: {
 				id: [
 					"nope",
-					String(new mongoose.Types.ObjectId()),
+					String(new ObjectId()),
 					String(a._id),
 					String(b._id),
 					String(failed._id),
@@ -1297,10 +1287,7 @@ describe("telling a reseller about a transaction (manageWebhookCalls)", () => {
 		);
 		const web = await tx(reseller, { channel: "auth" });
 		await controller.manageWebhookCalls(reseller._id, web._id);
-		await controller.manageWebhookCalls(
-			new mongoose.Types.ObjectId(),
-			sale._id
-		);
+		await controller.manageWebhookCalls(new ObjectId(), sale._id);
 		expect(axiosPost).not.toHaveBeenCalled();
 		expect(await Webhook.countDocuments()).toBe(0);
 	});

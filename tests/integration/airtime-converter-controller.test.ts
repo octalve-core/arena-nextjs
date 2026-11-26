@@ -7,17 +7,12 @@ import {
 	it,
 	vi,
 } from "vitest";
-import mongoose from "mongoose";
 import { dataModel } from "../support/data";
+import { ObjectId } from "../support/object-id";
 
 // ADR 0015, stage 1: the airtime-to-cash conversions and the numbers customers send airtime to are read and
 // changed through repositories. These tests drive the real controllers against a real MongoDB, and were
 // written (and passed) BEFORE the move. (Completing a conversion is the service's job: unit-of-work.test.ts.)
-const DB = `arena_it_converter_${process.pid}`;
-vi.stubEnv(
-	"MONGO_URL",
-	`${process.env.IT_MONGO_URL ?? "mongodb://127.0.0.1:27018"}/${DB}`
-);
 vi.stubEnv("ACCESS_TOKEN_SECRET", "it-secret-it-secret-it-secret-0123456789");
 vi.stubEnv("AGENT_ACCOUNT_NAME", "Arena Test");
 
@@ -27,8 +22,6 @@ let User: any, Conversion: any, Number_: any, UseCase: any, Notification: any;
 const models = () => [User, Conversion, Number_, UseCase, Notification];
 
 beforeAll(async () => {
-	const { default: connectDB } = await import("@/server/lib/db");
-	await connectDB();
 	controller =
 		await import("@/server/modules/airtime/airtime-converter.controller");
 	({ ApiResponse } = await import("@/server/http/response"));
@@ -39,10 +32,7 @@ beforeAll(async () => {
 	Notification = await dataModel("notification");
 	for (const m of models()) await m.init();
 });
-afterAll(async () => {
-	await mongoose.connection.dropDatabase();
-	await mongoose.disconnect();
-});
+afterAll(async () => {});
 beforeEach(async () => {
 	for (const m of models()) await m.deleteMany({});
 });
@@ -89,7 +79,7 @@ const person = (overrides: object = {}) => {
 };
 const agent = () => person({ privilege: "agent", isAdmin: true });
 const as = (u: any, extra: object = {}) => ({ user: u.toObject(), ...extra });
-const oid = () => String(new mongoose.Types.ObjectId());
+const oid = () => String(new ObjectId());
 let seq = 0;
 const conversion = (u: any, extra: object = {}) => {
 	seq += 1;

@@ -2,7 +2,7 @@
 // pnpm walkthrough [--fast] [--skip-build] [--keep-up] [--up]
 //
 // Runs the full walkthrough from a FRESH, EMPTY database against a PRODUCTION build:
-//   1. Mongo up (docker) and the walkthrough database dropped
+//   1. PostgreSQL up (docker) and the walkthrough database made new (dropped, created, migrated)
 //   2. production build with the walkthrough environment (dev inbox on, mock provider configured)
 //   3. mock VTU provider + `next start`
 //   4. ONE uninterrupted Playwright run (playwright.walkthrough.config.ts)
@@ -13,8 +13,8 @@
 //   --up          development: (re)build, start the mock provider and the app and leave them running with the data
 //                 that is already in the database; no reset, no run. For writing one chapter at a time with
 //                 `pnpm walkthrough:scratch`. NEVER used for the final run.
-//   --fast        iteration loop: keep the servers up between runs and empty the collections instead of dropping the
-//                 database (indexes survive). NEVER used for the final run.
+//   --fast        iteration loop: keep the servers up between runs and empty the tables instead of dropping the
+//                 database. NEVER used for the final run.
 import { spawn, spawnSync } from "node:child_process";
 import fs from "node:fs";
 import path from "node:path";
@@ -30,8 +30,6 @@ const CERTS = path.join(
 	path.resolve(import.meta.dirname, ".."),
 	"out/walkthrough/_certs"
 );
-const DB = "data-arena_walkthrough";
-const POSTGRES = true; // the people, money and notifications live in PostgreSQL (ADR 0015); the rest is still MongoDB
 const PG_DB = "data_arena_walkthrough";
 const PG_PORT = process.env.ARENA_PG_PORT?.trim() || "5433";
 const stamp = new Date().toISOString().replace(/[:.]/g, "-");
@@ -45,7 +43,6 @@ export const env = {
 	SETUP_TOKEN: "walkthrough-setup-token-2026",
 	ACCESS_TOKEN_SECRET:
 		"walkthrough-only-secret-0123456789abcdef-never-production",
-	MONGO_URL: `mongodb://127.0.0.1:27018/${DB}`,
 	DATABASE_URL: `postgresql://arena:arena@127.0.0.1:${PG_PORT}/${PG_DB}`,
 	DATABASE_URL_POOLED: "", // never a hosted address for a walkthrough
 	PORT: String(APP_PORT),
@@ -75,21 +72,6 @@ export const env = {
 
 const sh = (cmd, a, opts = {}) =>
 	spawnSync(cmd, a, { cwd: root, env, stdio: "inherit", ...opts });
-const mongosh = js =>
-	spawnSync(
-		"docker",
-		[
-			"exec",
-			"arena-mongo",
-			"mongosh",
-			"--port",
-			"27018",
-			"--quiet",
-			"--eval",
-			js,
-		],
-		{ encoding: "utf8" }
-	);
 const up = async url => {
 	try {
 		return (await fetch(url)).ok;
@@ -132,22 +114,12 @@ const freePort = async port => {
 };
 
 // ---- 1. database ----------------------------------------------------------------------------------------------
-sh("docker", ["compose", "up", "-d", "--wait"]);
+sh("docker", ["compose", "up", "-d", "--wait", "postgres"]);
 const serversUp =
 	args.has("--fast") && (await up(`http://127.0.0.1:${APP_PORT}/api/health`));
 if (args.has("--up")) {
-	console.log(`up: keeping the data in ${DB}`);
-} else if (args.has("--fast") && serversUp) {
-	mongosh(
-		`const d=db.getSiblingDB("${DB}"); d.getCollectionNames().forEach(c=>d[c].deleteMany({}))`
-	);
-	console.log("fast: emptied every collection, servers kept");
-} else {
-	const r = mongosh(`db.getSiblingDB("${DB}").dropDatabase().ok`);
-	console.log(`database ${DB} dropped (${r.stdout.trim()})`);
-}
-
-if (POSTGRES && !args.has("--up") && !(args.has("--fast") && serversUp)) {
+	console.log(`up: keeping the data in ${PG_DB}`);
+} else if (!(args.has("--fast") && serversUp)) {
 	// A database of its own, made new: the migrations as they are deployed, nothing carried over from an earlier run.
 	const psql = sql =>
 		spawnSync(
@@ -173,7 +145,7 @@ if (POSTGRES && !args.has("--up") && !(args.has("--fast") && serversUp)) {
 	const migrated = sh("pnpm", ["exec", "prisma", "migrate", "deploy"]);
 	if (migrated.status !== 0) throw new Error("prisma migrate deploy failed");
 	console.log(`postgres ${PG_DB} created and migrated (port ${PG_PORT})`);
-} else if (POSTGRES && args.has("--fast") && serversUp) {
+} else {
 	spawnSync(
 		"docker",
 		[

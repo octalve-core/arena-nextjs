@@ -7,17 +7,12 @@ import {
 	it,
 	vi,
 } from "vitest";
-import mongoose from "mongoose";
 import { dataModel } from "../support/data";
+import { ObjectId } from "../support/object-id";
 
 // ISS-0041: a card payment the customer reports from the app (verify by reference) is credited once per provider
 // reference, on its own, when asked again, and together with the provider's webhook for the same payment.
 // Real MongoDB replica set; the payment providers are replaced by stand-ins.
-const DB = `arena_it_in_app_funding_${process.pid}`;
-vi.stubEnv(
-	"MONGO_URL",
-	`${process.env.IT_MONGO_URL ?? "mongodb://127.0.0.1:27018"}/${DB}`
-);
 vi.stubEnv("PAYSTACK_KEY", "sk_it");
 vi.stubEnv("FLUTTERWAVE_SECRET_KEY", "flw_it");
 vi.stubEnv("FLUTTERWAVE_PUBLIC_KEY", "flw_pub_it");
@@ -47,15 +42,13 @@ vi.mock("flutterwave-node-v3", () => ({
 	},
 }));
 
-const ada = new mongoose.Types.ObjectId();
+const ada = new ObjectId();
 let controller: typeof import("@/server/modules/wallet/wallet.controller");
 let ApiResponse: typeof import("@/server/http/response").ApiResponse;
 let hmacSha512: typeof import("@/server/lib/webhook").hmacSha512;
 let Wallet: any, History: any, Pending: any, UseCase: any, User: any;
 
 beforeAll(async () => {
-	const { default: connectDB } = await import("@/server/lib/db");
-	await connectDB();
 	controller = await import("@/server/modules/wallet/wallet.controller");
 	({ ApiResponse } = await import("@/server/http/response"));
 	({ hmacSha512 } = await import("@/server/lib/webhook"));
@@ -67,10 +60,7 @@ beforeAll(async () => {
 	for (const model of [Wallet, History, Pending, UseCase, User])
 		await model.init();
 });
-afterAll(async () => {
-	await mongoose.connection.dropDatabase();
-	await mongoose.disconnect();
-});
+afterAll(async () => {});
 beforeEach(async () => {
 	for (const model of [Wallet, History, Pending, UseCase, User])
 		await model.deleteMany({});

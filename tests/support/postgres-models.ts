@@ -27,7 +27,7 @@ interface Shape {
 	textMoney?: boolean;
 }
 
-const SHAPES: Record<string, Shape> = {
+const SHAPES = {
 	user: {
 		delegate: "user",
 		renames: {
@@ -113,10 +113,58 @@ const SHAPES: Record<string, Shape> = {
 		renames: { user: "userId", transaction: "transactionId" },
 		populates: { user: "user", transaction: "transaction" },
 	},
-};
+	activity: {
+		delegate: "activity",
+		renames: { user: "userId", reference: "referenceId" },
+		populates: { user: "user" },
+	},
+	apikey: {
+		delegate: "apiKey",
+		renames: { user: "userId" },
+		populates: { user: "user" },
+	},
+	bank: {
+		delegate: "bank",
+		renames: { user: "userId" },
+		populates: { user: "user" },
+	},
+	card: {
+		delegate: "card",
+		renames: { user: "userId" },
+		populates: { user: "user" },
+	},
+	contact: { delegate: "contact" },
+	"data-plan": { delegate: "dataPlan", textMoney: true },
+	faq: { delegate: "faq" },
+	"idempotency-key": {
+		delegate: "idempotencyKey",
+		renames: { user: "userId" },
+		populates: { user: "user" },
+	},
+	"jwt-token": {
+		delegate: "jwtToken",
+		renames: { user: "userId" },
+		populates: { user: "user" },
+	},
+	login: {
+		delegate: "login",
+		renames: { user: "userId" },
+		populates: { user: "user" },
+	},
+	"manual-account": {
+		delegate: "manualBank",
+		renames: { user: "userId" },
+		populates: { user: "user" },
+	},
+	settings: { delegate: "settings" },
+	"setup-lock": { delegate: "setupLock" },
+	"use-case": { delegate: "useCase" },
+} satisfies Record<string, Shape>;
 
-/** The names of the models that live on PostgreSQL once the flag says so. */
-export const CORE_MODELS = Object.keys(SHAPES);
+export type ModelName = keyof typeof SHAPES;
+
+/** The names of the models, as the files in `src/server/models` were called. */
+export const CORE_MODELS = Object.keys(SHAPES) as ModelName[];
 
 type DataModel = {
 	name: string;
@@ -170,7 +218,7 @@ const slugOf = (input: Doc) =>
 	}-${randomBytes(4).toString("hex").slice(0, 7)}`;
 
 const make = (name: string) => {
-	const shape = SHAPES[name];
+	const shape = (SHAPES as Record<string, Shape>)[name];
 	const fields = () => modelsByDelegate().get(shape.delegate)!.fields;
 	const columns = () =>
 		new Set(
@@ -224,6 +272,7 @@ const make = (name: string) => {
 					for (const secret of ["password", "token", "bvn"])
 						delete json[secret];
 				if (name === "wallet") json.wallet_pin = !!json.wallet_pin;
+				if (name === "card") delete json.card_cvv;
 				return json;
 			},
 			enumerable: false,

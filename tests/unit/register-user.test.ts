@@ -18,11 +18,8 @@ const db = vi.hoisted(() => ({
 	axiosDelete: vi.fn(),
 }));
 
-vi.mock("@/server/models/use-case.model", () => ({
-	default: {
-		findOne: () => Promise.resolve(db.usecase),
-		create: async () => db.usecase,
-	},
+vi.mock("@/server/repositories/config.repository", () => ({
+	configRepository: { useCaseOrCreate: async () => db.usecase },
 }));
 vi.mock("@/server/repositories/user.repository", () => ({
 	userRepository: {

@@ -54,7 +54,7 @@ Reading the code before starting stage 3 changed its shape, not its total cost. 
 | 3.2  | **The tests stop touching models.** Seeding and checking in the integration tests go through one test-data module (`tests/support/data.ts`), backed by Mongoose today and by Prisma after the flip, so the same test files run on both                                        |                                                                          |
 | 3.3  | **PostgreSQL units of work.** `inTransaction` / `inSession` on a Prisma transaction (an `AsyncLocalStorage` of the transaction client), the money repositories written as raw SQL to the guarantees in `tests/postgres/money-guarantees.test.ts`                              | **Started**: the unit of work and the wallet repository are done (below) |
 | 3.4  | **The flip of the closure** (the 15 models above, their aggregations as SQL), the test-data module pointed at Prisma, the whole integration suite and the walkthrough green on PostgreSQL. **The ADR 0015 gate is judged here**                                               |                                                                          |
-| 3.5  | The remaining models (stage 4 and 5 of the table above, in the order of fewest dependencies), then stage 6                                                                                                                                                                    |                                                                          |
+| 3.5  | The remaining models, then stage 6: Mongoose, MongoDB, the replica-set requirement and `MONGO_URL` are deleted                                                                                                                                                                |                                                                          |
 
 3.1 and 3.2 are worth doing whichever database runs. They are the part of the move that can be proved: the same tests, unchanged, before and after.
 
@@ -225,6 +225,28 @@ Modelled on the owner's AlEemaan project (`src/lib/db.ts`, `db-url.ts`, `tests/s
 Reading it: the **money code and the aggregations** (a few repositories, the part where mistakes cost money) favour Drizzle, because they are SQL that wants to be typed; with Prisma they are raw SQL written carefully and typed by hand. **Everything else**, and most of the 315 calls, favours Prisma, along with consistency with a stack the owner runs and has already tuned for Neon. The money repositories are few and already have tests that pin their behaviour (ADR 0014), so raw SQL there is a manageable cost; if it turned out not to be, those repositories could move to Drizzle without touching any caller.
 
 What that means in practice: the money repositories (wallet, transaction, wallet history, pending history, funding) and the report queries use `$queryRaw` / `$executeRaw` inside `prisma.$transaction`, with typed result shapes written by hand and covered by the ADR 0014 integration tests moved to PostgreSQL; everything else uses the generated client and `include`.
+
+### Stage 3.5 and 6: the last 14 models, and MongoDB is gone (2026-11-26)
+
+The remaining models (settings, use case, data plan, FAQ, contact, API key, activity, idempotency key, setup lock,
+card, manual bank account, JWT token, login attempts) got PostgreSQL repositories in one step, behind the interfaces
+the services already used (`src/server/repositories/postgres/`), and the MongoDB side went at once: no stage was
+left in between, because nothing is deployed and there is no data to carry across. Then everything that existed only
+for MongoDB was deleted:
+
+- `src/server/models/` (all 29 Mongoose models), `src/server/lib/db.ts`'s connection (it is a PostgreSQL health probe now),
+  the `mongoose`, `mongoose-autopopulate` and `mongoose-slug-updater` packages, `MONGO_URL`, the MongoDB service in the compose file and CI, the
+  replica-set requirement ([ADR 0014](adr/0014-money-stays-on-mongodb-with-transactions-postgres-spike-result.md)'s interim) and the
+  Mongoose-versus-schema parity test (its job was to keep two schemas in step; there is one).
+- `pnpm preflight` checks `DATABASE_URL` (a PostgreSQL address, not on this machine) and `DATABASE_URL_POOLED`.
+- The walkthrough, the e2e run and the integration tests start from an empty PostgreSQL database; none of them needs MongoDB.
+
+Things that behave differently on purpose, each with a test: a data plan's prices are text in the API (`"1500"`, `""`
+for a price not set) and numbers in the table; a settings or use-case value that is not a number is refused when it is
+written (it used to be cast, or stored as it was); a person's session on a channel is one row (a newer login
+replaces its token in one upsert); the idempotency key and the setup lock are claimed by one `INSERT ... ON CONFLICT DO
+NOTHING`; a stale idempotency key (older than two days, `expires_at`) is deleted when its own key is used again and, now and then, with all the other stale ones, by the
+requests themselves: there is no time-to-live index and no job to run.
 
 ## Rules that hold in every stage
 

@@ -1,10 +1,11 @@
-import CardModel from "../models/card.model";
+import { postgresCardRepository } from "./postgres/card";
 
 /** Cards a customer saved for paying again. */
-export const cardRepository = {
-	findByUser: (userId: unknown) => CardModel.find({ user: userId }),
+export interface CardRepository {
+	findByUser(userId: unknown): PromiseLike<any[]>;
 	/** The card, only when it is this person's. */
-	findOwned: (userId: unknown, cardId: unknown) =>
-		CardModel.findOne({ user: userId, _id: cardId }),
-	remove: (id: unknown) => CardModel.findByIdAndDelete(id),
-};
+	findOwned(userId: unknown, cardId: unknown): PromiseLike<any>;
+	remove(id: unknown): PromiseLike<any>;
+}
+
+export const cardRepository: CardRepository = postgresCardRepository;

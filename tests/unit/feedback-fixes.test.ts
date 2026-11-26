@@ -8,41 +8,20 @@ const db = vi.hoisted(() => ({
 	rows: [] as any[],
 	saves: [] as any[],
 	mail: vi.fn(),
-	sorts: [] as any[],
+	queries: [] as any[],
 }));
 
-vi.mock("@/server/models/contact.model", () => {
-	class Query {
-		sort(by: unknown) {
-			db.sorts.push(by);
-			return this;
-		}
-		skip() {
-			return this;
-		}
-		limit() {
-			return this;
-		}
-		then(resolve: (v: unknown) => unknown) {
-			return Promise.resolve(db.rows).then(resolve);
-		}
-	}
-	return {
-		default: Object.assign(
-			class {
-				constructor(public d: any) {}
-				save() {
-					db.saves.push(this.d);
-					return Promise.resolve();
-				}
-			},
-			{
-				find: () => new Query(),
-				countDocuments: () => Promise.resolve(db.rows.length),
-			}
-		),
-	};
-});
+vi.mock("@/server/repositories/contact.repository", () => ({
+	contactRepository: {
+		create: async (data: any) => {
+			db.saves.push(data);
+		},
+		page: async (requestQuery: unknown) => {
+			db.queries.push(requestQuery);
+			return { data: db.rows, total: db.rows.length };
+		},
+	},
+}));
 vi.mock("@/server/lib/mailer", () => ({
 	EmailGmail: (...a: unknown[]) => db.mail(...a),
 }));
@@ -61,7 +40,7 @@ beforeEach(() => {
 	vi.clearAllMocks();
 	db.rows = [{ fullname: "Ada", message: "hi" }];
 	db.saves.length = 0;
-	db.sorts.length = 0;
+	db.queries.length = 0;
 });
 
 describe("ISS-0005: the agent's feedback list works", () => {
@@ -72,7 +51,8 @@ describe("ISS-0005: the agent's feedback list works", () => {
 		expect(r.status).toBe(200);
 		expect(r.body.data).toEqual(db.rows);
 		expect(r.body.paginate).toBeDefined();
-		expect(db.sorts).toEqual(["-createdAt"]); // newest first, like the other lists
+		// newest first, like the other lists, is the repository's job (tests/postgres/config-records-repositories.test.ts)
+		expect(db.queries).toEqual([{ page: "1", limit: "10" }]);
 	});
 });
 

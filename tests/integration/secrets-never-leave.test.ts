@@ -9,7 +9,6 @@ import {
 } from "vitest";
 import bcrypt from "bcryptjs";
 import jwt from "jsonwebtoken";
-import mongoose from "mongoose";
 import { dataModel } from "../support/data";
 
 // ISS-0050: the airtime conversion list sent every person's whole user record (password hash, BVN, ...). These
@@ -18,11 +17,6 @@ import { dataModel } from "../support/data";
 // key) and assert that NOTHING any endpoint answers contains one of them, wherever a user record is read,
 // populated or echoed. A new populate that forgets its field list, or a new endpoint that answers with a user
 // document, fails here.
-const DB = `arena_it_secrets_${process.pid}`;
-vi.stubEnv(
-	"MONGO_URL",
-	`${process.env.IT_MONGO_URL ?? "mongodb://127.0.0.1:27018"}/${DB}`
-);
 vi.stubEnv("ACCESS_TOKEN_SECRET", "it-secret-it-secret-it-secret-0123456789");
 vi.stubEnv("AGENT_ACCOUNT_NAME", "DataArena");
 vi.stubEnv("MAIL_USER", "inbox@example.test");
@@ -67,8 +61,6 @@ const models = () => [
 
 beforeAll(async () => {
 	({ handleApi } = await import("@/server/http/app"));
-	const { default: connectDB } = await import("@/server/lib/db");
-	await connectDB();
 	User = await dataModel("user");
 	Wallet = await dataModel("wallet");
 	Transaction = await dataModel("transaction");
@@ -85,10 +77,7 @@ beforeAll(async () => {
 	UseCase = await dataModel("use-case");
 	for (const m of models()) await m.init();
 });
-afterAll(async () => {
-	await mongoose.connection.dropDatabase();
-	await mongoose.disconnect();
-});
+afterAll(async () => {});
 beforeEach(async () => {
 	for (const m of models()) await m.deleteMany({});
 	sendMail.mockReset();

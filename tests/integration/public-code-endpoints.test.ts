@@ -8,16 +8,10 @@ import {
 	vi,
 } from "vitest";
 import bcrypt from "bcryptjs";
-import mongoose from "mongoose";
 import { dataModel } from "../support/data";
 
 // ISS-0056, ISS-0057, ISS-0058: the open endpoints that take or send an e-mailed code, driven through the real
 // dispatcher (validators, limiter, handler) against a real MongoDB.
-const DB = `arena_it_public_codes_${process.pid}`;
-vi.stubEnv(
-	"MONGO_URL",
-	`${process.env.IT_MONGO_URL ?? "mongodb://127.0.0.1:27018"}/${DB}`
-);
 vi.stubEnv("ACCESS_TOKEN_SECRET", "it-secret-it-secret-it-secret-0123456789");
 vi.stubEnv("AGENT_ACCOUNT_NAME", "DataArena");
 vi.stubEnv("MAIL_USER", "inbox@example.test");
@@ -36,17 +30,12 @@ const PASSWORD_HASH = bcrypt.hashSync("Old#Passw0rd-1", 4);
 beforeAll(async () => {
 	({ handleApi } = await import("@/server/http/app"));
 	({ resetCodeLimits } = await import("@/server/lib/code-limits"));
-	const { default: connectDB } = await import("@/server/lib/db");
-	await connectDB();
 	User = await dataModel("user");
 	Wallet = await dataModel("wallet");
 	UseCase = await dataModel("use-case");
 	for (const m of [User, Wallet, UseCase]) await m.init();
 });
-afterAll(async () => {
-	await mongoose.connection.dropDatabase();
-	await mongoose.disconnect();
-});
+afterAll(async () => {});
 beforeEach(async () => {
 	for (const m of [User, Wallet, UseCase]) await m.deleteMany({});
 	sendMail.mockReset();

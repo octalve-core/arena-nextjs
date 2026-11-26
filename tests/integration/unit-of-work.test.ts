@@ -8,17 +8,12 @@ import {
 	it,
 	vi,
 } from "vitest";
-import mongoose from "mongoose";
 import { dataModel } from "../support/data";
+import { ObjectId } from "../support/object-id";
 
 // ADR 0014: a change to money and its records is ONE unit of work, kept together or not at all. That is a
 // promise the database keeps, so it is tested against a real MongoDB replica set (`pnpm db:up`): a failure is
 // injected after each step, and requests are made at the same moment.
-const DB = `arena_it_unit_of_work_${process.pid}`;
-vi.stubEnv(
-	"MONGO_URL",
-	`${process.env.IT_MONGO_URL ?? "mongodb://127.0.0.1:27018"}/${DB}`
-);
 
 type Repos = {
 	walletRepository: typeof import("@/server/repositories/wallet.repository").walletRepository;
@@ -36,8 +31,8 @@ let converter: typeof import("@/server/modules/airtime/airtime-converter.service
 let Request: any, Conversion: any, UseCase: any;
 let Wallet: any, Transaction: any, History: any, Pending: any, User: any;
 
-const ada = new mongoose.Types.ObjectId();
-const bola = new mongoose.Types.ObjectId();
+const ada = new ObjectId();
+const bola = new ObjectId();
 const person = (_id: unknown, name: string, n: number) => ({
 	_id,
 	firstName: name,
@@ -49,8 +44,6 @@ const person = (_id: unknown, name: string, n: number) => ({
 });
 
 beforeAll(async () => {
-	const { default: connectDB } = await import("@/server/lib/db");
-	await connectDB();
 	({ inTransaction } = await import("@/server/lib/transaction"));
 	repos = {
 		...(await import("@/server/repositories/wallet.repository")),
@@ -85,10 +78,7 @@ beforeAll(async () => {
 	])
 		await model.init();
 });
-afterAll(async () => {
-	await mongoose.connection.dropDatabase();
-	await mongoose.disconnect();
-});
+afterAll(async () => {});
 beforeEach(async () => {
 	for (const model of [
 		Wallet,
@@ -510,9 +500,9 @@ describe("money coming in from a payment provider (ISS-0041)", () => {
 	});
 
 	it("a funding for a person with no wallet is refused and writes nothing", async () => {
-		await expect(
-			fund("R6", { userId: new mongoose.Types.ObjectId() })
-		).rejects.toThrow(/wallet not found/);
+		await expect(fund("R6", { userId: new ObjectId() })).rejects.toThrow(
+			/wallet not found/
+		);
 		expect(await counts()).toMatchObject({ histories: 0, pendings: 0 });
 	});
 
@@ -599,10 +589,6 @@ describe("the provider's webhooks, signed, delivered more than once (ISS-0041)",
 		expect((await walletOf(ada)).available).toBe(3500); // 1000 + NGN 2,500, once
 		expect(await counts()).toMatchObject({ histories: 1, pendings: 1 });
 		vi.unstubAllEnvs();
-		vi.stubEnv(
-			"MONGO_URL",
-			`${process.env.IT_MONGO_URL ?? "mongodb://127.0.0.1:27018"}/${DB}`
-		);
 	});
 
 	it("Monnify: a payment into the wallet delivered three times at the same moment credits once", async () => {

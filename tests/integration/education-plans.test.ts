@@ -7,17 +7,12 @@ import {
 	it,
 	vi,
 } from "vitest";
-import mongoose from "mongoose";
 import { dataModel } from "../support/data";
+import { ObjectId } from "../support/object-id";
 
 // ADR 0015, stage 1: the education price list (and the provider's lists shown beside it) is read and changed
 // through repositories. These tests drive the real controllers against a real MongoDB (only the provider's
 // answer is stood in for), and were written (and passed) BEFORE the move.
-const DB = `arena_it_education_plans_${process.pid}`;
-vi.stubEnv(
-	"MONGO_URL",
-	`${process.env.IT_MONGO_URL ?? "mongodb://127.0.0.1:27018"}/${DB}`
-);
 vi.stubEnv("ACCESS_TOKEN_SECRET", "it-secret-it-secret-it-secret-0123456789");
 
 const axiosGet = vi.fn();
@@ -31,8 +26,6 @@ let ApiResponse: typeof import("@/server/http/response").ApiResponse;
 let Plan: any, Content: any;
 
 beforeAll(async () => {
-	const { default: connectDB } = await import("@/server/lib/db");
-	await connectDB();
 	controller = await import("@/server/modules/education/education.controller");
 	direct = await import("@/server/modules/direct/direct.controller");
 	({ ApiResponse } = await import("@/server/http/response"));
@@ -55,10 +48,7 @@ beforeAll(async () => {
 		referralCode: "BOSSEDU",
 	});
 });
-afterAll(async () => {
-	await mongoose.connection.dropDatabase();
-	await mongoose.disconnect();
-});
+afterAll(async () => {});
 beforeEach(async () => {
 	for (const m of [Plan, Content]) await m.deleteMany({});
 	axiosGet.mockReset();
@@ -80,7 +70,7 @@ const call = async (
 			userDomain: "live",
 			deviceInfo: { os: "test" },
 			headers: {},
-			user: { _id: new mongoose.Types.ObjectId(), privilege: "user" },
+			user: { _id: new ObjectId(), privilege: "user" },
 			...req,
 		},
 		res
@@ -90,13 +80,13 @@ const call = async (
 };
 const boss = {
 	user: {
-		_id: new mongoose.Types.ObjectId(),
+		_id: new ObjectId(),
 		privilege: "agent",
 		isAdmin: true,
 	},
 };
 const person = (privilege: string, extra: object = {}) => ({
-	user: { _id: new mongoose.Types.ObjectId(), privilege, ...extra },
+	user: { _id: new ObjectId(), privilege, ...extra },
 });
 const file = (extra: object = {}) => ({
 	id: "cloud-1",
@@ -114,7 +104,7 @@ const plan = (extra: object = {}) =>
 		topuserPrice: "2700",
 		...extra,
 	});
-const oid = () => String(new mongoose.Types.ObjectId());
+const oid = () => String(new ObjectId());
 
 describe("creating a plan (createEducationPlan)", () => {
 	const create = (body: object, who = boss) =>

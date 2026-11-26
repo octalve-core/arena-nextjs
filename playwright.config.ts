@@ -35,10 +35,6 @@ export default defineConfig({
 				? {
 						DATABASE_URL: process.env.E2E_DATABASE_URL,
 						DATABASE_URL_POOLED: "",
-						// the sites, contacts and other records not moved yet are still MongoDB's
-						MONGO_URL:
-							process.env.E2E_MONGO_URL ??
-							"mongodb://127.0.0.1:27018/data-arena-e2e",
 						ACCESS_TOKEN_SECRET: "e2e-only-secret-never-use-in-production-0000",
 					}
 				: {}),

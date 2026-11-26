@@ -12,7 +12,6 @@
 //     connection for its whole length (so the lock is safe behind Neon's pooler, which works in transaction mode).
 //   - Several writes that must stand or fall together are ONE `$transaction`: an error anywhere rolls all of it back.
 import { beforeEach, describe, expect, it } from "vitest";
-import mongoose from "mongoose";
 import {
 	Prisma,
 	db,
@@ -21,6 +20,7 @@ import {
 	newId,
 	resetDatabase,
 } from "../support/postgres";
+import { ObjectId } from "../support/object-id";
 
 const money = (value: number | string) => new Prisma.Decimal(value);
 
@@ -434,7 +434,7 @@ describe("(e) money is exact", () => {
 
 describe("(f) ids are text, and references are checked", () => {
 	it("a row takes a 24-character id from newId() or from an ObjectId, and gives the same text back", async () => {
-		const fromMongo = new mongoose.Types.ObjectId().toString();
+		const fromMongo = new ObjectId().toString();
 		const mine = newId();
 		const a = await insertUser({ id: mine });
 		const b = await insertUser({ id: fromMongo });
