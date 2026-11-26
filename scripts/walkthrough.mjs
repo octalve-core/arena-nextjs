@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// pnpm walkthrough [--fast] [--skip-build] [--keep-up] [--up]
+// pnpm walkthrough [--fast] [--skip-build] [--keep-up] [--up] [--postgres]
 //
 // Runs the full walkthrough from a FRESH, EMPTY database against a PRODUCTION build:
 //   1. Mongo up (docker) and the walkthrough database dropped
@@ -13,6 +13,8 @@
 //   --up          development: (re)build, start the mock provider and the app and leave them running with the data
 //                 that is already in the database; no reset, no run. For writing one chapter at a time with
 //                 `pnpm walkthrough:scratch`. NEVER used for the final run.
+//   --postgres    the core records (people, wallets, money, notifications, ...) live in PostgreSQL
+//                 (DATA_STORE_CORE=postgres, ADR 0015 stage 3.4): a database of its own, dropped and migrated first
 //   --fast        iteration loop: keep the servers up between runs and empty the collections instead of dropping the
 //                 database (indexes survive). NEVER used for the final run.
 import { spawn, spawnSync } from "node:child_process";
@@ -31,6 +33,9 @@ const CERTS = path.join(
 	"out/walkthrough/_certs"
 );
 const DB = "data-arena_walkthrough";
+const POSTGRES = args.has("--postgres") || process.env.WT_CORE === "postgres";
+const PG_DB = "data_arena_walkthrough";
+const PG_PORT = process.env.ARENA_PG_PORT?.trim() || "5433";
 const stamp = new Date().toISOString().replace(/[:.]/g, "-");
 
 export const env = {
@@ -43,6 +48,13 @@ export const env = {
 	ACCESS_TOKEN_SECRET:
 		"walkthrough-only-secret-0123456789abcdef-never-production",
 	MONGO_URL: `mongodb://127.0.0.1:27018/${DB}`,
+	...(POSTGRES
+		? {
+				DATA_STORE_CORE: "postgres",
+				DATABASE_URL: `postgresql://arena:arena@127.0.0.1:${PG_PORT}/${PG_DB}`,
+				DATABASE_URL_POOLED: "", // never a hosted address for a walkthrough
+			}
+		: { DATA_STORE_CORE: "mongo" }),
 	PORT: String(APP_PORT),
 	BACKEND_ENDPOINT: `http://127.0.0.1:${APP_PORT}`,
 	DASHBOARD_ENDPOINT: `http://127.0.0.1:${APP_PORT}`,
@@ -140,6 +152,50 @@ if (args.has("--up")) {
 } else {
 	const r = mongosh(`db.getSiblingDB("${DB}").dropDatabase().ok`);
 	console.log(`database ${DB} dropped (${r.stdout.trim()})`);
+}
+
+if (POSTGRES && !args.has("--up") && !(args.has("--fast") && serversUp)) {
+	// A database of its own, made new: the migrations as they are deployed, nothing carried over from an earlier run.
+	const psql = sql =>
+		spawnSync(
+			"docker",
+			[
+				"exec",
+				"arena-postgres",
+				"psql",
+				"-U",
+				"arena",
+				"-d",
+				"postgres",
+				"-v",
+				"ON_ERROR_STOP=1",
+				"-c",
+				sql,
+			],
+			{ cwd: root, stdio: "inherit" }
+		);
+	psql(`DROP DATABASE IF EXISTS ${PG_DB} WITH (FORCE)`);
+	if (psql(`CREATE DATABASE ${PG_DB}`).status !== 0)
+		throw new Error("could not create the walkthrough PostgreSQL database");
+	const migrated = sh("pnpm", ["exec", "prisma", "migrate", "deploy"]);
+	if (migrated.status !== 0) throw new Error("prisma migrate deploy failed");
+	console.log(`postgres ${PG_DB} created and migrated (port ${PG_PORT})`);
+} else if (POSTGRES && args.has("--fast") && serversUp) {
+	spawnSync(
+		"docker",
+		[
+			"exec",
+			"arena-postgres",
+			"psql",
+			"-U",
+			"arena",
+			"-d",
+			PG_DB,
+			"-c",
+			"DO $$ DECLARE t text; BEGIN FOR t IN SELECT tablename FROM pg_tables WHERE schemaname='public' AND tablename<>'_prisma_migrations' LOOP EXECUTE format('TRUNCATE %I RESTART IDENTITY CASCADE', t); END LOOP; END $$",
+		],
+		{ cwd: root, stdio: "inherit" }
+	);
 }
 
 // ---- 2. build ---------------------------------------------------------------------------------------------------

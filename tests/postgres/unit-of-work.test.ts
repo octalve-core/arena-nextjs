@@ -132,8 +132,8 @@ describe("inTransaction on PostgreSQL", () => {
 		await inTransaction(async () => {
 			const tx = currentTransaction();
 			expect(tx).toBeDefined();
-			expect(exec()).toBe(tx);
-			expect(exec()).not.toBe(plain);
+			expect(Object.is(exec(), tx)).toBe(true);
+			expect(Object.is(exec(), plain)).toBe(false);
 		});
 		expect(exec()).toBe(plain);
 		expect(currentTransaction()).toBeUndefined();
@@ -160,7 +160,7 @@ describe("inTransaction on PostgreSQL", () => {
 			)
 		);
 		expect(seen).toHaveLength(2);
-		expect(seen[0]).not.toBe(seen[1]);
+		expect(Object.is(seen[0], seen[1])).toBe(false);
 		expect(await balance(a.userId!)).toBe(20);
 		expect(await balance(b.userId!)).toBe(20);
 	});

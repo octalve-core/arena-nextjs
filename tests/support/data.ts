@@ -44,5 +44,11 @@ const loaders = {
 export type DataModelName = keyof typeof loaders;
 
 /** The model of a table by the name of its file in `src/server/models` (without `.model.ts`). */
-export const dataModel = async (name: DataModelName): Promise<any> =>
-	(await loaders[name]()).default;
+export const dataModel = async (name: DataModelName): Promise<any> => {
+	// With the core on PostgreSQL (DATA_STORE_CORE=postgres) the 15 core models are the tables, behind the same calls.
+	if (process.env.DATA_STORE_CORE?.trim() === "postgres") {
+		const { CORE_MODELS, postgresModel } = await import("./postgres-models");
+		if (CORE_MODELS.includes(name)) return postgresModel(name);
+	}
+	return (await loaders[name]()).default;
+};
