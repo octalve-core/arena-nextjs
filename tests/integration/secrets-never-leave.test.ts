@@ -81,8 +81,6 @@ afterAll(async () => {});
 beforeEach(async () => {
 	for (const m of models()) await m.deleteMany({});
 	sendMail.mockReset();
-	const { client } = await import("@/server/lib/cache");
-	client.flushAll();
 });
 
 let ip = 0;

@@ -18,7 +18,6 @@ import { walletRepository } from "../../repositories/wallet.repository";
 import { openWallet } from "../wallet/wallet.service";
 import axios from "axios";
 import { isValidObjectId } from "../../middleware/auth";
-import { client } from "../../lib/cache";
 import { paystackBaseUrl } from "../../lib/paystack";
 import { PASSWORD_RULE, passwordProblem } from "../../../shared/password";
 import { coundownTimer } from "../../lib/countdown";
@@ -1278,12 +1277,6 @@ export const getUsers = async (req: ApiRequest, res: ApiResponse) => {
 			search,
 		};
 
-		let success = client.set(
-			`${req?.method}${req?.originalUrl}${req?.user?._id}`,
-			main,
-			60 * 60 * 5
-		);
-
 		res.json(main);
 	} catch (error) {
 		return res.status(500).json({
@@ -1355,12 +1348,6 @@ export const getUserTotalAmount = async (req: ApiRequest, res: ApiResponse) => {
 			referral,
 		};
 
-		let success = client.set(
-			`${req?.method}${req?.originalUrl}${req?.user?._id}`,
-			main,
-			60 * 60 * 5
-		);
-
 		res.json(main);
 	} catch (error) {
 		return res.status(500).json({
@@ -1427,12 +1414,6 @@ export const getUsersWalletPurchase = async (
 			msg: `${findThisIn?.lastName} ${type} history retrieved successfully`,
 			data: type === "wallet" ? walletHistory : purchaseHistory,
 		};
-
-		let success = client.set(
-			`${req?.method}${req?.originalUrl}${req?.user?._id}`,
-			main,
-			60 * 60 * 5
-		);
 
 		res.json(main);
 	} catch (error) {
@@ -1988,12 +1969,6 @@ export const getAllUsers = async (req: ApiRequest, res: ApiResponse) => {
 			data: totalData,
 			search,
 		};
-
-		let success = client.set(
-			`${req?.method}${req?.originalUrl}${req?.user?._id}`,
-			main,
-			60 * 60 * 5
-		);
 
 		res.json(main);
 	} catch (error) {
