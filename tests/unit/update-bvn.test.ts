@@ -14,23 +14,19 @@ const s = vi.hoisted(() => ({
 	axiosPut: vi.fn(),
 }));
 
-vi.mock("@/server/models/user.model", () => ({
-	default: {
-		findOne: async (q: any) =>
-			s.users.find(
-				u =>
-					u.bvn === q.bvn &&
-					(!q._id?.$ne || String(u._id) !== String(q._id.$ne))
-			) ?? null,
-		findByIdAndUpdate: async (id: string, update: any) => {
+vi.mock("@/server/repositories/user.repository", () => ({
+	userRepository: {
+		findByBvnExcept: async (bvn: string, id: unknown) =>
+			s.users.find(u => u.bvn === bvn && String(u._id) !== String(id)) ?? null,
+		setBvn: async (id: string, bvn: string) => {
 			const user = s.users.find(u => u._id === id);
-			if (user) Object.assign(user, update);
+			if (user) user.bvn = bvn;
 			return user;
 		},
 	},
 }));
-vi.mock("@/server/models/wallet.model", () => ({
-	default: { findOne: async () => s.wallet },
+vi.mock("@/server/repositories/wallet.repository", () => ({
+	walletRepository: { findByUser: async () => s.wallet },
 }));
 vi.mock("axios", () => ({
 	default: { post: s.axiosPost, put: s.axiosPut, get: vi.fn() },
