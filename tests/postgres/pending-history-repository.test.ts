@@ -39,13 +39,11 @@ const world: PendingWorld = {
 };
 
 beforeAll(async () => {
-	process.env.DATA_STORE_CORE = "postgres";
 	({ pendingHistoryRepository: repo } =
 		await import("@/server/repositories/pending-history.repository"));
 	({ disconnectPrisma } = await import("@/server/lib/prisma"));
 });
 afterAll(async () => {
-	delete process.env.DATA_STORE_CORE;
 	await disconnectPrisma();
 });
 beforeEach(resetDatabase);

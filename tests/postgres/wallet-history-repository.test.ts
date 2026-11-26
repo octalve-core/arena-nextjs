@@ -58,13 +58,11 @@ const world: HistoryWorld = {
 };
 
 beforeAll(async () => {
-	process.env.DATA_STORE_CORE = "postgres";
 	({ walletHistoryRepository: repo } =
 		await import("@/server/repositories/wallet-history.repository"));
 	({ disconnectPrisma } = await import("@/server/lib/prisma"));
 });
 afterAll(async () => {
-	delete process.env.DATA_STORE_CORE;
 	await disconnectPrisma();
 });
 beforeEach(resetDatabase);

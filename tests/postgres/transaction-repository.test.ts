@@ -33,13 +33,11 @@ const world: TransactionWorld = {
 };
 
 beforeAll(async () => {
-	process.env.DATA_STORE_CORE = "postgres";
 	({ transactionRepository: repo } =
 		await import("@/server/repositories/transaction.repository"));
 	({ disconnectPrisma } = await import("@/server/lib/prisma"));
 });
 afterAll(async () => {
-	delete process.env.DATA_STORE_CORE;
 	await disconnectPrisma();
 });
 beforeEach(resetDatabase);
