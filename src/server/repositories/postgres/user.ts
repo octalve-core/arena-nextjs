@@ -142,6 +142,9 @@ const WRITES = {
 } as const;
 const columns = (data: Record<string, any>) => writeColumns(data, WRITES);
 
+/** What `updateProfile` may set. */
+const PROFILE_FIELDS = ["firstName", "lastName", "bio", "gender"];
+
 /** `Ünal-Smith Émeka` -> `uenal-smith-emeka`: the text of a slug (lower case, letters and digits, single hyphens). */
 const slugify = (text: string): string =>
 	text
@@ -450,7 +453,18 @@ export const postgresUserRepository: UserRepository = {
 	setToken: (id, token) => change(id, { token }, false),
 	setPassword: (id, password) => change(id, { password }, true),
 	setAvatar: (id, contentId) => change(id, { avatar: contentId }, false),
-	updateProfile: (id, patch) => change(id, patch as any, false),
+	// Only what a person may change about themselves: a patch that names a privilege, a password or a flag is not
+	// passed on, whoever built it.
+	updateProfile: (id, patch) =>
+		change(
+			id,
+			Object.fromEntries(
+				Object.entries(patch as Record<string, unknown>).filter(([key]) =>
+					PROFILE_FIELDS.includes(key)
+				)
+			),
+			false
+		),
 	setStatus: (id, active) =>
 		change(
 			id,

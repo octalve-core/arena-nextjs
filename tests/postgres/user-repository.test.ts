@@ -159,9 +159,9 @@ describe("what PostgreSQL adds", () => {
 
 	it("a date must be a date", async () => {
 		const user = await person();
-		await expect(
-			repo.updateProfile(user._id, { lastVisited: "not a date" })
-		).rejects.toThrow(/must be a date/);
+		await expect(person({ lastVisited: "not a date" })).rejects.toThrow(
+			/must be a date/
+		);
 		expect(await repo.touchLastVisited(user._id)).not.toBeNull();
 	});
 
@@ -213,5 +213,34 @@ describe("what PostgreSQL adds", () => {
 	it("insertUser (the test helper) makes people the repository can read", async () => {
 		const row = await insertUser();
 		expect((await repo.findById(row.id)).email).toBe(row.email);
+	});
+});
+
+describe("what a profile update can change", () => {
+	it("only the person's own details: a patch that names a privilege, a password or a flag changes none of them", async () => {
+		const made = await insertUser({
+			privilege: "user",
+			password: "hashed-original",
+			isAdmin: false,
+		});
+		await repo.updateProfile(made.id, {
+			bio: "new bio",
+			firstName: "Nia",
+			privilege: "agent",
+			password: "attacker-chosen",
+			isAdmin: true,
+			status: false,
+			token: "x",
+		});
+		const row = await db.user.findUniqueOrThrow({ where: { id: made.id } });
+		expect(row).toMatchObject({
+			bio: "new bio",
+			firstName: "Nia",
+			privilege: "user",
+			password: "hashed-original",
+			isAdmin: false,
+			status: made.status, // as it was
+		});
+		expect(row.token).not.toBe("x");
 	});
 });

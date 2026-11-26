@@ -12,10 +12,16 @@ import { idOf } from "../ids";
  * the column itself rounds), never a JavaScript double carried into the database. A value that is not a finite number
  * is refused rather than written as NaN or Infinity.
  */
+/** The first amount a `numeric(14,2)` column cannot hold. */
+export const MAX_AMOUNT = 1e12;
+
 export const money = (amount: unknown): Prisma.Decimal => {
 	const n = typeof amount === "string" ? Number(amount) : (amount as number);
 	if (typeof n !== "number" || !Number.isFinite(n))
 		throw new TypeError("An amount must be a finite number");
+	// numeric(14,2) holds 12 digits before the point: a larger amount is refused here, in words, not by the database
+	if (Math.abs(n) >= MAX_AMOUNT)
+		throw new RangeError("An amount is larger than the system holds");
 	return new Prisma.Decimal(n).toDecimalPlaces(2, Prisma.Decimal.ROUND_HALF_UP);
 };
 
