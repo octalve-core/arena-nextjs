@@ -7,18 +7,13 @@ import {
 	it,
 	vi,
 } from "vitest";
-import mongoose from "mongoose";
 import { dataModel } from "../support/data";
+import { ObjectId } from "../support/object-id";
 
 // ADR 0015, stage 1: the rest of wallet.controller (the Cebiz, Paystack, Monnify and Flutterwave webhooks, the
 // card-payment follow-up, withdrawals, wallet accounts, payment references) reaches the database only through
 // repositories. Real MongoDB, real controller, signed requests; the payment providers are stand-ins. The
 // provider-agnostic money rules (credit once, atomic) are in unit-of-work.test.ts; these check each entry point.
-const DB = `arena_it_wallet_funding_paths_${process.pid}`;
-vi.stubEnv(
-	"MONGO_URL",
-	`${process.env.IT_MONGO_URL ?? "mongodb://127.0.0.1:27018"}/${DB}`
-);
 vi.stubEnv("ACCESS_TOKEN_SECRET", "it-secret-it-secret-it-secret-0123456789");
 vi.stubEnv("PAYSTACK_KEY", "sk_it");
 vi.stubEnv("MONNIFY_SECRET_KEY", "mk_it");
@@ -90,8 +85,8 @@ vi.mock("flutterwave-node-v3", () => ({
 	},
 }));
 
-const ada = new mongoose.Types.ObjectId();
-const boss = new mongoose.Types.ObjectId();
+const ada = new ObjectId();
+const boss = new ObjectId();
 let controller: typeof import("@/server/modules/wallet/wallet.controller");
 let ApiResponse: typeof import("@/server/http/response").ApiResponse;
 let hmacSha512: typeof import("@/server/lib/webhook").hmacSha512;
@@ -103,8 +98,6 @@ let Wallet: any,
 	Notification: any;
 
 beforeAll(async () => {
-	const { default: connectDB } = await import("@/server/lib/db");
-	await connectDB();
 	controller = await import("@/server/modules/wallet/wallet.controller");
 	({ ApiResponse } = await import("@/server/http/response"));
 	({ hmacSha512 } = await import("@/server/lib/webhook"));
@@ -117,10 +110,7 @@ beforeAll(async () => {
 	for (const m of [Wallet, History, Pending, UseCase, User, Notification])
 		await m.init();
 });
-afterAll(async () => {
-	await mongoose.connection.dropDatabase();
-	await mongoose.disconnect();
-});
+afterAll(async () => {});
 beforeEach(async () => {
 	for (const m of [Wallet, History, Pending, UseCase, User, Notification])
 		await m.deleteMany({});

@@ -7,17 +7,11 @@ import {
 	it,
 	vi,
 } from "vitest";
-import mongoose from "mongoose";
 import { dataModel } from "../support/data";
 
 // ADR 0015, stage 1: the dashboards' numbers (sales summaries, wallet totals, funding by provider) are computed
 // in repositories. These tests fix what they answer on a known data set, against a real MongoDB, so the stage 4
 // rewrite as SQL has something to be held to.
-const DB = `arena_it_wallet_stats_${process.pid}`;
-vi.stubEnv(
-	"MONGO_URL",
-	`${process.env.IT_MONGO_URL ?? "mongodb://127.0.0.1:27018"}/${DB}`
-);
 vi.stubEnv("ACCESS_TOKEN_SECRET", "it-secret-it-secret-it-secret-0123456789");
 vi.stubEnv("MONNIFY_SECRET_KEY", "");
 vi.stubEnv("CEBIZ_API_KEY", "");
@@ -28,8 +22,6 @@ let User: any, Transaction: any, WalletHistory: any, PendingHistory: any;
 let Wallet: any;
 
 beforeAll(async () => {
-	const { default: connectDB } = await import("@/server/lib/db");
-	await connectDB();
 	controller = await import("@/server/modules/wallet/wallet.controller");
 	({ ApiResponse } = await import("@/server/http/response"));
 	User = await dataModel("user");
@@ -40,10 +32,7 @@ beforeAll(async () => {
 	for (const m of [User, Transaction, WalletHistory, PendingHistory, Wallet])
 		await m.init();
 });
-afterAll(async () => {
-	await mongoose.connection.dropDatabase();
-	await mongoose.disconnect();
-});
+afterAll(async () => {});
 beforeEach(async () => {
 	for (const m of [User, Transaction, WalletHistory, PendingHistory, Wallet])
 		await m.deleteMany({});

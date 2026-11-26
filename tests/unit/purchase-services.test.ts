@@ -71,14 +71,16 @@ vi.mock("@/server/repositories/wallet-history.repository", async () => {
 		},
 	};
 });
-vi.mock("@/server/models/settings.model", () => ({
-	default: { find: async () => s.settings },
+vi.mock("@/server/repositories/config.repository", () => ({
+	configRepository: {
+		useCase: async () => s.usecase?.[0],
+		useCases: async () => s.usecase,
+		settings: async () => s.settings?.[0],
+		settingsList: async () => s.settings,
+	},
 }));
-vi.mock("@/server/models/use-case.model", () => ({
-	default: { find: async () => s.usecase },
-}));
-vi.mock("@/server/models/data-plan.model", () => ({
-	default: { findOne: async () => s.ownPlan },
+vi.mock("@/server/repositories/data-plan.repository", () => ({
+	dataPlanRepository: { findByNetworkAndPlan: async () => s.ownPlan },
 }));
 vi.mock("@/server/repositories/referral.repository", () => ({
 	referralRepository: { findByUser: async () => s.referral },

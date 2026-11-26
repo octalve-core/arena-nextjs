@@ -36,54 +36,33 @@ export const preflight = (env: Env): PreflightCheck[] => {
 		);
 	else add("secret", "ok", "ACCESS_TOKEN_SECRET is set and long enough");
 
-	// 2. the database
-	const url = env.MONGO_URL?.trim() ?? "";
-	if (!url) add("database", "fail", "MONGO_URL is not set");
-	else if (!/^mongodb(\+srv)?:\/\//.test(url))
+	// 2. the database (ADR 0015): PostgreSQL. The direct address is for the migrations and the command line; the
+	// running app uses the pooled one when it is set. The messages are db-url.ts's: they name the variable and never
+	// repeat an address.
+	let problem: string | null = null;
+	try {
+		directDatabaseUrl(env);
+		runtimeDatabaseUrl(env);
+	} catch (error) {
+		problem = (error as Error).message;
+	}
+	const addresses = [env.DATABASE_URL, env.DATABASE_URL_POOLED].filter(
+		(v): v is string => !!v?.trim()
+	);
+	if (problem) add("database", "fail", problem);
+	else if (addresses.some(a => /(127\.0\.0\.1|localhost)/.test(a)))
 		add(
 			"database",
 			"fail",
-			"MONGO_URL must start with mongodb:// or mongodb+srv://"
+			"DATABASE_URL points at this machine: use the hosted database"
 		);
-	else if (/(127\.0\.0\.1|localhost)/.test(url))
-		add(
-			"database",
-			"fail",
-			"MONGO_URL points at this machine: use the hosted database"
-		);
-	else if (url.startsWith("mongodb+srv://") || /replicaSet=/i.test(url))
-		add("database", "ok", "MONGO_URL names a hosted database (a replica set)");
-	else
+	else if (!has(env, "DATABASE_URL_POOLED"))
 		add(
 			"database",
 			"warn",
-			"MONGO_URL does not say it is a replica set (mongodb+srv://, or replicaSet=...): changes to money need transactions, which a standalone server refuses"
+			"DATABASE_URL_POOLED is not set: the running app will use the direct address. On Neon, give it the pooler's address (the -pooler host) so serverless instances share connections"
 		);
-
-	// 2b. PostgreSQL (ADR 0015): optional until the last stage of the move, but an address that is given must be usable.
-	// The messages are db-url.ts's: they name the variable and never repeat an address.
-	if (has(env, "DATABASE_URL") || has(env, "DATABASE_URL_POOLED")) {
-		let problem: string | null = null;
-		try {
-			if (has(env, "DATABASE_URL")) directDatabaseUrl(env);
-			runtimeDatabaseUrl(env);
-		} catch (error) {
-			problem = (error as Error).message;
-		}
-		if (problem) add("postgres", "fail", problem);
-		else if (!has(env, "DATABASE_URL"))
-			add(
-				"postgres",
-				"warn",
-				"DATABASE_URL_POOLED is set without DATABASE_URL: the migrations and the command line need the direct address. The app still runs on MongoDB (MONGO_URL) until the last stage of the PostgreSQL move, and does not read either"
-			);
-		else
-			add(
-				"postgres",
-				"warn",
-				"DATABASE_URL is a valid PostgreSQL address, but the app still runs on MongoDB (MONGO_URL) until the last stage of the PostgreSQL move (docs/postgres-migration.md): nothing reads it yet"
-			);
-	}
+	else add("database", "ok", "DATABASE_URL and DATABASE_URL_POOLED are set");
 
 	// 3. nothing meant for development may be on
 	if (devToolsEnabled(env))

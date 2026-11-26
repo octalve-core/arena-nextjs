@@ -1,15 +1,11 @@
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
-import mongoose from "mongoose";
 import { dataModel } from "../support/data";
 
 // The whole first-run chain, in-process, against a real MongoDB in a throwaway database:
 // setup -> activation PIN in the dev inbox -> activation -> generated password in the inbox -> login.
-const DB = `arena_it_first_run_${process.pid}`;
-const MONGO = `${process.env.IT_MONGO_URL ?? "mongodb://127.0.0.1:27018"}/${DB}`;
 const TOKEN = "integration-setup-token";
 
 vi.stubEnv("APP_ENV", "development");
-vi.stubEnv("MONGO_URL", MONGO);
 vi.stubEnv("SETUP_TOKEN", TOKEN);
 vi.stubEnv("ACCESS_TOKEN_SECRET", "integration-only-secret-0123456789abcdef");
 vi.stubEnv("AGENT_ACCOUNT_NAME", "DataArena");
@@ -55,10 +51,7 @@ beforeAll(async () => {
 	await Promise.all([Wallet.init(), User.init()]);
 });
 
-afterAll(async () => {
-	await mongoose.connection.dropDatabase();
-	await mongoose.disconnect();
-});
+afterAll(async () => {});
 
 describe("first-run setup on an empty database", () => {
 	it("says setup is needed and what it takes", async () => {

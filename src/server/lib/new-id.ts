@@ -2,8 +2,7 @@ import { randomBytes } from "node:crypto";
 
 /**
  * A new row's id on PostgreSQL (ADR 0015, rule 3): 24 lowercase hexadecimal characters laid out as an ObjectId is, so
- * the API's contract (24-character ids, checked by the validators and the client in dozens of places) holds and so
- * does `mongoose.isValidObjectId` while both databases are in use. The tables have no default for `id`: the
+ * the API's contract (24-character ids, checked by the validators and the client in dozens of places) holds. The tables have no default for `id`: the
  * application makes it, here.
  *
  *   4 bytes  seconds since the epoch, big-endian   ids made later sort later (to the second)

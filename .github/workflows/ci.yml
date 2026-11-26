@@ -27,20 +27,16 @@ jobs:
       - run: pnpm lint
       - run: pnpm format:check
       - run: pnpm test
-      # MongoDB as a single-node replica set (the money paths use transactions, ADR 0014): the same compose
-      # file as local development, so CI and a laptop run the same server.
+      # PostgreSQL from the same compose file as local development, so CI and a laptop run the same server (ADR 0015)
       - run: pnpm db:up
-      # the people, money and notifications are PostgreSQL rows (ADR 0015): the integration tests use the compose
-      # PostgreSQL's `arena_test` database (created and migrated by their global setup), the rest is still MongoDB's
+      # the integration tests use the compose PostgreSQL's `arena_test` database (created and migrated by their
+      # global setup)
       - run: pnpm test:integration
-        env:
-          IT_MONGO_URL: mongodb://127.0.0.1:27018
       - run: pnpm exec playwright install --with-deps chromium
       - name: Seed + production-build e2e walkthrough
         env:
           DATABASE_URL: postgresql://arena:arena@127.0.0.1:5433/data_arena_e2e
           E2E_DATABASE_URL: postgresql://arena:arena@127.0.0.1:5433/data_arena_e2e
-          E2E_MONGO_URL: mongodb://127.0.0.1:27018/data-arena-e2e
           PW_PROD: "1"
         run: node scripts/e2e-database.mjs && pnpm seed && pnpm exec playwright test
       - uses: actions/upload-artifact@v4

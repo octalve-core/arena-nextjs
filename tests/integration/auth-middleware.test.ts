@@ -8,17 +8,12 @@ import {
 	vi,
 } from "vitest";
 import jwt from "jsonwebtoken";
-import mongoose from "mongoose";
 import { dataModel } from "../support/data";
+import { ObjectId } from "../support/object-id";
 
 // ADR 0015, stage 1: the auth middleware reaches the database only through repositories. It is the one piece every
 // request passes, so it is tested end to end against a real MongoDB: whoever the database holds is who the request
 // is. The same file will run against PostgreSQL when the user and session repositories move.
-const DB = `arena_it_auth_${process.pid}`;
-vi.stubEnv(
-	"MONGO_URL",
-	`${process.env.IT_MONGO_URL ?? "mongodb://127.0.0.1:27018"}/${DB}`
-);
 vi.stubEnv("ACCESS_TOKEN_SECRET", "it-secret-it-secret-it-secret-0123456789");
 vi.stubEnv("PROVIDER_API_NAME", "provider");
 
@@ -27,8 +22,6 @@ let ApiResponse: typeof import("@/server/http/response").ApiResponse;
 let User: any, ApiKey: any, JwtToken: any, Login: any;
 
 beforeAll(async () => {
-	const { default: connectDB } = await import("@/server/lib/db");
-	await connectDB();
 	auth = await import("@/server/middleware/auth");
 	({ ApiResponse } = await import("@/server/http/response"));
 	User = await dataModel("user");
@@ -37,10 +30,7 @@ beforeAll(async () => {
 	Login = await dataModel("login");
 	for (const model of [User, ApiKey, JwtToken, Login]) await model.init();
 });
-afterAll(async () => {
-	await mongoose.connection.dropDatabase();
-	await mongoose.disconnect();
-});
+afterAll(async () => {});
 beforeEach(async () => {
 	for (const model of [User, ApiKey, JwtToken, Login])
 		await model.deleteMany({});
@@ -153,7 +143,7 @@ describe("UserAuth: a signed token", () => {
 	});
 
 	it("answers 404 for a token whose person no longer exists", async () => {
-		const gone = new mongoose.Types.ObjectId();
+		const gone = new ObjectId();
 		const r = await run(auth.UserAuth, {
 			headers: { Authorization: tokenFor(gone) },
 		});
@@ -331,12 +321,13 @@ describe("UserLoginTimer: a suspended account", () => {
 		});
 		const r = await attempt(ada.email);
 		expect(r.nexted).toBe(true);
-		expect((await Login.findOne({ user: ada._id })).toObject()).toMatchObject({
+		const after = (await Login.findOne({ user: ada._id })).toObject();
+		expect(after).toMatchObject({
 			status: true,
 			statusText: "active",
 			attempt: 0,
 			no_of_suspension: 2,
-			duration: null,
 		});
+		expect(after.duration ?? null).toBeNull(); // no end to the suspension: the field is not there
 	});
 });

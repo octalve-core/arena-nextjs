@@ -7,17 +7,12 @@ import {
 	it,
 	vi,
 } from "vitest";
-import mongoose from "mongoose";
 import { dataModel } from "../support/data";
+import { ObjectId } from "../support/object-id";
 
 // ADR 0015, stage 1: the agent's data price list is read and changed through a repository. These tests drive the
 // real controllers against a real MongoDB (only the provider's price list is stood in for), and were written
 // (and passed) BEFORE the move.
-const DB = `arena_it_data_plans_${process.pid}`;
-vi.stubEnv(
-	"MONGO_URL",
-	`${process.env.IT_MONGO_URL ?? "mongodb://127.0.0.1:27018"}/${DB}`
-);
 vi.stubEnv("ACCESS_TOKEN_SECRET", "it-secret-it-secret-it-secret-0123456789");
 
 const axiosGet = vi.fn();
@@ -30,17 +25,12 @@ let ApiResponse: typeof import("@/server/http/response").ApiResponse;
 let DataPlan: any;
 
 beforeAll(async () => {
-	const { default: connectDB } = await import("@/server/lib/db");
-	await connectDB();
 	controller = await import("@/server/modules/data/data.controller");
 	({ ApiResponse } = await import("@/server/http/response"));
 	DataPlan = await dataModel("data-plan");
 	await DataPlan.init();
 });
-afterAll(async () => {
-	await mongoose.connection.dropDatabase();
-	await mongoose.disconnect();
-});
+afterAll(async () => {});
 beforeEach(async () => {
 	await DataPlan.deleteMany({});
 	axiosGet.mockReset();
@@ -62,7 +52,7 @@ const call = async (
 			userDomain: "live",
 			deviceInfo: { os: "test" },
 			headers: {},
-			user: { _id: new mongoose.Types.ObjectId(), privilege: "user" },
+			user: { _id: new ObjectId(), privilege: "user" },
 			...req,
 		},
 		res
@@ -71,10 +61,10 @@ const call = async (
 	return { status: out.status, body: await out.json().catch(() => null) };
 };
 const agent = {
-	user: { _id: new mongoose.Types.ObjectId(), privilege: "agent" },
+	user: { _id: new ObjectId(), privilege: "agent" },
 };
 const customer = (privilege = "user") => ({
-	user: { _id: new mongoose.Types.ObjectId(), privilege },
+	user: { _id: new ObjectId(), privilege },
 });
 
 // the provider's own price list
@@ -94,7 +84,7 @@ const plan = (extra: object = {}) =>
 		topuser_price: "270",
 		...extra,
 	});
-const oid = () => String(new mongoose.Types.ObjectId());
+const oid = () => String(new ObjectId());
 
 describe("the data plans a person can buy (getNormalDataPlans)", () => {
 	it("asks the provider for its list", async () => {

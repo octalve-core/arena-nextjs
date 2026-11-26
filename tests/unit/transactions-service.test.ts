@@ -125,11 +125,14 @@ vi.mock("@/server/repositories/education.repository", () => ({
 		},
 	},
 }));
-vi.mock("@/server/models/use-case.model", () => ({
-	default: { find: async () => s.usecase },
+vi.mock("@/server/repositories/config.repository", () => ({
+	configRepository: {
+		useCase: async () => s.usecase?.[0],
+		useCases: async () => s.usecase,
+	},
 }));
-vi.mock("@/server/models/data-plan.model", () => ({
-	default: { findOne: async () => s.ownPlan },
+vi.mock("@/server/repositories/data-plan.repository", () => ({
+	dataPlanRepository: { findByNetworkAndPlan: async () => s.ownPlan },
 }));
 vi.mock("@/server/middleware/auth", () => ({
 	isValidObjectId: (id: string) => /^[a-z0-9]+$/i.test(String(id)),

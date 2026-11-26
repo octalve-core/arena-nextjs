@@ -57,8 +57,11 @@ vi.mock("@/server/repositories/wallet.repository", async importOriginal => ({
 vi.mock("@/server/repositories/user.repository", () => ({
 	userRepository: { findByEmail: db.userByEmail },
 }));
-vi.mock("@/server/models/use-case.model", () => ({
-	default: { find: () => Promise.resolve(db.usecase) },
+vi.mock("@/server/repositories/config.repository", () => ({
+	configRepository: {
+		useCase: async () => db.usecase?.[0],
+		useCases: async () => db.usecase,
+	},
 }));
 vi.mock("@/server/modules/data/data.controller", () => ({
 	getSerialNo: async () => "SN-1",

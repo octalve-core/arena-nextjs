@@ -8,17 +8,11 @@ import {
 	vi,
 } from "vitest";
 import bcrypt from "bcryptjs";
-import mongoose from "mongoose";
 import { dataModel } from "../support/data";
 
 // ADR 0015, stage 1: registering, confirming the e-mail code, resetting a password and saving a BVN go through
 // repositories. Run against a real MongoDB through the real controller; what the database holds afterwards is
 // what is checked. Only the mail transport is replaced (nothing is sent).
-const DB = `arena_it_user_register_${process.pid}`;
-vi.stubEnv(
-	"MONGO_URL",
-	`${process.env.IT_MONGO_URL ?? "mongodb://127.0.0.1:27018"}/${DB}`
-);
 vi.stubEnv("ACCESS_TOKEN_SECRET", "it-secret-it-secret-it-secret-0123456789");
 vi.stubEnv("ADMIN_NOTIFY_EXCLUDE", "quiet@example.test");
 vi.stubEnv("MONNIFY_SECRET_KEY", "");
@@ -40,8 +34,6 @@ let User: any, UseCase: any, Wallet: any, Referral: any, Activity: any;
 const PASSWORD = "Passw0rd!x";
 
 beforeAll(async () => {
-	const { default: connectDB } = await import("@/server/lib/db");
-	await connectDB();
 	controller = await import("@/server/modules/user/user.controller");
 	({ ApiResponse } = await import("@/server/http/response"));
 	User = await dataModel("user");
@@ -52,10 +44,7 @@ beforeAll(async () => {
 	for (const model of [User, UseCase, Wallet, Referral, Activity])
 		await model.init();
 });
-afterAll(async () => {
-	await mongoose.connection.dropDatabase();
-	await mongoose.disconnect();
-});
+afterAll(async () => {});
 beforeEach(async () => {
 	for (const model of [User, UseCase, Wallet, Referral, Activity])
 		await model.deleteMany({});

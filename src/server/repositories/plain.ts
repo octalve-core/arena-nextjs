@@ -10,16 +10,20 @@
 
 /**
  * The stored fields of a record as a plain object, to spread into a response: `{ ...fieldsOf(wallet), pin: true }`.
- * Shallow: a populated reference stays what it was (a document keeps its own `toJSON`, so the password and the codes
- * of a populated person are still left out of a response). A missing record gives `{}`, as spreading `undefined?._doc`
- * did.
+ * Shallow: a populated reference stays what it was (a record keeps its own `toJSON`, so the password and the codes
+ * of a populated person are still left out of a response). A missing record gives `{}`.
  */
-export const fieldsOf = (record: any): Record<string, any> =>
-	record?._doc ?? record ?? {};
+export const fieldsOf = (record: any): Record<string, any> => record ?? {};
 
 /**
- * A deep, plain copy of a record, for keeping in a log or comparing: `toObject()` of a document, a shallow copy of
- * anything that is already plain.
+ * A deep, plain copy of a record, for keeping in a log or comparing: changing the copy never changes the record.
  */
-export const snapshotOf = (record: any): Record<string, any> =>
-	typeof record?.toObject === "function" ? record.toObject() : { ...record };
+export const snapshotOf = (record: any): Record<string, any> => {
+	const own =
+		typeof record?.toObject === "function" ? record.toObject() : { ...record };
+	try {
+		return structuredClone(own);
+	} catch {
+		return own; // something that cannot be cloned (a function): the shallow copy is what there is
+	}
+};

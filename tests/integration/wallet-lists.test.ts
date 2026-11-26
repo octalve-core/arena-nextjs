@@ -7,17 +7,12 @@ import {
 	it,
 	vi,
 } from "vitest";
-import mongoose from "mongoose";
 import { dataModel } from "../support/data";
+import { ObjectId } from "../support/object-id";
 
 // ADR 0015, stage 1: the wallet's lists (history, funds waiting for approval, manual entries, bonuses, funding by
 // provider) and the saved cards are read through repositories. Real MongoDB, real controller: what comes back for
 // a known data set is what is checked (who sees whose, which domain, search, paging, newest first).
-const DB = `arena_it_wallet_lists_${process.pid}`;
-vi.stubEnv(
-	"MONGO_URL",
-	`${process.env.IT_MONGO_URL ?? "mongodb://127.0.0.1:27018"}/${DB}`
-);
 vi.stubEnv("ACCESS_TOKEN_SECRET", "it-secret-it-secret-it-secret-0123456789");
 
 let controller: typeof import("@/server/modules/wallet/wallet.controller");
@@ -30,8 +25,6 @@ let User: any,
 	Wallet: any;
 
 beforeAll(async () => {
-	const { default: connectDB } = await import("@/server/lib/db");
-	await connectDB();
 	controller = await import("@/server/modules/wallet/wallet.controller");
 	({ ApiResponse } = await import("@/server/http/response"));
 	User = await dataModel("user");
@@ -43,10 +36,7 @@ beforeAll(async () => {
 	for (const m of [User, WalletHistory, PendingHistory, Bonus, Card, Wallet])
 		await m.init();
 });
-afterAll(async () => {
-	await mongoose.connection.dropDatabase();
-	await mongoose.disconnect();
-});
+afterAll(async () => {});
 beforeEach(async () => {
 	for (const m of [User, WalletHistory, PendingHistory, Bonus, Card, Wallet])
 		await m.deleteMany({});
@@ -160,7 +150,7 @@ describe("wallet history (getWalletHistory)", () => {
 		);
 		const unknown = await list(boss, {
 			type: "wallet",
-			user: String(new mongoose.Types.ObjectId()),
+			user: String(new ObjectId()),
 		});
 		expect(unknown.status).toBe(404);
 	});

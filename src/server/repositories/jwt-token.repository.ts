@@ -1,14 +1,15 @@
-import JwtToken from "../models/jwt-token.model";
+import { postgresJwtTokenRepository } from "./postgres/jwt-token";
 
 /** The one token a person's current session on a channel holds (a newer login replaces it). */
-export const jwtTokenRepository = {
-	findForChannel: (userId: unknown, channel: string) =>
-		JwtToken.findOne({ user: userId, channel }),
+export interface JwtTokenRepository {
+	findForChannel(userId: unknown, channel: string): PromiseLike<any>;
 	/** Makes `token` the one token the person's session on this channel holds (a newer login replaces the old one). */
-	saveForChannel: (userId: unknown, channel: string, token: string) =>
-		JwtToken.findOneAndUpdate(
-			{ user: String(userId), channel },
-			{ token },
-			{ new: true, upsert: true, setDefaultsOnInsert: true }
-		),
-};
+	saveForChannel(
+		userId: unknown,
+		channel: string,
+		token: string
+	): PromiseLike<any>;
+}
+
+export const jwtTokenRepository: JwtTokenRepository =
+	postgresJwtTokenRepository;

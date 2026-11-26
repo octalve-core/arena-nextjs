@@ -5,8 +5,11 @@ import type { ApiRequest } from "@/server/http/types";
 import { hmacSha512, rawBodyOf, signatureValid } from "@/server/lib/webhook";
 
 // Webhook authentication (ISS-0015 raw body, ISS-0024 fail-open / unauthenticated). In-memory fakes: no database.
-vi.mock("@/server/models/use-case.model", () => ({
-	default: { find: async () => [] },
+vi.mock("@/server/repositories/config.repository", () => ({
+	configRepository: {
+		useCase: async () => []?.[0],
+		useCases: async () => [],
+	},
 }));
 vi.mock("@/server/repositories/user.repository", async () => ({
 	userRepository: (

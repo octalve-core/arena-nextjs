@@ -1,18 +1,14 @@
-import SetupLock from "../models/setup-lock.model";
+import { postgresSetupLockRepository } from "./postgres/setup-lock";
 
 /**
  * The one record that says first-run setup is under way or finished (ADR 0012). Whoever's `claim` creates it owns
  * the setup; a concurrent second request finds it there and is refused.
  */
-export const setupLockRepository = {
+export interface SetupLockRepository {
 	/** Takes the lock. True only for the one caller that created it. */
-	claim: async (id: string) => {
-		const result = await SetupLock.updateOne(
-			{ _id: id },
-			{ $setOnInsert: { createdAt: new Date() } },
-			{ upsert: true }
-		);
-		return !!result.upsertedCount;
-	},
-	release: (id: string) => SetupLock.deleteOne({ _id: id }),
-};
+	claim(id: string): PromiseLike<boolean>;
+	release(id: string): PromiseLike<unknown>;
+}
+
+export const setupLockRepository: SetupLockRepository =
+	postgresSetupLockRepository;

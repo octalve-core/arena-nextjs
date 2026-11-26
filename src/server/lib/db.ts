@@ -1,32 +1,27 @@
-import mongoose from "mongoose";
+import { getPrisma } from "./prisma";
 
-mongoose.set("strictQuery", true);
+/**
+ * Is the database answering right now? One trivial query, remembered for a few seconds so that a monitor that asks
+ * often does not keep a serverless database awake (and the probe never waits long for one that is down).
+ */
+const REMEMBER_MS = 10_000;
+const TIMEOUT_MS = 2_000;
+let last: { at: number; up: boolean } | undefined;
 
-// Cache the connection on globalThis so dev hot-reloads and warm serverless
-// invocations reuse one connection instead of opening a new one per request.
-const globalCache = globalThis as unknown as {
-	__arenaMongo?: Promise<typeof mongoose>;
-};
-
-const connectDB = async (): Promise<void> => {
-	if (mongoose.connection.readyState === 1) return;
-
-	const url = process.env.MONGO_URL;
-	if (!url) throw new Error("MONGO_URL is not set");
-
-	if (!globalCache.__arenaMongo) {
-		globalCache.__arenaMongo = mongoose
-			.connect(url, { serverSelectionTimeoutMS: 8000 })
-			.catch(error => {
-				globalCache.__arenaMongo = undefined; // allow a retry on the next request
-				throw error;
-			});
+export const databaseConnected = async (): Promise<boolean> => {
+	if (last && Date.now() - last.at < REMEMBER_MS) return last.up;
+	let up = false;
+	try {
+		await Promise.race([
+			getPrisma().$queryRaw`SELECT 1`,
+			new Promise((_, reject) =>
+				setTimeout(() => reject(new Error("timeout")), TIMEOUT_MS).unref?.()
+			),
+		]);
+		up = true;
+	} catch {
+		up = false;
 	}
-	await globalCache.__arenaMongo;
+	last = { at: Date.now(), up };
+	return up;
 };
-
-/** Is the database connected right now? (A probe: it never opens a connection itself.) */
-export const databaseConnected = (): boolean =>
-	mongoose.connection.readyState === 1;
-
-export default connectDB;

@@ -1,35 +1,29 @@
 import fs from "node:fs";
 import path from "node:path";
-import mongoose from "mongoose";
 import { describe, expect, it } from "vitest";
 import { isId, newId } from "@/server/lib/new-id";
 import { isValidObjectId } from "@/server/middleware/auth";
 import { fieldsOf, snapshotOf } from "@/server/repositories/plain";
+import { plain } from "@/server/repositories/postgres/values";
+import { ObjectId } from "../support/object-id";
 
 // ADR 0015, stage 3: code outside the repositories no longer reaches into a Mongoose document. A row read from
 // PostgreSQL is a plain object, so what a document gave (`_doc`, `toObject()`, an ObjectId's own check) has to come
 // from somewhere that works for both.
 
-const Thing = mongoose.model(
-	"PlainRecordsThing",
-	new mongoose.Schema({
-		name: String,
-		secret: String,
-		inner: { a: Number },
-	})
-);
 const doc = () =>
-	new Thing({ name: "n", secret: "s", inner: { a: 1 } }) as unknown as Record<
-		string,
-		any
-	>;
+	plain({ name: "n", secret: "s", inner: { a: 1 } }) as Record<string, any>;
 
 describe("fieldsOf: the stored fields, to spread into a response", () => {
-	it("a document gives exactly what `{ ...doc._doc }` gave", () => {
-		const d = doc();
-		expect({ ...fieldsOf(d) }).toEqual({ ...d._doc });
+	it("a record gives exactly its stored fields", () => {
+		const d = { ...doc(), _id: "a".repeat(24) };
+		expect({ ...fieldsOf(d) }).toEqual({
+			_id: "a".repeat(24),
+			name: "n",
+			secret: "s",
+			inner: { a: 1 },
+		});
 		expect(fieldsOf(d).name).toBe("n");
-		expect(String(fieldsOf(d)._id)).toBe(String(d._id));
 	});
 	it("a plain row (what PostgreSQL gives) is its own fields", () => {
 		const row = { _id: "a".repeat(24), name: "n" };
@@ -41,23 +35,12 @@ describe("fieldsOf: the stored fields, to spread into a response", () => {
 		expect({ ...fieldsOf(undefined), x: 1 }).toEqual({ x: 1 });
 	});
 	it("is shallow: a nested document keeps its own toJSON (so a populated person's secrets stay out of a response)", () => {
-		const Child = mongoose.model(
-			"PlainRecordsChild",
-			new mongoose.Schema(
-				{ name: String, password: String },
-				{
-					toJSON: {
-						transform: (_d: any, ret: any) => {
-							delete ret.password;
-							return ret;
-						},
-					},
-				}
-			)
+		const child = plain(
+			{ name: "c", password: "hash" },
+			({ password: _p, ...json }) => json
 		);
-		const child = new Child({ name: "c", password: "hash" });
 		const parent: any = doc();
-		parent._doc.child = child;
+		parent.child = child;
 		const out = JSON.parse(JSON.stringify({ ...fieldsOf(parent) }));
 		expect(out.child.name).toBe("c");
 		expect(out.child.password).toBeUndefined();
@@ -65,7 +48,7 @@ describe("fieldsOf: the stored fields, to spread into a response", () => {
 });
 
 describe("snapshotOf: a deep plain copy, for a log", () => {
-	it("a document gives what `toObject()` gave", () => {
+	it("a record gives what `toObject()` gave", () => {
 		const d = doc();
 		expect(snapshotOf(d)).toEqual(d.toObject());
 		// A copy: changing it does not change the record.
@@ -80,64 +63,49 @@ describe("snapshotOf: a deep plain copy, for a log", () => {
 	});
 });
 
-describe("isValidObjectId without Mongoose", () => {
-	/** The check the controllers used before: an ObjectId built from the value, compared by its text. */
-	const before = (id: any) => {
-		const { ObjectId } = mongoose.Types;
-		if (ObjectId.isValid(id)) {
-			if (String(new ObjectId(id)) === id) return true;
-			return false;
-		}
-		return false;
-	};
-	const oid = new mongoose.Types.ObjectId();
-	const inputs: unknown[] = [
-		newId(),
-		String(oid),
-		String(oid).toUpperCase(),
-		String(oid).slice(0, 23),
-		`${oid}0`,
-		"abcdefghijkl", // 12 characters: Mongoose accepts it as raw bytes
-		"abcdefghijk",
-		"",
-		" ".repeat(24),
-		"g".repeat(24),
-		"0".repeat(24),
-		"f".repeat(24),
-		`${String(oid).slice(0, 23)}\n`,
-		12,
-		1_700_000_000,
-		0,
-		NaN,
-		-1,
-		oid,
-		Buffer.from(String(oid), "hex"),
-		new Uint8Array(12),
-		{ toHexString: () => String(oid) },
-		{ _id: String(oid) },
-		{ $ne: "" },
-		[String(oid)],
-		[],
-		{},
-		true,
-		false,
-		null,
-		undefined,
-		Symbol.iterator,
-		() => String(oid),
+describe("isValidObjectId", () => {
+	const oid = new ObjectId();
+	/** [input, is it an id]: only a text of exactly 24 lowercase hexadecimal characters is one. */
+	const inputs: [unknown, boolean][] = [
+		[newId(), true],
+		[String(oid), true],
+		[String(oid).toUpperCase(), false],
+		[String(oid).slice(0, 23), false],
+		[`${oid}0`, false],
+		["abcdefghijkl", false], // 12 characters: the MongoDB driver accepted it as raw bytes
+		["abcdefghijk", false],
+		["", false],
+		[" ".repeat(24), false],
+		["g".repeat(24), false],
+		["0".repeat(24), true],
+		["f".repeat(24), true],
+		[`${String(oid).slice(0, 23)}\n`, false],
+		[12, false],
+		[1_700_000_000, false],
+		[0, false],
+		[NaN, false],
+		[-1, false],
+		[oid, false],
+		[Buffer.from(String(oid), "hex"), false],
+		[new Uint8Array(12), false],
+		[{ toHexString: () => String(oid) }, false],
+		[{ _id: String(oid) }, false],
+		[{ $ne: "" }, false],
+		[[String(oid)], false],
+		[[], false],
+		[{}, false],
+		[true, false],
+		[false, false],
+		[null, false],
+		[undefined, false],
+		[Symbol.iterator, false],
+		[() => String(oid), false],
 	];
-	it.each(inputs.map((v, i) => [i, v] as const))(
-		"agrees with the ObjectId-based check for input #%i",
-		(_i, value) => {
-			let expected: boolean;
-			try {
-				expected = before(value);
-			} catch {
-				// The old check threw on a Symbol (String(Symbol) throws on conversion in some paths): never valid.
-				expected = false;
-			}
-			expect(isValidObjectId(value)).toBe(expected);
-			expect(isId(value)).toBe(expected);
+	it.each(inputs.map(([v, valid], i) => [i, v, valid] as const))(
+		"input #%i is judged as it always was",
+		(_i, value, valid) => {
+			expect(isValidObjectId(value)).toBe(valid);
+			expect(isId(value)).toBe(valid);
 		}
 	);
 	it("accepts what newId() makes, and only 24 lowercase hex characters", () => {
@@ -146,7 +114,7 @@ describe("isValidObjectId without Mongoose", () => {
 	});
 });
 
-describe("ratchet: nothing outside the data layer knows what a Mongoose document is", () => {
+describe("ratchet: nothing knows what a Mongoose document is", () => {
 	const src = path.resolve(__dirname, "../../src");
 	const walk = (dir: string): string[] =>
 		fs.readdirSync(dir, { withFileTypes: true }).flatMap(entry => {
@@ -155,26 +123,15 @@ describe("ratchet: nothing outside the data layer knows what a Mongoose document
 				return entry.name === "generated" ? [] : walk(full);
 			return /\.tsx?$/.test(entry.name) ? [full] : [];
 		});
-	/** Where Mongoose may still be imported until the last stage deletes it. */
-	const allowed = (file: string) => {
-		const rel = path.relative(src, file).split(path.sep).join("/");
-		return (
-			rel.startsWith("server/models/") ||
-			rel.startsWith("server/repositories/") ||
-			rel === "server/lib/db.ts" ||
-			rel === "server/lib/transaction.ts"
-		);
-	};
 	const code = (file: string) =>
 		fs
 			.readFileSync(file, "utf8")
 			.split("\n")
 			.filter(line => !/^\s*(\/\/|\*|\/\*)/.test(line))
 			.join("\n");
-	const outside = walk(src).filter(f => !allowed(f));
 
-	it("no file outside models, repositories and the connection helpers imports mongoose", () => {
-		const offenders = outside.filter(f =>
+	it("no file imports mongoose (ADR 0015: it is gone)", () => {
+		const offenders = walk(src).filter(f =>
 			/from\s+["']mongoose["']|require\(["']mongoose["']\)/.test(code(f))
 		);
 		expect(offenders.map(f => path.relative(src, f))).toEqual([]);
@@ -183,10 +140,7 @@ describe("ratchet: nothing outside the data layer knows what a Mongoose document
 		const offenders = walk(src)
 			.filter(f => {
 				const rel = path.relative(src, f).split(path.sep).join("/");
-				return (
-					!rel.startsWith("server/repositories/") &&
-					!rel.startsWith("server/models/")
-				);
+				return !rel.startsWith("server/repositories/");
 			})
 			.filter(f => /\._doc\b|\.toObject\(/.test(code(f)));
 		expect(offenders.map(f => path.relative(src, f))).toEqual([]);

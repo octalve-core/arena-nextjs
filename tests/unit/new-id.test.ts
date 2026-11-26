@@ -1,4 +1,3 @@
-import mongoose from "mongoose";
 import { describe, expect, it } from "vitest";
 import { ID_PATTERN, newId } from "@/server/lib/new-id";
 import { isValidObjectId } from "@/server/middleware/auth";
@@ -11,15 +10,8 @@ describe("newId", () => {
 		expect(newId()).toHaveLength(24);
 	});
 
-	it("is accepted by mongoose and by the application's own id check", () => {
-		for (let i = 0; i < 1000; i++) {
-			const id = newId();
-			expect(mongoose.isValidObjectId(id)).toBe(true);
-			expect(mongoose.Types.ObjectId.isValid(id)).toBe(true);
-			expect(isValidObjectId(id)).toBe(true);
-			// it round-trips through an ObjectId unchanged (the app's check compares exactly this)
-			expect(new mongoose.Types.ObjectId(id).toString()).toBe(id);
-		}
+	it("is accepted by the application's own id check", () => {
+		for (let i = 0; i < 1000; i++) expect(isValidObjectId(newId())).toBe(true);
 	});
 
 	it("is different every time: 100,000 ids made at once, all different", () => {
@@ -48,10 +40,6 @@ describe("newId", () => {
 		const real = seconds(newId());
 		expect(real).toBeGreaterThanOrEqual(before);
 		expect(real).toBeLessThanOrEqual(before + 1);
-		// and mongoose agrees about the time inside it
-		expect(new mongoose.Types.ObjectId(newId(t)).getTimestamp().getTime()).toBe(
-			t
-		);
 	});
 
 	it("keeps one process's random part and counts up within it", () => {

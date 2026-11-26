@@ -7,17 +7,11 @@ import {
 	it,
 	vi,
 } from "vitest";
-import mongoose from "mongoose";
 import { dataModel } from "../support/data";
 
 // ADR 0015, stage 1: a customer's request to become a reseller or top user is read and written through
 // repositories. These tests drive the real controllers against a real MongoDB, and were written (and passed)
 // BEFORE the move. (Answering a request is the service's job and is tested in unit-of-work.test.ts.)
-const DB = `arena_it_upgrade_${process.pid}`;
-vi.stubEnv(
-	"MONGO_URL",
-	`${process.env.IT_MONGO_URL ?? "mongodb://127.0.0.1:27018"}/${DB}`
-);
 vi.stubEnv("ACCESS_TOKEN_SECRET", "it-secret-it-secret-it-secret-0123456789");
 
 let controller: typeof import("@/server/modules/upgrade/upgrade.controller");
@@ -26,8 +20,6 @@ let User: any, Wallet: any, Request: any, UseCase: any, Notification: any;
 const models = () => [User, Wallet, Request, UseCase, Notification];
 
 beforeAll(async () => {
-	const { default: connectDB } = await import("@/server/lib/db");
-	await connectDB();
 	controller = await import("@/server/modules/upgrade/upgrade.controller");
 	({ ApiResponse } = await import("@/server/http/response"));
 	User = await dataModel("user");
@@ -37,10 +29,7 @@ beforeAll(async () => {
 	Notification = await dataModel("notification");
 	for (const m of models()) await m.init();
 });
-afterAll(async () => {
-	await mongoose.connection.dropDatabase();
-	await mongoose.disconnect();
-});
+afterAll(async () => {});
 beforeEach(async () => {
 	for (const m of models()) await m.deleteMany({});
 });

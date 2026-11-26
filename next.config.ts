@@ -21,8 +21,6 @@ const nextConfig: NextConfig = {
 	turbopack: { root: __dirname },
 	// Node-only packages must not be bundled into the server build.
 	serverExternalPackages: [
-		"mongoose",
-		"mongodb",
 		"bcryptjs",
 		"nodemailer",
 		"cloudinary",
