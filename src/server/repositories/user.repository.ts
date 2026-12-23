@@ -26,7 +26,12 @@ export interface UserRepository {
 	findByBvnExcept(bvn: string, id: unknown): PromiseLike<any>;
 	findByToken(token: string): PromiseLike<any>;
 	findAwaitingActivation(token: string): PromiseLike<any>;
-	findAwaitingReset(token: string): PromiseLike<any>;
+	/** the person at that address, if that is their reset code and it was sent at `issuedSince` or later */
+	findAwaitingReset(
+		email: string,
+		token: string,
+		issuedSince: Date
+	): PromiseLike<any>;
 	findByReferralCode(referralCode: string): PromiseLike<any>;
 	findAdminsExcept(excludedEmails: string[]): PromiseLike<any[]>;
 	create(data: object): PromiseLike<any>;

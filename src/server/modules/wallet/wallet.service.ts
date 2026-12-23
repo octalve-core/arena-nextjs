@@ -1,8 +1,8 @@
-import bcrypt from "bcryptjs";
 import moment from "moment";
 import { getUniquePasscode, numberWithCommas } from "../../lib/api-helpers";
 import { serialPrefix } from "../../lib/brand";
 import { ServiceError } from "../../lib/service-error";
+import { checkWalletPin } from "../../lib/wallet-pin";
 import { inTransaction } from "../../lib/transaction";
 import type { ActorContext } from "../../services/context";
 import { bonusRepository } from "../../repositories/bonus.repository";
@@ -389,8 +389,7 @@ export async function transferFunds(
 				"Wallet transaction pin required",
 				"wallet_pin"
 			);
-		if (!(await bcrypt.compare(input.pin, senderWallet.wallet_pin)))
-			throw new ServiceError(400, "Invalid wallet pin", "wallet_pin");
+		await checkWalletPin(senderId, senderWallet.wallet_pin, input.pin);
 	}
 	// as before, a transfer must leave something behind: the whole balance cannot be sent
 	if (!(balanceOf(senderWallet, ctx.domain, "available") > amount))

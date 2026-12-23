@@ -330,8 +330,15 @@ describe("confirming the e-mail code (confirmEmail2)", () => {
 describe("resetting a password (resetPasswordUser, validateResetOtp)", () => {
 	const ask = (email: string) =>
 		call(controller.resetPasswordUser, { body: { email } });
-	const reset = (otp: string, password: string) =>
-		call(controller.validateResetOtp, { body: { otp, password } });
+	const reset = (email: string, otp: string, password: string) =>
+		call(controller.validateResetOtp, { body: { email, otp, password } });
+	/** somebody who has just been sent the code RST99 */
+	const resetting = () =>
+		person({
+			token: "RST99",
+			isToReset: true,
+			resetCodeIssuedAt: new Date(),
+		});
 
 	it("asks about an address nobody has: refused", async () => {
 		const r = await ask("nobody@example.test");
@@ -354,7 +361,7 @@ describe("resetting a password (resetPasswordUser, validateResetOtp)", () => {
 		expect(r.status).toBe(200);
 		const after = await User.findById(ada._id);
 		expect(after.isToReset).toBe(true);
-		expect(after.token).toMatch(/^\w{5}$/);
+		expect(after.token).toMatch(/^\d{6}$/);
 		expect(mail.sent[0]).toMatchObject({
 			email: ada.email,
 			token: after.token,
@@ -373,8 +380,8 @@ describe("resetting a password (resetPasswordUser, validateResetOtp)", () => {
 	});
 
 	it("the right code and a new password: the password changes, the code is used up, the reset is recorded", async () => {
-		const ada = await person({ token: "RST99", isToReset: true });
-		const r = await reset("RST99", "N3w-Passw0rd!");
+		const ada = await resetting();
+		const r = await reset(ada.email, "RST99", "N3w-Passw0rd!");
 		expect(r.status).toBe(200);
 		const after = await User.findById(ada._id);
 		expect(await bcrypt.compare("N3w-Passw0rd!", after.password)).toBe(true);
@@ -387,12 +394,12 @@ describe("resetting a password (resetPasswordUser, validateResetOtp)", () => {
 	});
 
 	it("refuses a code nobody holds, a weak password and the old password again; nothing changes", async () => {
-		const ada = await person({ token: "RST99", isToReset: true });
-		expect((await reset("NOPE0", "N3w-Passw0rd!")).status).toBe(404);
-		const weak = await reset("RST99", "short");
+		const ada = await resetting();
+		expect((await reset(ada.email, "NOPE0", "N3w-Passw0rd!")).status).toBe(404);
+		const weak = await reset(ada.email, "RST99", "short");
 		expect(weak.status).toBe(400);
 		expect(weak.body.error[0].param).toBe("password");
-		const same = await reset("RST99", PASSWORD);
+		const same = await reset(ada.email, "RST99", PASSWORD);
 		expect(same.status).toBe(400);
 		expect(same.body.error[0].msg).toMatch(/cannot be the same/);
 		const after = await User.findById(ada._id);

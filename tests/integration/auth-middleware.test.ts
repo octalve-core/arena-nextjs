@@ -197,8 +197,14 @@ describe("UserAuth: one active session per channel", () => {
 		expect(write.nexted).toBe(true);
 	});
 
-	it("a session on another channel does not count", async () => {
+	it("a session on another channel does not end this one", async () => {
 		const ada = await person();
+		const web = tokenFor(ada._id);
+		await JwtToken.create({
+			user: String(ada._id),
+			token: web,
+			channel: "auth",
+		});
 		await JwtToken.create({
 			user: String(ada._id),
 			token: "other-channel-token",
@@ -206,9 +212,24 @@ describe("UserAuth: one active session per channel", () => {
 		});
 		const write = await run(auth.UserAuth, {
 			method: "POST",
-			headers: { Authorization: tokenFor(ada._id) },
+			headers: { Authorization: web },
 		});
 		expect(write.nexted).toBe(true);
+	});
+
+	it("a replaced token is not let in by naming a channel that holds no session", async () => {
+		const ada = await person();
+		await JwtToken.create({
+			user: String(ada._id),
+			token: "the-newer-token",
+			channel: "auth",
+		});
+		const write = await run(auth.UserAuth, {
+			method: "POST",
+			headers: { Authorization: tokenFor(ada._id), "frontend-source": "app" },
+		});
+		expect(write.status).toBe(400);
+		expect(write.body.error[0].msg).toMatch(/active on another device/);
 	});
 });
 

@@ -573,6 +573,7 @@ describe("the provider's webhooks, signed, delivered more than once (ISS-0041)",
 		const raw = JSON.stringify({
 			event: "charge.success",
 			data: {
+				currency: "NGN",
 				reference: "PS-1",
 				amount: 250000, // kobo
 				status: "success",

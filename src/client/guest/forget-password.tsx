@@ -45,8 +45,10 @@ const ForgetPassword = () => {
 						toast.error(error.msg)
 				);
 			}
+			// a limiter in front of the route answers with plain text; the handlers answer with the list shown above
 			if (err?.response?.status === 429 || err?.response?.status === 405)
-				toast.error(err?.response?.data ? err?.response?.data : err?.message);
+				if (typeof err.response.data === "string")
+					toast.error(err.response.data);
 		}
 		setLoading(false);
 	};
@@ -66,6 +68,7 @@ const ForgetPassword = () => {
 		setLoading(true);
 		try {
 			let body: any = {
+				email: stateData.email,
 				otp: code,
 				password: stateData.password,
 			};
@@ -83,8 +86,10 @@ const ForgetPassword = () => {
 						toast.error(error.msg)
 				);
 			}
+			// a limiter in front of the route answers with plain text; the handlers answer with the list shown above
 			if (err?.response?.status === 429 || err?.response?.status === 405)
-				toast.error(err?.response?.data ? err?.response?.data : err?.message);
+				if (typeof err.response.data === "string")
+					toast.error(err.response.data);
 		}
 		setLoading(false);
 	};
@@ -133,7 +138,7 @@ const ForgetPassword = () => {
 							setActive={setActive}
 							handleSubmit={handleSubmit}
 							text="confirm OTP"
-							numInputs={5}
+							numInputs={6}
 						/>
 						<Buttons
 							onClick={() => setActive(++active)}

@@ -1,3 +1,4 @@
+import { isWholeCount } from "../../lib/api-helpers";
 import { ServiceError } from "../../lib/service-error";
 import { configRepository } from "../../repositories/config.repository";
 import {
@@ -42,7 +43,7 @@ export async function purchaseEducation(
 			]);
 		if (!jambID) throw new ServiceError(400, "Jamb ID required", "jambID");
 	}
-	if (!(Number(numberOfPin) > 0))
+	if (!isWholeCount(numberOfPin))
 		throw new ServiceError(
 			400,
 			"Invalid number of pin(s), kindly double check",

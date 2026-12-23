@@ -28,6 +28,8 @@ const world = vi.hoisted(() => ({
 	transferStatus: "success" as string,
 	chargeStep: { status: "send_otp", reference: "CH-1" } as any,
 	flwVerified: "successful" as string,
+	/** who Flutterwave says paid */
+	flwPayer: "ada@example.test",
 	posts: [] as string[],
 }));
 vi.mock("axios", () => ({
@@ -75,6 +77,10 @@ vi.mock("flutterwave-node-v3", () => ({
 			verify: async () => ({
 				data: {
 					status: world.flwVerified,
+					amount: 700,
+					app_fee: 0,
+					currency: "NGN",
+					customer: { email: world.flwPayer },
 					amount_settled: 700,
 					flw_ref: "FLW-WH-1",
 					payment_type: "card",
@@ -147,6 +153,7 @@ beforeEach(async () => {
 	world.transferStatus = "success";
 	world.chargeStep = { status: "send_otp", reference: "CH-1" };
 	world.flwVerified = "successful";
+	world.flwPayer = "ada@example.test";
 	world.posts.length = 0;
 });
 
@@ -156,7 +163,7 @@ const call = async (name: string, req: object) => {
 	const res = new ApiResponse();
 	await (controller as any)[name](
 		{
-			user: { _id: ada },
+			user: { _id: ada, email: "ada@example.test" },
 			userDomain: "live",
 			userAuth: "web",
 			headers: {},
@@ -456,9 +463,8 @@ describe("Flutterwave webhook", () => {
 		world.flwVerified = "failed";
 		await flwWebhook(event("FLW-WH-2"));
 		world.flwVerified = "successful";
-		const stranger = event("FLW-WH-3");
-		stranger.data.customer.email = "stranger@example.test";
-		await flwWebhook(stranger);
+		world.flwPayer = "stranger@example.test";
+		await flwWebhook(event("FLW-WH-1"));
 		expect(await available()).toBe(1000);
 	});
 

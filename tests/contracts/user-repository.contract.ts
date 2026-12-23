@@ -281,7 +281,9 @@ export function userRepositoryContract(world: () => UserWorld) {
 				expect(await repo().findByBvn(bad as any)).toBeNull();
 				expect(await repo().findByToken(bad as any)).toBeNull();
 				expect(await repo().findAwaitingActivation(bad as any)).toBeNull();
-				expect(await repo().findAwaitingReset(bad as any)).toBeNull();
+				expect(
+					await repo().findAwaitingReset(bad as any, bad as any, new Date(0))
+				).toBeNull();
 				expect(await repo().findByReferralCode(bad as any)).toBeNull();
 				expect(await repo().findForSignIn(bad as any)).toBeNull();
 				expect(await repo().findForLogin(bad as any)).toBeNull();
@@ -298,16 +300,30 @@ export function userRepositoryContract(world: () => UserWorld) {
 		it("a code belongs to an activation or to a reset, and not to the other", async () => {
 			const waiting = await id({ token: "ACT-1", isEmailVerified: false });
 			const verified = await id({ token: "ACT-2", isEmailVerified: true });
-			const resetting = await id({ token: "RST-1", isToReset: true });
+			const resetting = await id({ email: "resetting@example.test" });
+			await repo().startReset(resetting, "RST-1");
+			const lately = new Date(Date.now() - 60_000);
+			const reset = (email: string, code: string, since = lately) =>
+				repo().findAwaitingReset(email, code, since);
 			expect(text((await repo().findAwaitingActivation("ACT-1"))._id)).toBe(
 				waiting
 			);
 			expect(await repo().findAwaitingActivation("ACT-2")).toBeNull();
 			expect(await repo().findAwaitingActivation("RST-1")).not.toBeNull();
-			expect(text((await repo().findAwaitingReset("RST-1"))._id)).toBe(
+			expect(text((await reset("resetting@example.test", "RST-1"))._id)).toBe(
 				resetting
 			);
-			expect(await repo().findAwaitingReset("ACT-1")).toBeNull();
+			// only with the address it was sent to, and only while it is new
+			expect(await reset("another@example.test", "RST-1")).toBeNull();
+			expect(
+				await reset(
+					"resetting@example.test",
+					"RST-1",
+					new Date(Date.now() + 60_000)
+				)
+			).toBeNull();
+			const activating = await repo().findAwaitingActivation("ACT-1");
+			expect(await reset(activating.email, "ACT-1")).toBeNull();
 			expect(text((await repo().findByToken("ACT-2"))._id)).toBe(verified);
 		});
 

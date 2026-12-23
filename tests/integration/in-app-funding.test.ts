@@ -34,6 +34,8 @@ vi.mock("flutterwave-node-v3", () => ({
 					amount_settled: 700,
 					flw_ref: "FLW-1",
 					tx_ref: "plain",
+					currency: "NGN",
+					customer: { email: "ada@example.test" },
 					payment_type: "card",
 					processor_response: "Approved",
 				},
@@ -88,6 +90,8 @@ beforeEach(async () => {
 		amount: 500000, // kobo
 		fees: 10000,
 		gateway_response: "Successful",
+		currency: "NGN",
+		customer: { email: "ada@example.test" },
 	};
 });
 
@@ -95,7 +99,12 @@ const available = async () => (await Wallet.findOne({ user: ada })).available;
 const call = async (name: string, req: object) => {
 	const res = new ApiResponse();
 	await (controller as any)[name](
-		{ user: { _id: ada }, userDomain: "live", userAuth: "web", ...req } as any,
+		{
+			user: { _id: ada, email: "ada@example.test" },
+			userDomain: "live",
+			userAuth: "web",
+			...req,
+		} as any,
 		res
 	);
 	const out = res.toResponse();
@@ -137,6 +146,7 @@ describe("Paystack: the customer reports a payment from the app", () => {
 				reference: "PS-APP-1",
 				amount: 500000,
 				status: "success",
+				currency: "NGN",
 				customer: { email: "ada@example.test" },
 			},
 		});

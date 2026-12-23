@@ -68,7 +68,7 @@ const PUBLIC: Record<string, { why: string; expect: number[] }> = {
 		expect: [400],
 	},
 	"POST /user/reset-password": {
-		why: "forgot password: the code and the new password (wrong guesses are limited per address)",
+		why: "forgot password: the address, the code sent to it and the new password (wrong guesses are limited per address and per account)",
 		expect: [400],
 	},
 	"POST /user/otp": {

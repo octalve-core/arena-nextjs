@@ -1,10 +1,10 @@
 import axios from "axios";
-import bcrypt from "bcryptjs";
 import moment from "moment";
 import { getUniquePasscode } from "../lib/api-helpers";
 import { serialPrefix } from "../lib/brand";
 import { selfApiUrl } from "../lib/self-url";
 import { ServiceError } from "../lib/service-error";
+import { checkWalletPin } from "../lib/wallet-pin";
 import { inTransaction } from "../lib/transaction";
 import { configRepository } from "../repositories/config.repository";
 import { transactionRepository } from "../repositories/transaction.repository";
@@ -115,8 +115,7 @@ export async function requireWalletPin(
 			"Wallet transaction pin required",
 			"wallet_pin"
 		);
-	if (!(await bcrypt.compare(pin, wallet.wallet_pin)))
-		throw new ServiceError(400, "Invalid wallet pin", "wallet_pin");
+	await checkWalletPin(ctx.user._id, wallet.wallet_pin, pin);
 }
 
 /** Refuses when the agent's own balance with the provider cannot cover the purchase. */
