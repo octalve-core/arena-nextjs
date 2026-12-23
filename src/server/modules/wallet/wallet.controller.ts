@@ -59,10 +59,15 @@ const payReferralAfterFunding = async (
 	res: ApiResponse,
 	usecase: unknown,
 	amount: number | string,
-	provider: string
+	provider: string,
+	/** whose wallet was funded: a webhook has nobody signed in to take it from */
+	funded?: unknown
 ) => {
 	try {
-		await referralSystem(req, res, usecase, amount, provider, "wallet");
+		const paidBy = funded
+			? { ...req, user: await userRepository.findById(funded) }
+			: req;
+		await referralSystem(paidBy, res, usecase, amount, provider, "wallet");
 	} catch (error) {
 		console.log({ referral: error?.message, provider });
 	}
@@ -260,7 +265,8 @@ export const WebhookLinkPaystack = async (
 							res,
 							await configRepository.useCases(),
 							amount,
-							"paystack"
+							"paystack",
+							userFind?._id
 						);
 				}
 				if (!duplicate)
@@ -395,7 +401,8 @@ export const WebhookMonnify = async (req: ApiRequest, res: ApiResponse) => {
 					res,
 					usecase,
 					eventData?.settlementAmount,
-					"monnify"
+					"monnify",
+					walletId.user
 				);
 				await notifyFunding({
 					user: walletId.user,
@@ -503,7 +510,8 @@ export const WebhookFlutterwave = async (req: ApiRequest, res: ApiResponse) => {
 						res,
 						usecase,
 						factorAmount,
-						"flutterwave"
+						"flutterwave",
+						walletId.user
 					);
 					await notifyFunding({
 						user: walletId.user,

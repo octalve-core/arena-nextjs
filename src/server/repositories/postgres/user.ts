@@ -390,8 +390,15 @@ export const postgresUserRepository: UserRepository = {
 		text(token) ? found({ token: text(token)! }) : null,
 	findAwaitingActivation: async token =>
 		text(token) ? found({ token: text(token)!, isEmailVerified: false }) : null,
-	findAwaitingReset: async token =>
-		text(token) ? found({ token: text(token)!, isToReset: true }) : null,
+	findAwaitingReset: async (email, token, issuedSince) =>
+		text(email) && text(token)
+			? found({
+					email: text(email)!,
+					token: text(token)!,
+					isToReset: true,
+					resetCodeIssuedAt: { gte: issuedSince },
+				})
+			: null,
 	findByReferralCode: async code =>
 		text(code) ? found({ referralCode: text(code)! }) : null,
 	findAdminsExcept: async excluded =>
@@ -458,7 +465,9 @@ export const postgresUserRepository: UserRepository = {
 			},
 			true
 		),
-	setToken: (id, token) => change(id, { token }, false),
+	// an activation code replaces whatever reset code was there
+	setToken: (id, token) =>
+		change(id, { token, isToReset: false }, false, { resetCodeIssuedAt: null }),
 	setPassword: (id, password) => change(id, { password }, true, ENDS_SESSIONS),
 	setAvatar: (id, contentId) => change(id, { avatar: contentId }, false),
 	// Only what a person may change about themselves: a patch that names a privilege, a password or a flag is not
@@ -480,9 +489,15 @@ export const postgresUserRepository: UserRepository = {
 			true
 		),
 	findForAdmin: id => findId(id, NO_SECRETS),
-	startReset: (id, token) => change(id, { token, isToReset: true }, false),
+	startReset: (id, token) =>
+		change(id, { token, isToReset: true }, false, {
+			resetCodeIssuedAt: new Date(),
+		}),
 	finishReset: (id, password) =>
-		change(id, { password, isToReset: false, token: "" }, true, ENDS_SESSIONS),
+		change(id, { password, isToReset: false, token: "" }, true, {
+			...ENDS_SESSIONS,
+			resetCodeIssuedAt: null,
+		}),
 	setPrivilege: (id, privilege) => change(id, { privilege }, true),
 	hasAgent: async () =>
 		(await exec().user.count({ where: { privilege: "agent" } })) > 0,

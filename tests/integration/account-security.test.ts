@@ -219,6 +219,62 @@ describe("five-digit codes", () => {
 	});
 });
 
+describe("a password reset code", () => {
+	/** asks for a code the way the page does and reads it where only a test can */
+	const ask = async (user: any) => {
+		const r = await call("PUT", "/user/reset-password", {
+			body: { email: user.email },
+		});
+		expect(r.status).toBe(200);
+		return (await User.findOne({ _id: user._id }).select("+token"))
+			.token as string;
+	};
+	const reset = (email: string | undefined, otp: string) =>
+		call("POST", "/user/reset-password", {
+			body: { email, otp, password: NEW_PASSWORD },
+		});
+	const wrong = (code: string) => (code === "000000" ? "000001" : "000000");
+
+	it("works only with the address it was sent to, and once", async () => {
+		const me = await person();
+		const other = await person();
+		const code = await ask(me);
+		expect(code).toMatch(/^\d{6}$/);
+		expect((await reset(undefined, code)).status).toBe(400);
+		expect((await reset(other.email, code)).status).toBe(404);
+		expect((await reset(me.email, code)).status).toBe(200);
+		expect((await reset(me.email, code)).status).toBe(404);
+	});
+
+	it("stops working after half an hour", async () => {
+		const me = await person();
+		const code = await ask(me);
+		vi.useFakeTimers({ toFake: ["Date"] });
+		try {
+			vi.setSystemTime(Date.now() + 31 * 60_000);
+			expect((await reset(me.email, code)).status).toBe(404);
+		} finally {
+			vi.useRealTimers();
+		}
+	});
+
+	it("is locked for the account after ten wrong ones, whatever address they come from", async () => {
+		const me = await person();
+		const code = await ask(me);
+		const answers: number[] = [];
+		// every call comes from a new address
+		for (let i = 0; i < 10; i++)
+			answers.push((await reset(me.email, wrong(code))).status);
+		expect(answers).toEqual(Array(10).fill(404));
+		expect((await reset(me.email, code)).status).toBe(429);
+		// a new code does not start the count over
+		expect((await reset(me.email, await ask(me))).status).toBe(429);
+		// and nobody else is affected
+		const other = await person();
+		expect((await reset(other.email, await ask(other))).status).toBe(200);
+	});
+});
+
 describe("a session", () => {
 	/** A write that changes nothing: refused at the door when the session has ended, by the form when it has not. */
 	const write = (token: string, channel = "webuser") =>
@@ -300,9 +356,12 @@ describe("a session", () => {
 	it("ends when the password is reset with an e-mailed code", async () => {
 		const me = await person();
 		const token = await tokenFor(me);
-		await User.updateOne({ _id: me._id }, { token: "54321", isToReset: true });
+		await User.updateOne(
+			{ _id: me._id },
+			{ token: "543210", isToReset: true, resetCodeIssuedAt: new Date() }
+		);
 		const r = await call("POST", "/user/reset-password", {
-			body: { otp: "54321", password: NEW_PASSWORD },
+			body: { email: me.email, otp: "543210", password: NEW_PASSWORD },
 		});
 		expect(r.status).toBe(200);
 		expect((await read(token)).status).toBe(403);

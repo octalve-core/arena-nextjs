@@ -382,6 +382,65 @@ describe("the Paystack webhook", () => {
 	});
 });
 
+describe("the referral bonus on card funding", () => {
+	beforeAll(async () => {
+		await UseCase.updateOne(
+			{},
+			{
+				referralBonus: "enable",
+				referralBonusType: "wallet",
+				referralBonusFixed: "fixed",
+				referralBonusValue: 100,
+				referralBonusLimit: 5,
+			}
+		);
+	});
+
+	/** somebody who joined on another person's referral */
+	const referred = async () => {
+		const referrer = await person(0);
+		const friend = await person(0);
+		const Referral = await dataModel("referral");
+		await Referral.create({ user: friend._id, referee: referrer._id });
+		return { referrer, friend };
+	};
+	const bonusOf = async (user: any) =>
+		Number((await Wallet.findOne({ user: user._id })).referral ?? 0);
+
+	it("is paid once when Paystack's webhook reports the payment first", async () => {
+		const { referrer, friend } = await referred();
+		const reference = `PSK-BONUS-${friend._id}`;
+		const data = payment({ reference, customer: { email: friend.email } });
+		world.paystack[reference] = data;
+		const raw = JSON.stringify({ event: "charge.success", data });
+		const hook = () =>
+			send("POST", "/wallet/manage-webhook", raw, {
+				"x-paystack-signature": hmacSha512("sk_it", raw),
+			});
+		expect((await hook()).status).toBe(200);
+		await hook();
+		await as(friend, "/wallet/manage-paystack", { reference });
+		expect(await bonusOf(referrer)).toBe(100);
+	});
+
+	it("is paid when Flutterwave's webhook reports the payment", async () => {
+		const { referrer, friend } = await referred();
+		const paid = charge({
+			flw_ref: `FLW-BONUS-${friend._id}`,
+			customer: { email: friend.email },
+		});
+		world.flutterwave["7001"] = paid;
+		const r = await send(
+			"POST",
+			"/wallet/manage-webhook-flutterwave",
+			JSON.stringify({ event: "charge.completed", data: paid }),
+			{ "verif-hash": "flw_hash_it" }
+		);
+		expect(r.status).toBe(200);
+		expect(await bonusOf(referrer)).toBe(100);
+	});
+});
+
 describe("what a purchase charges", () => {
 	const spent = async (user: any) => 100_000 - (await balance(user));
 	const ordered = (path: string) =>

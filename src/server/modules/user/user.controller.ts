@@ -1,4 +1,8 @@
-import { wrongCodes } from "../../lib/code-limits";
+import {
+	RESET_CODE_MS,
+	wrongCodes,
+	wrongResetCodes,
+} from "../../lib/code-limits";
 import { isProtectedAccount, seesAllRecords } from "../../../shared/roles";
 import type { ApiRequest, ApiResponse } from "../../http/types";
 import bcrypt from "bcryptjs";
@@ -878,7 +882,7 @@ export const resetPasswordUser = async (req: ApiRequest, res: ApiResponse) => {
 
 		var token;
 		do {
-			token = getUniquePasscode(5);
+			token = getUniquePasscode(6);
 
 			var checkToken = await userRepository.findByToken(token);
 		} while (checkToken);
@@ -920,14 +924,30 @@ export const validateResetOtp = async (req: ApiRequest, res: ApiResponse) => {
 				error: errors.array(),
 			});
 
-		let { otp, password } = req.body;
+		let { email, otp, password } = req.body;
+		const account = String(email ?? "")
+			.trim()
+			.toLowerCase();
 
+		// counted against the caller's address and against the account before the code is looked up
 		if (!(await wrongCodes.take(req.ip))) return tooManyWrongCodes(res);
+		if (!(await wrongResetCodes.take(account)))
+			return ErrorResponse(
+				res,
+				429,
+				"Too many wrong codes for this account. Please try again tomorrow.",
+				"otp"
+			);
 
-		let otpCheck = await userRepository.findAwaitingReset(otp);
+		let otpCheck = await userRepository.findAwaitingReset(
+			email,
+			otp,
+			new Date(Date.now() - RESET_CODE_MS)
+		);
 
 		if (!otpCheck) return ErrorResponse(res, 404, "Invalid otp", "otp");
 		await wrongCodes.release(req.ip);
+		await wrongResetCodes.succeed(account);
 
 		let errArr = [];
 
