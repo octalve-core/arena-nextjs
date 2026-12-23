@@ -53,3 +53,15 @@ export const markOverLimit = <T extends object>(
 	payment: T,
 	over: boolean
 ): T => (over ? { ...payment, heldOverLimit: true } : payment);
+
+/** Monnify's words for a payment that brought money in. With a part or an over payment the wallet gets what arrived. */
+const MONNIFY_RECEIVED = ["PAID", "OVERPAID", "PARTIALLY_PAID"];
+
+/**
+ * A signature says who sent an event, not that anyone paid: payouts, refunds, settlements and rejected payments come
+ * to the same address. Only a collection that reports naira received may fund a wallet.
+ */
+export const monnifyReceived = (eventType: unknown, payment: any): boolean =>
+	eventType === "SUCCESSFUL_TRANSACTION" &&
+	MONNIFY_RECEIVED.includes(payment?.paymentStatus) &&
+	payment?.currency === CURRENCY;

@@ -386,6 +386,8 @@ describe("Monnify webhook, by e-mail and by an earlier record", () => {
 		eventData: {
 			transactionReference,
 			settlementAmount: 700,
+			paymentStatus: "PAID",
+			currency: "NGN",
 			paymentMethod: "CARD",
 			product: { type: "WEB_SDK", reference: "ref" },
 			customer: { email: "ada@example.test" },
