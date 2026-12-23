@@ -87,6 +87,7 @@ router
 	)
 	.post(
 		[
+			check("email", "Email required").isString().bail().isEmail(),
 			check("otp", "Otp token required").isString().bail().notEmpty(),
 			check("password").custom(value => {
 				if (passwordProblem(value)) throw new Error(PASSWORD_RULE);

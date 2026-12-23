@@ -1,4 +1,8 @@
-import { wrongCodes } from "../../lib/code-limits";
+import {
+	RESET_CODE_MS,
+	wrongCodes,
+	wrongResetCodes,
+} from "../../lib/code-limits";
 import { isProtectedAccount, seesAllRecords } from "../../../shared/roles";
 import type { ApiRequest, ApiResponse } from "../../http/types";
 import bcrypt from "bcryptjs";
@@ -17,7 +21,7 @@ import { randomBytes } from "node:crypto";
 import { walletRepository } from "../../repositories/wallet.repository";
 import { openWallet } from "../wallet/wallet.service";
 import axios from "axios";
-import { isValidObjectId } from "../../middleware/auth";
+import { isValidObjectId, sessionIsCurrent } from "../../middleware/auth";
 import { paystackBaseUrl } from "../../lib/paystack";
 import { PASSWORD_RULE, passwordProblem } from "../../../shared/password";
 import { coundownTimer } from "../../lib/countdown";
@@ -448,11 +452,10 @@ export const LoginUser = async (req: ApiRequest, res: ApiResponse) => {
 			);
 		}
 
-		// Know user found by email, comparing password
-		let isMatch = await bcrypt.compare(password, userData.password);
 		let findLogin = await loginAttemptRepository.findByUser(userData?._id);
+		const suspended = Boolean(findLogin && !findLogin?.status);
 
-		if (findLogin && !findLogin?.status) {
+		if (suspended) {
 			if (moment(findLogin?.duration).diff(moment(), "m") <= 0) {
 				await loginAttemptRepository.reactivate(
 					findLogin?._id,
@@ -470,42 +473,58 @@ export const LoginUser = async (req: ApiRequest, res: ApiResponse) => {
 			}
 		}
 
+		const suspend = async (id: string) => {
+			const until = moment().add(3, "h");
+			await loginAttemptRepository.suspend(id, until.toDate());
+			return ErrorResponse(
+				res,
+				400,
+				`Your account is currently suspended due to too many attempt... try again in ${coundownTimer(
+					until
+				)}. Or you contact admin for a resolution`,
+				"login"
+			);
+		};
+
+		// Counted BEFORE the password is looked at: with the count made afterwards, passwords sent together were all
+		// checked before any of them was counted.
+		const turn = await loginAttemptRepository.takeAttempt(userData?._id);
+		if (turn.attempt > 5) {
+			// five are being checked already. A count left this high with nothing in progress would never end by
+			// itself, so it becomes the timed suspension.
+			if (findLogin && moment().diff(findLogin?.updatedAt, "s") > 60)
+				return suspend(turn._id);
+			return ErrorResponse(
+				res,
+				400,
+				"Too many sign-in attempts, please try again later",
+				"login"
+			);
+		}
+
+		// Know user found by email, comparing password
+		const isMatch = await bcrypt.compare(password, userData.password);
+
 		// If error
 		if (!isMatch) {
-			if (findLogin) {
-				await loginAttemptRepository.bumpAttempt(findLogin?._id);
-			} else {
-				findLogin = await loginAttemptRepository.create(userData?._id);
-			}
-
-			if (Number(findLogin?.attempt) + 1 >= 5) {
-				await loginAttemptRepository.suspend(
-					findLogin?._id,
-					moment().add(3, "h").toDate()
-				);
-				return ErrorResponse(
-					res,
-					400,
-					`Your account is currently suspended due to too many attempt... try again in ${coundownTimer(
-						moment().add(3, "h")
-					)}. Or you contact admin for a resolution`,
-					"login"
-				);
-			} else
-				return ErrorResponse(
-					res,
-					400,
-					`Invalid password...${
-						5 - (findLogin?.attempt + 1)
-					} attempt remaining`,
-					"password"
-				);
+			// as before, one wrong password straight after a suspension has run out suspends again
+			if (suspended || turn.attempt >= 5) return suspend(turn._id);
+			// the figure is the one the form has always shown (ADR 0007): 3 for the very first failure
+			return ErrorResponse(
+				res,
+				400,
+				`Invalid password...${
+					findLogin ? 5 - turn.attempt : 3
+				} attempt remaining`,
+				"password"
+			);
 		}
 
 		// If login success, create accesstoken
 		const accesstoken = createUserToken({
 			id: userData._id,
 			expAt: moment().add(1, "d"),
+			v: userData.tokenVersion,
 		});
 		await userRepository.touchLastVisited(userData._id);
 
@@ -567,10 +586,13 @@ export const getUserDetails = async (req: ApiRequest, res: ApiResponse) => {
 				.duration(moment((verify as any)?.expAt).diff(moment()))
 				.asHours();
 
-		if (duration < 6) {
-			var accesstoken = createUserToken({
+		// only a session that is still current is renewed: a replaced one must not renew itself into a current one
+		let accesstoken: string | null = null;
+		if (duration < 6 && (await sessionIsCurrent(req?.user?._id, token))) {
+			accesstoken = createUserToken({
 				id: req?.user?._id,
 				expAt: moment().add(1, "d"),
+				v: req?.user?.tokenVersion,
 			});
 
 			await jwtTokenRepository.saveForChannel(
@@ -584,7 +606,7 @@ export const getUserDetails = async (req: ApiRequest, res: ApiResponse) => {
 
 		res.json({
 			data: user,
-			token: duration < 6 ? accesstoken : null,
+			token: accesstoken,
 		});
 	} catch (error) {
 		console.log(error.message);
@@ -611,14 +633,13 @@ export const confirmEmail2 = async (req: ApiRequest, res: ApiResponse) => {
 		let { otp } = req.body;
 
 		// five-digit codes on an open endpoint: only so many wrong ones per address (ISS-0057)
-		if (await wrongCodes.blocked(req.ip)) return tooManyWrongCodes(res);
+		// counted before the code is looked up, so codes sent together cannot all be tried; a right one is given back
+		if (!(await wrongCodes.take(req.ip))) return tooManyWrongCodes(res);
 
 		var otpCheck = await userRepository.findAwaitingActivation(otp);
 
-		if (!otpCheck) {
-			await wrongCodes.fail(req.ip);
-			return ErrorResponse(res, 404, "Invalid otp", "otp");
-		}
+		if (!otpCheck) return ErrorResponse(res, 404, "Invalid otp", "otp");
+		await wrongCodes.release(req.ip);
 
 		if (otpCheck?.privilege === "agent") {
 			var getP = getUniquePasscode(),
@@ -861,7 +882,7 @@ export const resetPasswordUser = async (req: ApiRequest, res: ApiResponse) => {
 
 		var token;
 		do {
-			token = getUniquePasscode(5);
+			token = getUniquePasscode(6);
 
 			var checkToken = await userRepository.findByToken(token);
 		} while (checkToken);
@@ -903,16 +924,30 @@ export const validateResetOtp = async (req: ApiRequest, res: ApiResponse) => {
 				error: errors.array(),
 			});
 
-		let { otp, password } = req.body;
+		let { email, otp, password } = req.body;
+		const account = String(email ?? "")
+			.trim()
+			.toLowerCase();
 
-		if (await wrongCodes.blocked(req.ip)) return tooManyWrongCodes(res);
+		// counted against the caller's address and against the account before the code is looked up
+		if (!(await wrongCodes.take(req.ip))) return tooManyWrongCodes(res);
+		if (!(await wrongResetCodes.take(account)))
+			return ErrorResponse(
+				res,
+				429,
+				"Too many wrong codes for this account. Please try again tomorrow.",
+				"otp"
+			);
 
-		let otpCheck = await userRepository.findAwaitingReset(otp);
+		let otpCheck = await userRepository.findAwaitingReset(
+			email,
+			otp,
+			new Date(Date.now() - RESET_CODE_MS)
+		);
 
-		if (!otpCheck) {
-			await wrongCodes.fail(req.ip);
-			return ErrorResponse(res, 404, "Invalid otp", "otp");
-		}
+		if (!otpCheck) return ErrorResponse(res, 404, "Invalid otp", "otp");
+		await wrongCodes.release(req.ip);
+		await wrongResetCodes.succeed(account);
 
 		let errArr = [];
 
@@ -1787,7 +1822,21 @@ export const updatePassword = async (req: ApiRequest, res: ApiResponse) => {
 		let savePassword = await bcrypt.hash(newPassword, salt);
 		// Save data in database
 
-		await userRepository.setPassword(req?.user?._id, savePassword);
+		// every sign-in made before this ends; the device that made the change is given a new one
+		const changed = await userRepository.setPassword(
+			req?.user?._id,
+			savePassword
+		);
+		const accesstoken = createUserToken({
+			id: req?.user?._id,
+			expAt: moment().add(1, "d"),
+			v: changed?.tokenVersion,
+		});
+		await jwtTokenRepository.saveForChannel(
+			req?.user?._id,
+			req?.userAuth,
+			accesstoken
+		);
 
 		const newActivity = await activityRepository.record({
 			user: req?.user?._id,
@@ -1798,7 +1847,7 @@ export const updatePassword = async (req: ApiRequest, res: ApiResponse) => {
 			isAdmin: false,
 		});
 
-		res.json({ msg: "Password updated successfully" });
+		res.json({ msg: "Password updated successfully", token: accesstoken });
 	} catch (error) {
 		return res.status(500).json({
 			error: [{ msg: `Server Error: ${error.message}` }],

@@ -13,6 +13,8 @@ export interface CounterStore {
 	count(scope: string, key: string): PromiseLike<number>;
 	/** One more hit; starts a window of `windowMs` when there is none. */
 	add(scope: string, key: string, windowMs: number): PromiseLike<number>;
+	/** One hit less in the current window. */
+	remove(scope: string, key: string): PromiseLike<unknown>;
 	clear(scope: string, key: string): PromiseLike<unknown>;
 	clearScope(scope: string): PromiseLike<unknown>;
 }
@@ -36,6 +38,10 @@ export const memoryCounters = (): CounterStore => {
 			entry.count += 1;
 			hits.set(id(scope, key), entry);
 			return entry.count;
+		},
+		remove: async (scope, key) => {
+			const entry = live(scope, key);
+			if (entry && entry.count > 0) entry.count -= 1;
 		},
 		clear: async (scope, key) => {
 			hits.delete(id(scope, key));
@@ -78,6 +84,21 @@ export class FailureLimiter {
 				await this.counters()
 			).count(this.scope, FailureLimiter.keyOf(key))) >= this.limit
 		);
+	}
+	/**
+	 * Counts this attempt and says whether it is still within the limit. For a short secret, call this BEFORE checking
+	 * it: with `blocked` then `fail`, guesses sent together all pass the first before any is counted. A right guess
+	 * is followed by `release` (give this one back) or `succeed` (forget them all).
+	 */
+	async take(key: string): Promise<boolean> {
+		const count = await (
+			await this.counters()
+		).add(this.scope, FailureLimiter.keyOf(key), this.windowMs);
+		return count <= this.limit;
+	}
+	/** Gives back the attempt `take` counted. */
+	async release(key: string): Promise<void> {
+		await (await this.counters()).remove(this.scope, FailureLimiter.keyOf(key));
 	}
 	async fail(key: string): Promise<void> {
 		await (

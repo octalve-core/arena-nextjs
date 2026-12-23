@@ -26,8 +26,9 @@ export async function purchaseCable(
 	input: CableInput
 ): Promise<PurchaseResult & { price: number; hasPackage: boolean }> {
 	const { type, smartCardNo, productsCode, packagename, amount } = input;
+	const namesAmount = type?.toUpperCase() === "STARTIMES";
 
-	if (type?.toUpperCase() !== "STARTIMES") {
+	if (!namesAmount) {
 		const missing = [];
 		if (!productsCode)
 			missing.push({ msg: "Product code required", param: "productsCode" });
@@ -36,7 +37,7 @@ export async function purchaseCable(
 		if (missing.length > 0) throw new ServiceError(400, "", undefined, missing);
 	} else {
 		if (!amount) throw new ServiceError(400, "Amount is required", "amount");
-		if (Number(amount) <= 0)
+		if (!(Number(amount) > 0))
 			throw new ServiceError(
 				400,
 				"Invalid amount, kindly double check",
@@ -50,6 +51,10 @@ export async function purchaseCable(
 	);
 	const packages = catalogue?.[type?.toLowerCase()];
 	const hasPackage = Array.isArray(packages);
+	// STARTIMES alone has no fixed packages. For any other company the price is the catalogue's and never the
+	// buyer's, so a type the catalogue does not list (a trailing space is enough) buys nothing.
+	if (!hasPackage && !namesAmount)
+		throw new ServiceError(400, "Cable Plan not found", "cables");
 	let found: any;
 	if (hasPackage) {
 		found = packages.find(

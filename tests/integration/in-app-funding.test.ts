@@ -34,6 +34,8 @@ vi.mock("flutterwave-node-v3", () => ({
 					amount_settled: 700,
 					flw_ref: "FLW-1",
 					tx_ref: "plain",
+					currency: "NGN",
+					customer: { email: "ada@example.test" },
 					payment_type: "card",
 					processor_response: "Approved",
 				},
@@ -88,6 +90,8 @@ beforeEach(async () => {
 		amount: 500000, // kobo
 		fees: 10000,
 		gateway_response: "Successful",
+		currency: "NGN",
+		customer: { email: "ada@example.test" },
 	};
 });
 
@@ -95,7 +99,12 @@ const available = async () => (await Wallet.findOne({ user: ada })).available;
 const call = async (name: string, req: object) => {
 	const res = new ApiResponse();
 	await (controller as any)[name](
-		{ user: { _id: ada }, userDomain: "live", userAuth: "web", ...req } as any,
+		{
+			user: { _id: ada, email: "ada@example.test" },
+			userDomain: "live",
+			userAuth: "web",
+			...req,
+		} as any,
 		res
 	);
 	const out = res.toResponse();
@@ -136,7 +145,9 @@ describe("Paystack: the customer reports a payment from the app", () => {
 			data: {
 				reference: "PS-APP-1",
 				amount: 500000,
+				fees: 10000,
 				status: "success",
+				currency: "NGN",
 				customer: { email: "ada@example.test" },
 			},
 		});
@@ -160,8 +171,8 @@ describe("Paystack: the customer reports a payment from the app", () => {
 		]);
 		expect([h1, h2]).toEqual([200, 200]);
 		expect([v1.status, v2.status]).toEqual([200, 200]);
-		// one of the two ways credited: the webhook credits the gross NGN 5,000, the app the NGN 4,900 after fees
-		expect([6000, 5900]).toContain(await available());
+		// one of the two ways credited, and both take the fee off
+		expect(await available()).toBe(5900);
 		expect(await History.countDocuments()).toBe(1);
 		expect(await Pending.countDocuments()).toBe(1);
 	});

@@ -42,6 +42,18 @@ import sha512 from "js-sha512";
 import Flutterwave from "flutterwave-node-v3";
 import { referralSystem } from "../electricity/electricity.controller";
 import bcrypt from "bcryptjs";
+import { checkWalletPin } from "../../lib/wallet-pin";
+import {
+	CURRENCY,
+	PAYSTACK_REFERENCE,
+	flutterwavePayer,
+	markOverLimit,
+	monnifyReceived,
+	overCardLimit,
+	paystackNet,
+	paystackOverCardLimit,
+	samePerson,
+} from "../../lib/payment-checks";
 import { hmacSha512, rawBodyOf, signatureValid } from "../../lib/webhook";
 import { paystackBaseUrl } from "../../lib/paystack";
 
@@ -52,17 +64,53 @@ const payReferralAfterFunding = async (
 	res: ApiResponse,
 	usecase: unknown,
 	amount: number | string,
-	provider: string
+	provider: string,
+	/** whose wallet was funded: a webhook has nobody signed in to take it from */
+	funded?: unknown
 ) => {
 	try {
-		await referralSystem(req, res, usecase, amount, provider, "wallet");
+		const paidBy = funded
+			? { ...req, user: await userRepository.findById(funded) }
+			: req;
+		await referralSystem(paidBy, res, usecase, amount, provider, "wallet");
 	} catch (error) {
 		console.log({ referral: error?.message, provider });
 	}
 };
 
+const HELD_OVER_LIMIT =
+	"Your payment was received. It is above the card funding limit, so your wallet will be credited once it has been approved";
+
+/** The agent has to learn that a payment is waiting, and the person that theirs is. Best effort. */
+const notifyHeldFunding = async (
+	userId: unknown,
+	title: string,
+	amount: number
+) => {
+	try {
+		const agent = await userRepository.findAgent();
+		const payer = await userRepository.findById(userId);
+		await notifyFunding({
+			user: userId,
+			title,
+			recipients: [agent?._id, userId].filter(Boolean),
+			message: `NGN ${numberWithCommas(amount)} from ${payer?.firstName} ${payer?.lastName} is waiting for approval: the card payment is above the card funding limit`,
+		});
+	} catch (error) {
+		console.log({ notice: error?.message });
+	}
+};
+
 const fundingNeedsReference = (res: ApiResponse) =>
 	ErrorResponse(res, 400, "The payment reference is missing", "reference");
+
+const notTheirPayment = (res: ApiResponse) =>
+	ErrorResponse(
+		res,
+		400,
+		"This payment cannot be credited to your account. If money left your account, please contact support",
+		"payment"
+	);
 
 export const WebhookLinkCebiz = async (req: ApiRequest, res: ApiResponse) => {
 	try {
@@ -220,38 +268,59 @@ export const WebhookLinkPaystack = async (
 			}
 			if (!findPender) {
 				let userFind = await userRepository.findByEmail(data?.customer?.email);
-				let duplicate = false;
+				let duplicate = false,
+					held = false,
+					amount = Number(data?.amount / 100);
 				if (eventSplit?.[1] === "success") {
 					if (!reference) return fundingNeedsReference(res);
-					const amount = Number(data?.amount / 100);
+					// another currency's figures are not naira; answered 200 so that it is not sent again
+					if (data?.currency !== CURRENCY) return res.json({ msg: "Viola" });
+					// the app's rules exactly, so that it does not matter which of the two records the payment first
+					const usecase = await configRepository.useCases();
+					held = paystackOverCardLimit(data, usecase?.[0]);
+					const credit = usecase?.[0]?.autoFund === "enable" && !held;
+					const kept = markOverLimit(data, held);
+					amount = paystackNet(data);
 					const funded = await recordFunding({
 						provider: "paystack",
 						reference,
 						userId: userFind?._id,
 						amount,
-						credit: true,
+						credit,
 						history: {
 							description: "User funded wallet through card payment",
-							data,
+							data: kept,
+							status: credit,
+							statusText: credit ? "funded" : "pending",
 						},
-						pending: { data, statusText: data?.status, status: true },
+						pending: {
+							data: kept,
+							statusText: data?.status,
+							status: true,
+							type: data?.channel === "dedicated_nuban" ? "virtual" : "card",
+							action: credit ? "approved" : "pending",
+							provider: "paystack",
+						},
 					});
 					duplicate = funded.duplicate;
-					if (!duplicate)
+					if (!duplicate && held)
+						await notifyHeldFunding(userFind?._id, "Paystack", amount);
+					if (!duplicate && !held)
 						await payReferralAfterFunding(
 							req,
 							res,
-							await configRepository.useCases(),
+							usecase,
 							amount,
-							"paystack"
+							"paystack",
+							userFind?._id
 						);
 				}
-				if (!duplicate)
+				if (!duplicate && !held)
 					await notifyFunding({
 						user: userFind?._id,
 						title: "Paystack",
 						message: `Wallet funding of NGN ${numberWithCommas(
-							data?.amount / 100
+							amount
 						)} ${eventSplit?.[1]}: ${data?.reason}`,
 					});
 			}
@@ -315,6 +384,9 @@ export const WebhookMonnify = async (req: ApiRequest, res: ApiResponse) => {
 			{ body: eventData, customer: eventData?.customer, eventType },
 			"monnify-webhook"
 		);
+		// answered 200 all the same, so that it is not sent again
+		if (!monnifyReceived(eventType, eventData))
+			return res.json({ msg: "Viola" });
 
 		const usecase = await configRepository.useCases();
 		const autoFund = usecase?.[0]?.autoFund === "enable";
@@ -340,21 +412,27 @@ export const WebhookMonnify = async (req: ApiRequest, res: ApiResponse) => {
 		if (!findPender && walletId) {
 			if (!eventData?.transactionReference) return fundingNeedsReference(res);
 			const amount = Number(eventData?.settlementAmount);
+			// a reserved account is a bank transfer: the card limit is for what came through the checkout
+			const held =
+				!reserved &&
+				overCardLimit(
+					Math.max(Number(eventData?.amountPaid) || 0, amount),
+					usecase?.[0]
+				);
+			const credit = autoFund && !held;
+			const kept = markOverLimit(eventData, held);
+			const method = eventData?.paymentMethod?.trim()?.toLowerCase();
 			const funded = await recordFunding({
 				provider: "monnify",
 				reference: String(eventData.transactionReference),
 				userId: walletId.user,
 				amount,
-				credit: autoFund,
+				credit,
 				history: {
-					description: `User funded wallet through ${
-						reserved
-							? "virtual account"
-							: eventData?.paymentMethod?.trim()?.toLowerCase()
-					}`,
-					data: eventData,
-					status: autoFund,
-					statusText: autoFund ? "funded" : "pending",
+					description: `User funded wallet through ${reserved ? "virtual account" : method}`,
+					data: kept,
+					status: credit,
+					statusText: credit ? "funded" : "pending",
 				},
 				// a payment started from the app carries the serial number the app made up
 				itemId: generated =>
@@ -362,23 +440,25 @@ export const WebhookMonnify = async (req: ApiRequest, res: ApiResponse) => {
 						? eventData?.product?.reference
 						: generated,
 				pending: {
-					data: eventData,
+					data: kept,
 					statusText: eventType,
 					status: true,
-					type: reserved
-						? "virtual"
-						: eventData?.paymentMethod?.trim()?.toLowerCase(),
-					action: autoFund ? "approved" : "pending",
+					// what waits from the checkout is listed with the card payments, however it was paid
+					type: reserved ? "virtual" : credit ? method : "card",
+					action: credit ? "approved" : "pending",
 					provider: "monnify",
 				},
 			});
-			if (!funded.duplicate) {
+			if (!funded.duplicate && held)
+				await notifyHeldFunding(walletId.user, "Monnify", amount);
+			if (!funded.duplicate && !held) {
 				await payReferralAfterFunding(
 					req,
 					res,
 					usecase,
 					eventData?.settlementAmount,
-					"monnify"
+					"monnify",
+					walletId.user
 				);
 				await notifyFunding({
 					user: walletId.user,
@@ -413,15 +493,11 @@ export const WebhookFlutterwave = async (req: ApiRequest, res: ApiResponse) => {
 		const usecase = await configRepository.useCases();
 		const autoFund = usecase?.[0]?.autoFund === "enable";
 
-		let userFind = await userRepository.findByEmail(data?.customer?.email);
-
-		const walletId = await walletRepository.findByUser(userFind?._id);
-
 		let findPender = await pendingHistoryRepository.findByFlutterwaveRef(
 			data?.flw_ref
 		);
 
-		if (!findPender && walletId && data?.status?.includes("success")) {
+		if (!findPender && data?.status?.includes("success")) {
 			if (!data?.flw_ref) return fundingNeedsReference(res);
 			const flw = new Flutterwave(
 				process.env.FLUTTERWAVE_PUBLIC_KEY,
@@ -445,44 +521,66 @@ export const WebhookFlutterwave = async (req: ApiRequest, res: ApiResponse) => {
 				);
 			}
 
-			if (verified && verified?.data?.status === "successful") {
-				const factorAmount = Number(data?.amount) - Number(data?.app_fee);
+			// The hash is a fixed shared string, not a signature over the body: which payment, how much, in what
+			// money and who paid all come from Flutterwave's own answer.
+			const payment = verified?.data;
+			const confirmed =
+				payment?.status === "successful" &&
+				payment?.currency === CURRENCY &&
+				String(payment?.flw_ref) === String(data.flw_ref);
+			const userFind = confirmed
+				? await userRepository.findByEmail(
+						flutterwavePayer(payment?.customer?.email)
+					)
+				: null;
+			const walletId = userFind
+				? await walletRepository.findByUser(userFind._id)
+				: null;
+
+			if (walletId) {
+				const factorAmount = Number(payment?.amount) - Number(payment?.app_fee);
+				const held = overCardLimit(payment?.amount, usecase?.[0]);
+				const credit = autoFund && !held;
+				const kept = markOverLimit(payment, held);
 				const funded = await recordFunding({
 					provider: "flutterwave",
-					reference: String(data.flw_ref),
+					reference: String(payment.flw_ref),
 					userId: walletId.user,
 					amount: factorAmount,
-					credit: autoFund,
+					credit,
 					history: {
-						description: `User funded wallet through ${data?.payment_type}, (flutterwave)`,
-						data,
-						status: autoFund,
-						statusText: autoFund ? "funded" : "pending",
+						description: `User funded wallet through ${payment?.payment_type}, (flutterwave)`,
+						data: kept,
+						status: credit,
+						statusText: credit ? "funded" : "pending",
 					},
 					pending: {
-						data,
-						statusText: data?.status,
+						data: kept,
+						statusText: payment?.status,
 						status: true,
-						type: data?.payment_type,
-						action: autoFund ? "approved" : "pending",
+						type: credit ? payment?.payment_type : "card",
+						action: credit ? "approved" : "pending",
 						provider: "flutterwave",
 					},
 				});
-				if (!funded.duplicate) {
+				if (!funded.duplicate && held)
+					await notifyHeldFunding(walletId.user, "Flutterwave", factorAmount);
+				if (!funded.duplicate && !held) {
 					await payReferralAfterFunding(
 						req,
 						res,
 						usecase,
 						factorAmount,
-						"flutterwave"
+						"flutterwave",
+						walletId.user
 					);
 					await notifyFunding({
 						user: walletId.user,
 						title: "Flutterwave",
 						message: `Wallet funding ${
-							data?.payment_type
-						} of NGN ${numberWithCommas(factorAmount)} ${data?.status}: ${
-							data?.narration
+							payment?.payment_type
+						} of NGN ${numberWithCommas(factorAmount)} ${payment?.status}: ${
+							payment?.narration
 						}`,
 					});
 				}
@@ -682,6 +780,16 @@ export const updateManualApproval = async (
 		if (!isValidObjectId(id))
 			return ErrorResponse(res, 400, "Invalid update id", "id");
 		const { held, detailed } = await resolvePending(id, !!decline);
+		// the bonus on a payment held for being over the card limit waits for the approval, and is paid with it
+		if (held?.data?.heldOverLimit)
+			await payReferralAfterFunding(
+				req,
+				res,
+				await configRepository.useCases(),
+				Number(held.amount),
+				held.provider,
+				held.user
+			);
 		res.json({
 			msg: `Pending ${held?.type} ${held?.provider} history updated successfully`,
 			data: detailed,
@@ -741,13 +849,18 @@ export const fundWallet = async (req: ApiRequest, res: ApiResponse) => {
 
 		var { reference } = req.body;
 		console.log({ paystack: req?.body });
+		if (typeof reference !== "string" || !PAYSTACK_REFERENCE.test(reference))
+			return ErrorResponse(res, 400, "Invalid payment reference", "reference");
 		let dataRes: any = {};
 
 		try {
-			var res1 = await axios.get(`/transaction/verify/${reference}`, {
-				baseURL: paystackBaseUrl(),
-				headers: { Authorization: `Bearer ${billerKey}` },
-			});
+			var res1 = await axios.get(
+				`/transaction/verify/${encodeURIComponent(reference)}`,
+				{
+					baseURL: paystackBaseUrl(),
+					headers: { Authorization: `Bearer ${billerKey}` },
+				}
+			);
 			// console.log({ res1: res1?.data });
 			dataRes = res1?.data?.data;
 		} catch (error) {
@@ -772,11 +885,22 @@ export const fundWallet = async (req: ApiRequest, res: ApiResponse) => {
 				"payment"
 			);
 
+		if (
+			dataRes?.reference !== reference ||
+			dataRes?.currency !== CURRENCY ||
+			!samePerson(dataRes?.customer?.email, req?.user?.email)
+		)
+			return notTheirPayment(res);
+
 		// The payment is verified as successful. Credit it ONCE per Paystack reference (ISS-0041): asking again
 		// with the same reference, or the webhook arriving for it, never credits a second time.
 		const autoFund = usecase?.[0]?.autoFund === "enable";
-		const net = Number(dataRes?.amount / 100 - Number(dataRes?.fees / 100));
-		const paymentReference = String(dataRes?.reference || reference);
+		const net = paystackNet(dataRes);
+		// over the card limit it is recorded all the same, but nothing moves until the agent approves it
+		const held = paystackOverCardLimit(dataRes, usecase?.[0]);
+		const credit = autoFund && !held;
+		const kept = markOverLimit(dataRes, held);
+		const paymentReference = reference;
 		const checkRef = serialPrefix("WH|W").split("|").join("");
 		const refDate = reference?.split(checkRef)?.[1];
 		const refDate3 = refDate?.slice(
@@ -789,13 +913,13 @@ export const fundWallet = async (req: ApiRequest, res: ApiResponse) => {
 			reference: paymentReference,
 			userId: req?.user?._id,
 			amount: net,
-			credit: autoFund,
+			credit,
 			history: {
 				deviceProperties: req?.deviceInfo,
 				description: "User funded wallet through card payment(paystack)",
-				data: dataRes,
-				status: autoFund,
-				statusText: autoFund ? "funded" : "pending",
+				data: kept,
+				status: credit,
+				statusText: credit ? "funded" : "pending",
 			},
 			// a payment started from the app carries the serial number the app made up
 			itemId: generated =>
@@ -803,24 +927,29 @@ export const fundWallet = async (req: ApiRequest, res: ApiResponse) => {
 					? `${serialPrefix("WH|W")}|${refDate3}|${refDate4}`
 					: generated,
 			pending: {
-				data: dataRes,
-				amount: Number(dataRes?.amount / 100),
+				data: kept,
 				statusText: dataRes?.status,
 				type: "card",
-				action: autoFund ? "approved" : "pending",
+				action: credit ? "approved" : "pending",
 				provider: "paystack",
 			},
 		});
 		const history = funded.duplicate
 			? ((await existingFunding("paystack", paymentReference))?.history ?? null)
 			: funded.history;
-		if (!funded.duplicate)
+		if (!funded.duplicate && held)
+			await notifyHeldFunding(req?.user?._id, "Paystack", net);
+		if (!funded.duplicate && !held)
 			await payReferralAfterFunding(req, res, usecase, net, "paystack");
 
 		res.json({
-			msg: `Your wallet funding ${
-				dataRes?.gateway_response ? dataRes?.gateway_response : dataRes?.status
-			}`,
+			msg: held
+				? HELD_OVER_LIMIT
+				: `Your wallet funding ${
+						dataRes?.gateway_response
+							? dataRes?.gateway_response
+							: dataRes?.status
+					}`,
 			data: history ? history : dataRes,
 			status: dataRes?.gateway_response
 				? dataRes?.gateway_response
@@ -934,30 +1063,31 @@ export const updateWalletFunding = async (
 
 		let history: any = null;
 		let newlyFunded = false;
+		let held = false;
 		if (dataRes?.status === "success") {
 			// credited ONCE per Paystack reference, however often this is asked (ISS-0041)
-			const autoFund = usecase?.[0]?.autoFund === "enable";
-			const net = Number(dataRes?.amount / 100 - Number(dataRes?.fees / 100));
+			held = paystackOverCardLimit(dataRes, usecase?.[0]);
+			const credit = usecase?.[0]?.autoFund === "enable" && !held;
+			const kept = markOverLimit(dataRes, held);
 			const paymentReference = String(dataRes?.reference || reference);
 			const funded = await recordFunding({
 				provider: "paystack",
 				reference: paymentReference,
 				userId: req?.user?._id,
-				amount: net,
-				credit: autoFund,
+				amount: paystackNet(dataRes),
+				credit,
 				history: {
 					deviceProperties: req?.deviceInfo,
 					description: "User funded wallet through card payment(paystack)",
-					data: dataRes,
-					status: autoFund,
-					statusText: autoFund ? "funded" : "pending",
+					data: kept,
+					status: credit,
+					statusText: credit ? "funded" : "pending",
 				},
 				pending: {
-					data: dataRes,
-					amount: Number(dataRes?.amount / 100),
+					data: kept,
 					statusText: dataRes?.status,
 					type: "card",
-					action: autoFund ? "approved" : "pending",
+					action: credit ? "approved" : "pending",
 					provider: "paystack",
 				},
 			});
@@ -980,18 +1110,24 @@ export const updateWalletFunding = async (
 				}
 			);
 		}
-		if (newlyFunded)
+		if (newlyFunded && held)
+			await notifyHeldFunding(req?.user?._id, "Paystack", paystackNet(dataRes));
+		if (newlyFunded && !held)
 			await payReferralAfterFunding(
 				req,
 				res,
 				usecase,
-				Number(dataRes?.amount / 100 - Number(dataRes?.fees / 100)),
+				paystackNet(dataRes),
 				"paystack"
 			);
 		res.json({
-			msg: `Your wallet funding ${
-				dataRes?.gateway_response ? dataRes?.gateway_response : dataRes?.status
-			}`,
+			msg: held
+				? HELD_OVER_LIMIT
+				: `Your wallet funding ${
+						dataRes?.gateway_response
+							? dataRes?.gateway_response
+							: dataRes?.status
+					}`,
 			data: history ? history : dataRes,
 			status: dataRes?.gateway_response
 				? dataRes?.gateway_response
@@ -2800,7 +2936,7 @@ export const fundWalletFlutterwave = async (
 				error: errors.array(),
 			});
 
-		var { flw_ref, amount, transaction_id } = req.body;
+		var { amount, transaction_id } = req.body;
 
 		if (Number(amount) <= 0)
 			return ErrorResponse(
@@ -2818,15 +2954,6 @@ export const fundWalletFlutterwave = async (
 					Number(usecase?.[0]?.cardFundingMini).toFixed(2)
 				)}`,
 				"cardFundingMini"
-			);
-		if (usecase?.[0]?.cardFundingMax < Number(amount))
-			return ErrorResponse(
-				res,
-				400,
-				`Maximum amount that can be initiated is NGN ${numberWithCommas(
-					Number(usecase?.[0]?.cardFundingMax).toFixed(2)
-				)}`,
-				"cardFundingMax"
 			);
 
 		const flw = new Flutterwave(
@@ -2859,8 +2986,20 @@ export const fundWalletFlutterwave = async (
 				"status"
 			);
 
+		// from here on only Flutterwave's answer is believed: the reference, the figures and who paid
+		const paymentReference = String(res1?.data?.flw_ref || "");
+		if (!paymentReference) return fundingNeedsReference(res);
+		if (
+			res1?.data?.currency !== CURRENCY ||
+			!samePerson(
+				flutterwavePayer(res1?.data?.customer?.email),
+				req?.user?.email
+			)
+		)
+			return notTheirPayment(res);
+
 		let findTransaction =
-			await walletHistoryRepository.findByFlutterwaveRef(flw_ref);
+			await walletHistoryRepository.findByFlutterwaveRef(paymentReference);
 
 		if (findTransaction)
 			return ErrorResponse(
@@ -2872,32 +3011,36 @@ export const fundWalletFlutterwave = async (
 
 		// The payment is verified as successful. Credit it ONCE per Flutterwave reference (ISS-0041): the
 		// webhook for the same payment, or asking again, never credits a second time.
-		const autoFund = usecase?.[0]?.autoFund === "enable";
 		const settled = Number(res1?.data?.amount_settled);
-		const paymentReference = String(res1?.data?.flw_ref || flw_ref || "");
-		if (!paymentReference) return fundingNeedsReference(res);
+		// checked on what Flutterwave says was paid, not on the amount the browser sends
+		const held = overCardLimit(
+			Math.max(Number(res1?.data?.amount) || 0, settled),
+			usecase?.[0]
+		);
+		const credit = usecase?.[0]?.autoFund === "enable" && !held;
+		const kept = markOverLimit(res1?.data, held);
 		const funded = await recordFunding({
 			provider: "flutterwave",
 			reference: paymentReference,
 			userId: req?.user?._id,
 			amount: settled,
-			credit: autoFund,
+			credit,
 			history: {
 				deviceProperties: req?.deviceInfo,
 				description: `User funded wallet through card payment(flutterwave)`,
-				data: res1?.data,
-				status: autoFund,
-				statusText: autoFund ? "funded" : "pending",
+				data: kept,
+				status: credit,
+				statusText: credit ? "funded" : "pending",
 			},
 			// a payment started from the app carries the serial number the app made up
 			itemId: generated =>
 				res1?.data?.tx_ref?.includes(`WH|W`) ? res1?.data?.tx_ref : generated,
 			pending: {
-				data: res1?.data,
+				data: kept,
 				amount: settled,
 				statusText: res1?.data?.status,
-				type: res1?.data?.payment_type,
-				action: autoFund ? "approved" : "pending",
+				type: credit ? res1?.data?.payment_type : "card",
+				action: credit ? "approved" : "pending",
 				provider: "flutterwave",
 			},
 		});
@@ -2908,16 +3051,20 @@ export const fundWalletFlutterwave = async (
 				`Possible duplicate transaction, please check back later`,
 				"flw_ref"
 			);
-		await payReferralAfterFunding(
-			req,
-			res,
-			usecase,
-			res1?.data?.amount_settled,
-			"flutterwave"
-		);
+		if (held) await notifyHeldFunding(req?.user?._id, "Flutterwave", settled);
+		else
+			await payReferralAfterFunding(
+				req,
+				res,
+				usecase,
+				res1?.data?.amount_settled,
+				"flutterwave"
+			);
 
 		res.json({
-			msg: `Your wallet funding ${res1?.data?.processor_response}`,
+			msg: held
+				? HELD_OVER_LIMIT
+				: `Your wallet funding ${res1?.data?.processor_response}`,
 			data: funded.history,
 			status: res1?.data?.status,
 		});
@@ -3261,12 +3408,12 @@ export const setWalletPin = async (req: ApiRequest, res: ApiResponse) => {
 					"wallet"
 				);
 
-			let isMatch = await bcrypt.compare(oldPin, wallet?.wallet_pin);
-			if (!isMatch)
-				errArr.push({
-					msg: "Invalid old pin...",
-					param: "oldPin",
-				});
+			// the old PIN first, and nothing about the new one unless it is right: saying "cannot be the same" to
+			// someone with a wrong old PIN told them the current PIN
+			await checkWalletPin(req?.user?._id, wallet.wallet_pin, oldPin, {
+				msg: "Invalid old pin...",
+				param: "oldPin",
+			});
 
 			if (!pin || pin.length !== 4)
 				errArr.push({
@@ -3309,6 +3456,7 @@ export const setWalletPin = async (req: ApiRequest, res: ApiResponse) => {
 			},
 		});
 	} catch (error) {
+		if (error instanceof ServiceError) return respondServiceError(res, error);
 		console.log(error.message);
 		return res.status(500).json({
 			error: [{ msg: `Server Error: ${error.message}`, param: "server" }],

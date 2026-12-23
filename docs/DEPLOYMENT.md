@@ -105,13 +105,13 @@ Going from report-only to enforce: deploy in `report-only`, use every payment wi
 
 ## Client IP and rate limiting
 
-The API rate-limits per client IP (60/120/300 requests per minute by mount, see [functions/](functions/index.md)). The IP comes from, in order: `cf-connecting-ip` / `x-vercel-forwarded-for` (set by the edge), then the **Nth entry from the right** of `X-Forwarded-For` (`TRUSTED_PROXY_HOPS`, default 1), then `x-real-ip`. The left-most entry is client-supplied and is deliberately ignored, otherwise anyone could rotate it to dodge the limiter. If you run **two** proxies (e.g. CDN + load balancer) set `TRUSTED_PROXY_HOPS=2`.
+The API limits calls per signed-in person, and per client IP for anyone else (60/120/300 requests per minute by mount, see [functions/](functions/index.md)). The IP comes from, in order: `cf-connecting-ip` / `x-vercel-forwarded-for` (set by the edge), then the **Nth entry from the right** of `X-Forwarded-For` (`TRUSTED_PROXY_HOPS`, default 1), then `x-real-ip`. The left-most entry is client-supplied and is deliberately ignored, otherwise anyone could rotate it to dodge the limiter. If you run **two** proxies (e.g. CDN + load balancer) set `TRUSTED_PROXY_HOPS=2`.
 
 Request bodies are capped (1 MB for JSON/urlencoded, 25 MB for multipart uploads); larger requests get `413`.
 
 ## Single instance vs serverless
 
-The **security counters** (wrong five-digit codes, code e-mails per address and per mailbox, the setup and developer tokens) are kept in PostgreSQL (`rate_limits`), so they hold however many instances or serverless functions run: ten wrong codes in 15 minutes is ten, not ten per instance (ISS-0057, ISS-0058). The general per-person call limit (`rateLimit`) is still **in-process**: exactly right for one long-running Node process; with several instances each keeps its own count, so the call limit is looser than configured (up to N times with N instances; it protects capacity, not secrets). The app holds no other per-process state: the unused provider-data cache (`node-cache`) was removed, so nothing else depends on which instance answers.
+The **security counters** (wrong activation and reset codes, wrong transaction PINs, code e-mails per address and per mailbox, the setup and developer tokens) are kept in PostgreSQL (`rate_limits`), so they hold however many instances or serverless functions run: ten wrong codes in 15 minutes is ten, not ten per instance (ISS-0057, ISS-0058). The general per-person call limit (`rateLimit`) is still **in-process**: exactly right for one long-running Node process; with several instances each keeps its own count, so the call limit is looser than configured (up to N times with N instances; it protects capacity, not secrets). The app holds no other per-process state: the unused provider-data cache (`node-cache`) was removed, so nothing else depends on which instance answers.
 
 **Launch on one instance**, and put a flood rule in front of the app as the outer limit: a rate-limiting rule on `/api/*` at the CDN/firewall (Cloudflare, or your host's equivalent), keyed on the client IP, set looser than the in-app limits (60/120/300 a minute) so it only stops floods and the in-app limit still shapes normal use. Before running more than one instance, or on serverless hosting where instances come and go, move `rateLimit` to a shared store (Redis); tracked in [open-items.md](open-items.md).
 
@@ -119,4 +119,4 @@ Email templates are read from disk at runtime; `next.config.ts` (`outputFileTrac
 
 ## Security headers
 
-Pages get `X-Content-Type-Options`, `Referrer-Policy`, `X-Frame-Options: SAMEORIGIN`, `Permissions-Policy` and (production) HSTS; the API adds `no-store`, `nosniff` and permissive CORS (`*`, same as the legacy server). There is **no Content-Security-Policy** yet because the payment widgets inject scripts and frames; see open-items.
+Pages get `X-Content-Type-Options`, `Referrer-Policy`, `X-Frame-Options: SAMEORIGIN`, `Permissions-Policy` and (production) HSTS; the API adds `no-store`, `nosniff` and permissive CORS (`*`, same as the legacy server). A Content-Security-Policy is sent in report-only mode because the payment widgets inject scripts and frames; see [Content-Security-Policy](#content-security-policy).

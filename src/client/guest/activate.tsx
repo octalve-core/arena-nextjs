@@ -28,7 +28,12 @@ const Activate = () => {
 					error.forEach(error => toast.error(error.msg));
 				}
 
-				if (err?.response?.status === 429) toast.error(err?.response?.data);
+				// the route's own limit answers with plain text; the handler's answers with the list shown above
+				if (
+					err?.response?.status === 429 &&
+					typeof err.response.data === "string"
+				)
+					toast.error(err.response.data);
 				setLoading(false);
 			}
 			setLoading(false);

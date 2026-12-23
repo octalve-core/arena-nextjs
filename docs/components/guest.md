@@ -7,10 +7,10 @@ Guest (signed-out) marketing/auth screens (landing variants `home-one`…`home-s
 | File                                           | Lines |
 | ---------------------------------------------- | ----- |
 | `src/client/guest/about/index.tsx`             | 86    |
-| `src/client/guest/activate.tsx`                | 74    |
+| `src/client/guest/activate.tsx`                | 79    |
 | `src/client/guest/blogs/index.tsx`             | 66    |
 | `src/client/guest/contact/index.tsx`           | 165   |
-| `src/client/guest/forget-password.tsx`         | 271   |
+| `src/client/guest/forget-password.tsx`         | 276   |
 | `src/client/guest/home-five/Homefive.css`      | 18    |
 | `src/client/guest/home-five/index.tsx`         | 561   |
 | `src/client/guest/home-five/style.css`         | 1     |

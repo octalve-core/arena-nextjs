@@ -61,6 +61,10 @@ const person = (overrides: object = {}) => {
 		...overrides,
 	});
 };
+/** Somebody who has just been sent the password reset code RST99. */
+const resetting = () =>
+	person({ token: "RST99", isToReset: true, resetCodeIssuedAt: new Date() });
+
 const call = async (
 	method: string,
 	path: string,
@@ -102,9 +106,10 @@ describe("the codes are strings (ISS-0056)", () => {
 	];
 
 	it("the password reset code: a query object resets nobody", async () => {
-		const ada = await person({ token: "RST99", isToReset: true });
+		const ada = await resetting();
 		for (const otp of attacks) {
 			const r = await call("POST", "/user/reset-password", {
+				email: ada.email,
 				otp,
 				password: NEW_PASSWORD,
 			});
@@ -133,8 +138,9 @@ describe("the codes are strings (ISS-0056)", () => {
 	});
 
 	it("the right code, as a string, still works for both", async () => {
-		const ada = await person({ token: "RST99", isToReset: true });
+		const ada = await resetting();
 		let r = await call("POST", "/user/reset-password", {
+			email: ada.email,
 			otp: "RST99",
 			password: NEW_PASSWORD,
 		});
@@ -184,7 +190,7 @@ describe("a suspended customer cannot reactivate themselves with a code (ISS-005
 		let r = await call("PUT", "/user/reset-password", { email: ada.email });
 		expect(r.status).toBe(200);
 		const code = (await User.findById(ada._id)).token;
-		expect(code).toMatch(/^\w{5}$/);
+		expect(code).toMatch(/^\d{6}$/);
 		// ... and use it on the activation endpoint: it used to switch the account back on
 		r = await call("POST", "/user/otp", { otp: code });
 		expect(r.status).toBe(404);
@@ -196,6 +202,7 @@ describe("a suspended customer cannot reactivate themselves with a code (ISS-005
 		});
 		// they can still reset the password with it, as before; the account stays suspended
 		r = await call("POST", "/user/reset-password", {
+			email: ada.email,
 			otp: code,
 			password: NEW_PASSWORD,
 		});
@@ -214,6 +221,7 @@ describe("a suspended customer cannot reactivate themselves with a code (ISS-005
 			statusText: "pending",
 		});
 		const r = await call("POST", "/user/reset-password", {
+			email: ada.email,
 			otp: "ACT55",
 			password: NEW_PASSWORD,
 		});
@@ -245,7 +253,7 @@ describe("a suspended customer cannot reactivate themselves with a code (ISS-005
 
 describe("codes cannot be guessed at the mount's call rate (ISS-0057)", () => {
 	it("ten wrong codes from one address, on either endpoint, and the eleventh try is 429, even with the right code", async () => {
-		const ada = await person({ token: "RST99", isToReset: true });
+		const ada = await resetting();
 		const address = "10.8.8.8";
 		for (let i = 0; i < 5; i++)
 			expect(
@@ -257,14 +265,17 @@ describe("codes cannot be guessed at the mount's call rate (ISS-0057)", () => {
 					await call(
 						"POST",
 						"/user/reset-password",
-						{ otp: `X${i}`, password: NEW_PASSWORD },
+						{ email: ada.email, otp: `X${i}`, password: NEW_PASSWORD },
 						address
 					)
 				).status
 			).toBe(404);
 		for (const [path, body] of [
 			["/user/otp", { otp: "RST99" }],
-			["/user/reset-password", { otp: "RST99", password: NEW_PASSWORD }],
+			[
+				"/user/reset-password",
+				{ email: ada.email, otp: "RST99", password: NEW_PASSWORD },
+			],
 		] as const) {
 			const r = await call("POST", path, body, address);
 			expect(r.status, path).toBe(429);
@@ -275,7 +286,7 @@ describe("codes cannot be guessed at the mount's call rate (ISS-0057)", () => {
 		const other = await call(
 			"POST",
 			"/user/reset-password",
-			{ otp: "RST99", password: NEW_PASSWORD },
+			{ email: ada.email, otp: "RST99", password: NEW_PASSWORD },
 			"10.8.8.9"
 		);
 		expect(other.status).toBe(200);
@@ -340,8 +351,9 @@ describe("the lookups themselves refuse anything that is not text (ISS-0056, the
 	it("a query object, an empty string, a number or nothing finds nobody, whoever holds a code", async () => {
 		const { userRepository } =
 			await import("@/server/repositories/user.repository");
-		const ada = await person({ token: "RST99", isToReset: true });
+		const ada = await resetting();
 		await person(); // an activated person whose code is "" (used up)
+		const since = new Date(0);
 		const nothing: unknown[] = [
 			{ $ne: "" },
 			{ $regex: "." },
@@ -358,8 +370,12 @@ describe("the lookups themselves refuse anything that is not text (ISS-0056, the
 				`token ${label}`
 			).toBeNull();
 			expect(
-				await userRepository.findAwaitingReset(value as any),
-				`reset ${label}`
+				await userRepository.findAwaitingReset(ada.email, value as any, since),
+				`reset code ${label}`
+			).toBeNull();
+			expect(
+				await userRepository.findAwaitingReset(value as any, "RST99", since),
+				`reset address ${label}`
 			).toBeNull();
 			expect(
 				await userRepository.findAwaitingActivation(value as any),

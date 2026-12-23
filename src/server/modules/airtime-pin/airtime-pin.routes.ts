@@ -2,6 +2,7 @@ import { Router } from "../../http/router";
 import { UserActive, UserAuth } from "../../middleware/auth";
 import { check } from "express-validator";
 import { generateAirtimePin } from "../airtime/airtime.controller";
+import { paymentIdempotency } from "../../middleware/idempotency";
 
 let router = new Router();
 
@@ -10,6 +11,7 @@ router
 	.post(
 		UserAuth,
 		UserActive,
+		paymentIdempotency,
 		[
 			check("amount", "Amount is required").isNumeric(),
 			check("quantity", "Quantity to be generated is required").isNumeric(),

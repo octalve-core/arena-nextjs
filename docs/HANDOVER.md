@@ -8,12 +8,12 @@
 
 ## 1. What this is
 
-| Layer    | Where         | Notes                                                                                                                                                 |
-| -------- | ------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Routing  | `src/app/`    | Landing page (`/`, server-rendered), root layout, catch-all, `/api/v1/[...path]`, `/api/health`                                                       |
-| Frontend | `src/client/` | The legacy React dashboard in TypeScript. Page selection by URL + role (`shell/PageRender.tsx`)                                                       |
-| API      | `src/server/` | 18 feature modules, 132 route/method pairs, 29 tables on PostgreSQL behind repositories (`src/server/repositories/`). Behaviour unchanged from legacy |
-| Shared   | `src/shared/` | Types/constants/formatters used by both sides ([ADR 0005](adr/0005-shared-code-lives-in-src-shared-and-imports-nothing-from-client-or-server.md))     |
+| Layer    | Where         | Notes                                                                                                                                                                                                    |
+| -------- | ------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Routing  | `src/app/`    | Landing page (`/`, server-rendered), root layout, catch-all, `/api/v1/[...path]`, `/api/health`                                                                                                          |
+| Frontend | `src/client/` | The legacy React dashboard in TypeScript. Page selection by URL + role (`shell/PageRender.tsx`)                                                                                                          |
+| API      | `src/server/` | 20 feature modules, 136 route/method pairs, 30 tables on PostgreSQL behind repositories (`src/server/repositories/`). Legacy paths and response shapes; fixed defects are in [issues/](issues/README.md) |
+| Shared   | `src/shared/` | Types/constants/formatters used by both sides ([ADR 0005](adr/0005-shared-code-lives-in-src-shared-and-imports-nothing-from-client-or-server.md))                                                        |
 
 The API keeps its Express-style `(req, res)` handlers. A small adapter (`src/server/http/`) runs them inside a Next.js route handler ([ADR 0002](adr/0002-express-compatible-adapter-keeps-the-controllers-unchanged.md)). The URL contract (`/api/v1/...`) and response shapes are unchanged, so payment-provider webhooks and API-key resellers keep working.
 
@@ -27,16 +27,20 @@ The API keeps its Express-style `(req, res)` handlers. A small adapter (`src/ser
 
 ## 3. Status
 
-| Area                      | State                                                                                                               |
-| ------------------------- | ------------------------------------------------------------------------------------------------------------------- |
-| API port                  | Complete: all 18 mounts, same paths, same response bodies                                                           |
-| Frontend port             | Complete: 83 routable pages (16 guest, 21 portal, 46 agent)                                                         |
-| Type check                | `tsc` clean (strict mode **off**; see open-items)                                                                   |
-| Unit tests                | 33 passing (adapter, dispatcher, limits, IP trust, config guard, shared code, page registry)                        |
-| Browser walkthrough       | 15 passing on the production build (public pages, SSR landing, UI login for user + agent, page tours, API contract) |
-| Lint                      | 0 errors, 85 tracked warnings                                                                                       |
-| Dependency audit          | `pnpm audit --prod`: no known vulnerabilities                                                                       |
-| Not covered by automation | Controller business logic, purchases, payment webhooks (needs provider sandboxes); see open-items                   |
+Checked 2026-12-23.
+
+| Area                      | State                                                                                               |
+| ------------------------- | --------------------------------------------------------------------------------------------------- |
+| API port                  | Complete: 20 mounts, 136 route/method pairs                                                         |
+| Frontend port             | Complete: 76 registered pages (17 guest, 18 portal, 41 agent) plus the server-rendered landing page |
+| Type check                | `tsc` clean (strict mode **off**; see open-items)                                                   |
+| Unit tests                | 516 passing                                                                                         |
+| Integration tests         | 427 passing: the API against a real PostgreSQL, providers faked                                     |
+| PostgreSQL tests          | 305 passing: repository behaviour                                                                   |
+| Browser tests             | 15 on the production build, run by CI; the full walkthrough (`pnpm walkthrough`) is run by hand     |
+| Lint                      | 0 errors, 61 tracked warnings                                                                       |
+| Dependency audit          | `pnpm audit --prod`: no known vulnerabilities                                                       |
+| Not covered by automation | Real providers, payment widgets and mail delivery; see [open-items.md](open-items.md)               |
 
 ## 4. Working here (the fast loop)
 

@@ -244,36 +244,44 @@ describe("keys, sessions, logins and the activity record", () => {
 
 	it("a person's session on a channel is one row: a newer login replaces its token", async () => {
 		const user = await person();
+		// with no session at all there is nothing that could have been replaced
+		expect(await r.jwtTokenRepository.isCurrent(user, "anything")).toBe(true);
 		await r.jwtTokenRepository.saveForChannel(user, "auth", "one");
 		await r.jwtTokenRepository.saveForChannel(user, "auth", "two");
 		await r.jwtTokenRepository.saveForChannel(user, "api", "three");
-		expect(
-			(await r.jwtTokenRepository.findForChannel(user, "auth")).token
-		).toBe("two");
 		expect(await db.jwtToken.count()).toBe(2);
-		expect(await r.jwtTokenRepository.findForChannel(user, "other")).toBeNull();
+		expect(await r.jwtTokenRepository.isCurrent(user, "two")).toBe(true);
+		expect(await r.jwtTokenRepository.isCurrent(user, "three")).toBe(true);
+		expect(await r.jwtTokenRepository.isCurrent(user, "one")).toBe(false);
+		expect(await r.jwtTokenRepository.isCurrent("not-an-id", "two")).toBe(
+			false
+		);
 	});
 
-	it("failed logins are counted one by one, suspended, reactivated and forgotten", async () => {
+	it("sign-in attempts are numbered one by one, suspended, reactivated and forgotten", async () => {
 		const user = await person();
-		const first = await r.loginAttemptRepository.create(user);
-		expect(first.attempt).toBe(1);
-		await Promise.all([
-			r.loginAttemptRepository.bumpAttempt(first._id),
-			r.loginAttemptRepository.bumpAttempt(first._id),
-			r.loginAttemptRepository.bumpAttempt(first._id),
-		]);
-		expect((await r.loginAttemptRepository.findByUser(user)).attempt).toBe(4);
+		// made at the same moment, and still each gets a number of its own
+		const turns = await Promise.all(
+			[...Array(8).keys()].map(() => r.loginAttemptRepository.takeAttempt(user))
+		);
+		expect(turns.map(t => t.attempt).sort()).toEqual([1, 2, 3, 4, 5, 6, 7, 8]);
+		expect(new Set(turns.map(t => t._id)).size).toBe(1);
+		const id = turns[0]._id;
 		const until = new Date(Date.now() + 60_000);
-		expect(
-			await r.loginAttemptRepository.suspend(first._id, until)
-		).toMatchObject({ status: false, statusText: "suspended" });
-		expect(
-			await r.loginAttemptRepository.reactivate(first._id, 2)
-		).toMatchObject({
+		expect(await r.loginAttemptRepository.suspend(id, until)).toMatchObject({
+			status: false,
+			statusText: "suspended",
+		});
+		expect(await r.loginAttemptRepository.reactivate(id, 2)).toMatchObject({
 			attempt: 0,
 			status: true,
 			statusText: "active",
+			no_of_suspension: 3,
+		});
+		// a second request that saw it expire changes nothing, so nothing counted since is wiped
+		await r.loginAttemptRepository.takeAttempt(user);
+		expect(await r.loginAttemptRepository.reactivate(id, 3)).toMatchObject({
+			attempt: 1,
 			no_of_suspension: 3,
 		});
 		expect((await r.loginAttemptRepository.clearAttempts(user)).attempt).toBe(

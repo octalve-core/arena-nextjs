@@ -2,7 +2,7 @@
 
 # `/api/v1/notification`
 
-Route module: `src/server/modules/notification/notification.routes.ts` · rate limit: **60/min/IP** (`apiLimiter`)
+Route module: `src/server/modules/notification/notification.routes.ts` · rate limit: **60/min** (`apiLimiter`)
 
 | Method   | Path                                 | Guards                      | Validated fields | Handler                    |
 | -------- | ------------------------------------ | --------------------------- | ---------------- | -------------------------- |

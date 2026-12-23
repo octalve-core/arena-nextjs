@@ -38,6 +38,12 @@ const failing = (kind: "history" | "pending" | "bonus") => () => {
 		throw new Error(`${kind} save failed`);
 };
 
+// the wrong-PIN count is kept in PostgreSQL: here it is kept in memory
+vi.mock("@/server/repositories/rate-limit.repository", async () => ({
+	rateLimitRepository: (
+		await import("@/server/lib/secret-gate")
+	).memoryCounters(),
+}));
 vi.mock("@/server/repositories/wallet.repository", async importOriginal => {
 	const { fakeWalletRepository } = await import("./helpers/repository-fakes");
 	return {

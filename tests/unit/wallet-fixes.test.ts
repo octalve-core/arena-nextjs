@@ -29,6 +29,12 @@ const saved = (sink: any[]) => async (data: any) => {
 	return record;
 };
 
+// the wrong-PIN count is kept in PostgreSQL: here it is kept in memory
+vi.mock("@/server/repositories/rate-limit.repository", async () => ({
+	rateLimitRepository: (
+		await import("@/server/lib/secret-gate")
+	).memoryCounters(),
+}));
 vi.mock("@/server/repositories/pending-history.repository", () => ({
 	isDuplicateFundingKey: () => false,
 	pendingHistoryRepository: {
@@ -168,6 +174,7 @@ describe("Paystack webhook (ISS-0002, ISS-0022)", () => {
 	const charge = {
 		reference: "ref-1",
 		amount: 500_000,
+		currency: "NGN",
 		gateway_response: "Approved",
 		customer: { email: "ada@x.test" },
 		authorization: { authorization_code: "AUTH_shared_by_one_card" },
@@ -179,6 +186,8 @@ describe("Paystack webhook (ISS-0002, ISS-0022)", () => {
 	};
 	const wallet = { available: 1000 };
 	beforeEach(() => {
+		// as the app ships: fundings go straight into the wallet (the webhook follows this setting, ISS-0066)
+		db.usecase = [{ autoFund: "enable", cardFundingMax: 1e9 }];
 		db.userByEmail.mockResolvedValue({ _id: "u1" });
 		db.walletByUser.mockResolvedValue(wallet);
 	});
@@ -285,6 +294,8 @@ describe("ISS-0008, ISS-0041: a card funding is credited once and never half-rec
 				fees: 0,
 				gateway_response: "Approved",
 				reference: "ref-9",
+				currency: "NGN",
+				customer: { email: "ada@x.test" },
 			},
 		},
 	};
@@ -298,7 +309,7 @@ describe("ISS-0008, ISS-0041: a card funding is credited once and never half-rec
 			await import("@/server/modules/wallet/wallet.controller");
 		return run(fundWallet, {
 			body: { reference: "ref-9" },
-			user: { _id: "u1" },
+			user: { _id: "u1", email: "ada@x.test" },
 			userDomain: "live",
 		});
 	};
