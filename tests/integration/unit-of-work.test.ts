@@ -570,6 +570,7 @@ describe("the provider's webhooks, signed, delivered more than once (ISS-0041)",
 
 	it("Paystack: a card payment delivered five times at the same moment credits once", async () => {
 		vi.stubEnv("PAYSTACK_KEY", "sk_it");
+		await UseCase.create({ autoFund: "enable" });
 		const raw = JSON.stringify({
 			event: "charge.success",
 			data: {

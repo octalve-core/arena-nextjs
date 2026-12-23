@@ -487,13 +487,15 @@ export async function resolvePending(id: unknown, decline: boolean) {
 	if (isTransfer)
 		histories = await walletHistoryRepository.findByIds(held?.data);
 	else {
+		// a funding a provider reported keeps the id of its history; an older record is found by the provider's reference
 		let found: PromiseLike<any> | null = null;
-		if (held?.type === "virtual")
+		if (held?.wallet) found = walletHistoryRepository.findById(held.wallet);
+		else if (held?.type === "virtual")
 			found = walletHistoryRepository.findByData(
 				"transactionReference",
 				held?.data?.transactionReference
 			);
-		if (held?.type === "card")
+		else if (held?.type === "card")
 			found =
 				held?.provider === "flutterwave"
 					? walletHistoryRepository.findByData("flw_ref", held?.data?.flw_ref)

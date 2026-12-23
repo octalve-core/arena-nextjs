@@ -186,6 +186,8 @@ describe("Paystack webhook (ISS-0002, ISS-0022)", () => {
 	};
 	const wallet = { available: 1000 };
 	beforeEach(() => {
+		// as the app ships: fundings go straight into the wallet (the webhook follows this setting, ISS-0066)
+		db.usecase = [{ autoFund: "enable", cardFundingMax: 1e9 }];
 		db.userByEmail.mockResolvedValue({ _id: "u1" });
 		db.walletByUser.mockResolvedValue(wallet);
 	});

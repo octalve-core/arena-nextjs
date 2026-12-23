@@ -22,3 +22,34 @@ export const flutterwavePayer = (email: unknown): string =>
 
 export const samePerson = (paidBy: unknown, account: unknown): boolean =>
 	address(paidBy) !== "" && address(paidBy) === address(account);
+
+/** Paystack's figures are in kobo. What it kept as its fee is not the person's: the wallet gets the rest. */
+export const paystackNet = (payment: any): number =>
+	(Number(payment?.amount) - (Number(payment?.fees) || 0)) / 100;
+
+/**
+ * A card payment above the agent's card funding maximum is not refused, because the money has already been paid: it
+ * is recorded, and waits for the agent's approval. A wallet is never credited past the maximum without one.
+ */
+export const overCardLimit = (paid: unknown, usecase: any): boolean =>
+	Number(paid) > Number(usecase?.cardFundingMax);
+
+/**
+ * The same, for Paystack. `requested_amount` is what the person set out to pay, before any fee Paystack adds on top
+ * of it. A transfer into a dedicated account is not a card payment.
+ */
+export const paystackOverCardLimit = (payment: any, usecase: any): boolean =>
+	payment?.channel !== "dedicated_nuban" &&
+	overCardLimit(
+		Math.max(
+			Number(payment?.requested_amount || payment?.amount) / 100,
+			paystackNet(payment)
+		),
+		usecase
+	);
+
+/** Marks a payment held for the limit, so that what waits with it (the referral bonus) is done on approval. */
+export const markOverLimit = <T extends object>(
+	payment: T,
+	over: boolean
+): T => (over ? { ...payment, heldOverLimit: true } : payment);
