@@ -25,6 +25,15 @@ export interface EducationInput {
 
 const JAMB_SUB_TYPES = ["utme", "de"];
 
+/**
+ * What a buyer of this privilege pays for one PIN of a plan: their own price when the agent set one, otherwise the
+ * plain price. The catalogue shows it and the agent's manual entry charges it (ISS-0029).
+ */
+export const educationPriceFor = (privilege: string | undefined, plan: any) =>
+	(privilege === "reseller" && plan?.resellerPrice) ||
+	(privilege === "topuser" && plan?.topuserPrice) ||
+	plan?.price;
+
 export async function purchaseEducation(
 	ctx: PurchaseContext,
 	input: EducationInput,

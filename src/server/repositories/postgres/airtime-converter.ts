@@ -73,6 +73,10 @@ const change = async (
 	});
 };
 
+/** Still waiting for the agent. A declined request has `status: false` too, but it is answered (ISS-0030). */
+const unanswered = (row: any) =>
+	row.status === false && row.statusText !== "declined";
+
 export const postgresAirtimeConverterRepository: AirtimeConverterRepository = {
 	findById: async id => {
 		const key = idOf(id);
@@ -148,7 +152,7 @@ export const postgresAirtimeConverterRepository: AirtimeConverterRepository = {
 		change(
 			id,
 			{ status: false, statusText: "declined", reason },
-			() => true,
+			unanswered,
 			true
 		),
 	findDetailed: async id => {
@@ -161,14 +165,9 @@ export const postgresAirtimeConverterRepository: AirtimeConverterRepository = {
 			: null;
 		return row ? shown(row) : null;
 	},
-	/** Delivered only while it is not completed yet; answers with it as it was, or null when somebody completed it first. */
+	/** Delivered only while unanswered; answers with it as it was, or null when somebody answered it first. */
 	complete: id =>
-		change(
-			id,
-			{ status: true, statusText: "delivered" },
-			row => row.status === false,
-			false
-		),
+		change(id, { status: true, statusText: "delivered" }, unanswered, false),
 	reopen: (id, statusText) =>
 		change(id, { status: false, statusText }, () => true, false),
 };

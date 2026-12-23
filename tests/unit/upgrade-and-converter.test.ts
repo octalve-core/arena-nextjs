@@ -110,10 +110,13 @@ vi.mock("@/server/repositories/airtime-converter.repository", () => ({
 	airtimeConverterRepository: {
 		findById: async (id: unknown) => copyOf(byId(() => s.conversions, id)),
 		findDetailed: detailed(() => s.conversions),
-		complete: claim(
-			() => s.conversions,
-			doc => Object.assign(doc, { status: true, statusText: "delivered" })
-		),
+		complete: async (id: unknown) =>
+			byId(() => s.conversions, id)?.statusText === "declined"
+				? null
+				: claim(
+						() => s.conversions,
+						doc => Object.assign(doc, { status: true, statusText: "delivered" })
+					)(id),
 	},
 }));
 vi.mock("@/server/repositories/conversion-number.repository", () => ({
@@ -489,6 +492,19 @@ describe("completing an airtime-to-cash conversion", () => {
 		expect(error(r).param).toBe("amount");
 		expect(wallet("tunde").available).toBe(20_800);
 		expect(conversion("cBank")).toMatchObject({ status: false });
+	});
+
+	it("does not pay a request that was declined (ISS-0030)", async () => {
+		conversion("cWallet").statusText = "declined";
+		const r = await complete("cWallet");
+		expect(r.status).toBe(400);
+		expect(error(r).msg).toBe("Conversion already declined");
+		expect(wallet("tunde").available).toBe(20_000);
+		expect(s.histories).toHaveLength(0);
+		expect(conversion("cWallet")).toMatchObject({
+			status: false,
+			statusText: "declined",
+		});
 	});
 
 	it("credits once when it is completed twice at the same moment", async () => {
