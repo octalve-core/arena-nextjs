@@ -16,14 +16,18 @@ describe("agent menu", () => {
 		const urls = navUrls("agent");
 		for (const page of [
 			"/controls",
-			"/administration",
-			"/reports",
 			"/users",
 			"/transactions",
 			"/wallets",
 			"/products",
 		])
 			expect(urls, page).toContain(page);
+	});
+
+	it("leaves out the screens that only show made-up data (ISS-0073)", () => {
+		const urls = navUrls("agent");
+		expect(urls).not.toContain("/administration");
+		expect(urls).not.toContain("/reports");
 	});
 
 	it("every menu link leads to a registered agent page", () => {

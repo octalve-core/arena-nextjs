@@ -114,6 +114,31 @@ export function fakeRecords(
 			if (found) Object.assign(found, data);
 			return found ?? null;
 		},
+		/** the guarded change (ClaimGuard): answers the record as it was, or nothing when the guard does not hold */
+		changeIf: async (id: unknown, guard: any, data: object) => {
+			const found = store().find(item => String(item._id) === String(id));
+			if (!found) return null;
+			const holds =
+				"resCode" in guard
+					? found.properties?.resData?.code === guard.resCode
+					: "code" in guard
+						? found.code === guard.code
+						: found.code !== guard.codeIsNot;
+			if (!holds) return null;
+			const before = { ...found };
+			Object.assign(found, data);
+			return before;
+		},
+		findForTransaction: async (transaction: unknown) =>
+			store().find(item => String(item.transaction) === String(transaction)) ??
+			null,
+		removeForTransaction: async (transaction: unknown) => {
+			const found = store().filter(
+				item => String(item.transaction) === String(transaction)
+			);
+			for (const item of found) removeFrom(item._id);
+			return found[0] ?? null;
+		},
 		nextSerial: async (category: string) => serialAfter(category, []),
 	};
 }

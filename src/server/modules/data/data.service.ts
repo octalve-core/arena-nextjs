@@ -94,6 +94,7 @@ export async function purchaseData(
 		ctx,
 		pin: input.pin,
 		amount: price,
+		profit: price - Number(plan?.price),
 		type: "data",
 		serialCode: "TN|D",
 		provider: { path: "data/buy", body: { phone, network, planId } },

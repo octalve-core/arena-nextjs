@@ -13,3 +13,12 @@ export const isCharged = (
 	typeof transaction?.charged === "boolean"
 		? transaction.charged
 		: !!transaction?.status;
+
+/**
+ * Is the provider still being asked about this purchase? Until then its money is not settled by hand: the answer is
+ * on its way (ISS-0070). The mark lapses by itself, so a purchase the app never finished can still be settled.
+ */
+export const isInFlight = (
+	transaction?: { properties?: any } | null,
+	now = Date.now()
+): boolean => Number(transaction?.properties?.inFlightUntil) > now;

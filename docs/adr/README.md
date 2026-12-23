@@ -28,3 +28,4 @@ One short file per decision that someone might later **reverse by mistake**, or 
 | [0013](0013-branches-dev-main-prod-promote-one-way.md)                                      | Branches: dev, main and prod, promoted one way                                     | Accepted |
 | [0014](0014-money-stays-on-mongodb-with-transactions-postgres-spike-result.md)              | The money flows stay on MongoDB and gain transactions; Postgres is not adopted now | Accepted |
 | [0015](0015-the-data-moves-from-mongodb-to-postgresql-in-stages-behind-the-repositories.md) | The data moves from MongoDB to PostgreSQL, in stages, behind the repositories      | Accepted |
+| [0016](0016-a-purchase-is-recorded-before-the-provider-is-asked.md)                         | A purchase is recorded before the provider is asked, and no answer means pending   | Proposed |

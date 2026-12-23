@@ -11,7 +11,8 @@ What is **not** done or **not** verified, most important first. Defects inherite
 ## Money
 
 - Amounts are stored as `numeric(14,2)`, but the code still does its arithmetic in JavaScript floating point. Integer kobo would make it exact.
-- Every money path is one database transaction except the agent's bonus to many people, which is undone by hand if it fails part way.
+- Every money path is one database transaction except two. A live purchase is two: the debit with its pending record, then the supplier's answer ([ISS-0070](issues/ISS-0070-a-purchase-interrupted-half-way-took-the-money-and-left-no-record.md)). The agent's bonus to many people is undone by hand if it fails part way.
+- A purchase the supplier did not answer stays pending until the agent confirms or fails it: nothing asks the supplier again, and no screen or alert singles these out ([ISS-0069](issues/ISS-0069-a-purchase-the-supplier-did-not-answer-was-refunded.md)). Confirming by hand pays no referral bonus.
 
 ## Not wired up
 

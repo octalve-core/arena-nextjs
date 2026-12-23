@@ -86,7 +86,10 @@ const jsonError = (status: number, msg: string, param = "server") =>
 const decorate = (response: Response, request: Request): Response => {
 	const headers = response.headers;
 	headers.set("Access-Control-Allow-Origin", "*");
-	headers.set("Access-Control-Expose-Headers", "X-Request-Id");
+	headers.set(
+		"Access-Control-Expose-Headers",
+		"X-Request-Id, Idempotency-Replayed"
+	);
 	headers.set("X-Content-Type-Options", "nosniff");
 	headers.set("X-DNS-Prefetch-Control", "off");
 	headers.set("Referrer-Policy", "no-referrer");

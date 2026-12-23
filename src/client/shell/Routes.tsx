@@ -133,16 +133,18 @@ const Routers = () => {
 			)}
 			<ModalComponents
 				isOpen={success?.msg ? true : false}
-				title="Success"
+				title={success?.pending ? "Pending" : "Success"}
 				size={"sm"}
 				success="text-success text-succcess2"
 				borderNone={"borderNone"}
 				toggle={() => restoreMsg()}
 			>
 				<div className="downH2 d-flex flex-column">
-					<div className="mx-auto">
-						<img src={gif} alt="Gif" className="img-fluid" />
-					</div>
+					{!success?.pending && (
+						<div className="mx-auto">
+							<img src={gif} alt="Gif" className="img-fluid" />
+						</div>
+					)}
 					<p className="fw-bold Lexend text-center w-100">{success?.msg}</p>
 					<button
 						onClick={() => restoreMsg()}

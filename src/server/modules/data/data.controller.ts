@@ -2,6 +2,7 @@ import type { ApiRequest, ApiResponse } from "../../http/types";
 import { purchaseData } from "./data.service";
 import { requireService } from "../../services/purchase.service";
 import { purchaseContextOf } from "../../lib/request-context";
+import { pendingMessage } from "../../services/purchase.service";
 import { ServiceError, respondServiceError } from "../../lib/service-error";
 import { nextSerialNo } from "../../lib/serial";
 import axios from "axios";
@@ -219,23 +220,24 @@ export const buyDataPlan = async (req: ApiRequest, res: ApiResponse) => {
 			});
 
 		const { network, planId, phone, pin } = req.body;
-		const { transaction, itemId, providerData, price, plan } =
+		const { transaction, itemId, providerData, pending, price, plan } =
 			await purchaseData(
 				purchaseContextOf(req),
 				{ network, planId, phone, pin },
 				usecase
 			);
 
+		const bought = `${network} Data purchase NGN ${numberWithCommas(
+			Number(price).toFixed(2)
+		)} for ${phone?.split(" ")?.join("")} | ${plan?.validity} | ${
+			plan?.allowance
+		}`;
 		res.json({
-			msg: `${network} Data purchase NGN ${numberWithCommas(
-				Number(price).toFixed(2)
-			)} for ${phone?.split(" ")?.join("")} | ${plan?.validity} | ${
-				plan?.allowance
-			} was successful`,
+			msg: pending ? pendingMessage(bought) : `${bought} was successful`,
 			data:
 				req?.userAuth === "api"
 					? {
-							code: providerData?.data?.code ? providerData?.data?.code : 200,
+							code: pending ? 400 : providerData?.data?.code || 200,
 							reference: itemId,
 							description: transaction?.description,
 							type: transaction?.type,

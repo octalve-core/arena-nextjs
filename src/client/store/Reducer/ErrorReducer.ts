@@ -43,6 +43,7 @@ export const SuccessReducer = (state = initialState2, action?) => {
 		case SET_SUCCESS:
 			return {
 				msg: payload,
+				pending: Boolean(action.pending),
 			};
 		case SET_SUCCESS_FAIL:
 			return { msg: "" };

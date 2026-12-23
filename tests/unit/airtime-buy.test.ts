@@ -294,6 +294,7 @@ describe("the provider refuses the purchase", () => {
 		s.axiosPost.mockRejectedValue({
 			message: "boom",
 			response: {
+				status: 400,
 				data: {
 					code: 400,
 					reference: "PR-9",
@@ -356,7 +357,10 @@ describe("the provider accepts the purchase but has not finished it (answer code
 	it("a refusal is stored as failed and NOT charged (the money went back)", async () => {
 		s.axiosPost.mockRejectedValue({
 			message: "boom",
-			response: { data: { code: 400, error: [{ msg: "Busy, retry later" }] } },
+			response: {
+				status: 400,
+				data: { code: 400, error: [{ msg: "Busy, retry later" }] },
+			},
 		});
 		await buy();
 		expect(s.wallet.available).toBe(10_000);
@@ -364,19 +368,114 @@ describe("the provider accepts the purchase but has not finished it (answer code
 	});
 });
 
-describe("something fails AFTER the provider delivered (a rollback)", () => {
-	it("the commission history failing leaves the user charged nothing: balances restored, records removed", async () => {
-		s.failHistorySaveAt = 2; // the commission history is the second wallet-history save
+const PENDING_MESSAGE =
+	"Airtime purchase NGN 1,000.00 for 08031234567 is pending confirmation. Do not buy it again: check your transaction history.";
+
+/** Paid, on record, not yet confirmed: what every unclear outcome has to leave behind. */
+const expectUnconfirmed = () => {
+	expect(s.wallet.available).toBe(9_000);
+	expect(s.wallet.commission).toBe(50); // the commission waits
+	expect(s.transactions).toHaveLength(1);
+	expect(s.transactions[0]).toMatchObject({
+		status: false,
+		charged: true,
+		code: 400,
+		amount: 1_000,
+		prevBalance: 10_000,
+		balance: 9_000,
+	});
+	expect(s.transactions[0].properties.resData.code).toBe(400);
+	expect(s.transactions[0].properties.commissionDue).toMatchObject({
+		amount: 20,
+		usage: "airtime",
+	});
+	expect(s.transactions[0].properties.inFlightUntil).toBeUndefined();
+	expect(s.histories).toHaveLength(1); // the debit
+};
+
+describe("nobody knows what the provider did (ISS-0069)", () => {
+	it.each([
+		["the line drops", { code: "ECONNRESET", message: "socket hang up" }],
+		["the wait runs out", { code: "ECONNABORTED", message: "timeout" }],
+		[
+			"a gateway answers",
+			{ message: "bad gateway", response: { status: 502, data: "<html>" } },
+		],
+		[
+			"the provider breaks",
+			{ message: "boom", response: { status: 500, data: {} } },
+		],
+	])("%s: no refund, pending, and do not buy it again", async (_, failure) => {
+		s.axiosPost.mockRejectedValue(failure);
 		const r = await buy();
-		expect(r.status).toBe(500);
-		expect(r.body.error[0].msg).toBe("Server Error: history save failed");
-		expect(s.wallet.available).toBe(10_000);
-		expect(s.wallet.commission).toBe(50);
-		expect(s.transactions).toHaveLength(0);
-		expect(s.histories).toHaveLength(0);
+		expect(r.status).toBe(200);
+		expect(r.body.msg).toBe(PENDING_MESSAGE);
+		expectUnconfirmed();
 	});
 
-	it("the same rollback on the test balances", async () => {
+	it("an API caller is answered with code 400, as for any pending purchase", async () => {
+		s.axiosPost.mockRejectedValue({ code: "ECONNRESET" });
+		const r = await buy({ userAuth: "api" });
+		expect(r.body.data).toMatchObject({ code: 400, type: "airtime" });
+	});
+
+	it("a provider that could not be reached got nothing: refunded at once", async () => {
+		s.axiosPost.mockRejectedValue({ code: "ECONNREFUSED", message: "refused" });
+		const r = await buy();
+		expect(r.status).toBe(400);
+		expect(r.body.error[0]).toMatchObject({
+			msg: "Service currently unavailable, try again later",
+		});
+		expect(s.wallet.available).toBe(10_000);
+		expect(s.transactions[0]).toMatchObject({ status: false, charged: false });
+		expect(s.histories).toHaveLength(0);
+	});
+});
+
+describe("the purchase is on record before the provider is asked (ISS-0070)", () => {
+	it("while the provider is being asked, the money is taken and a pending transaction says why", async () => {
+		let seen: any;
+		s.axiosPost.mockImplementation(async () => {
+			seen = {
+				available: s.wallet.available,
+				transactions: s.transactions.map(t => ({ ...t })),
+				histories: s.histories.length,
+			};
+			return { data: { data: { reference: "PR-1", code: 200 } } };
+		});
+		await buy();
+		expect(seen.available).toBe(9_000);
+		expect(seen.histories).toBe(1);
+		expect(seen.transactions).toHaveLength(1);
+		expect(seen.transactions[0]).toMatchObject({
+			status: false,
+			charged: true,
+			code: 400,
+		});
+		expect(seen.transactions[0].properties.inFlightUntil).toBeGreaterThan(
+			Date.now()
+		);
+		// ...and once it has answered, the mark and the held commission are gone
+		expect(s.transactions[0].properties.inFlightUntil).toBeUndefined();
+		expect(s.transactions[0].properties.commissionDue).toBeUndefined();
+	});
+
+	it("the provider is not waited for forever", async () => {
+		await buy();
+		expect(s.axiosPost.mock.calls[0][2]).toMatchObject({ timeout: 45_000 });
+	});
+});
+
+describe("something fails AFTER the provider delivered", () => {
+	it("a record that cannot be written never refunds a delivered purchase: it stays pending", async () => {
+		s.failHistorySaveAt = 2; // the commission history is the second wallet-history save
+		const r = await buy();
+		expect(r.status).toBe(200);
+		expect(r.body.msg).toBe(PENDING_MESSAGE);
+		expectUnconfirmed();
+	});
+
+	it("on the test balances nothing was delivered, so everything is put back", async () => {
 		s.failHistorySaveAt = 2;
 		const r = await buy({ userDomain: "test" });
 		expect(r.status).toBe(500);

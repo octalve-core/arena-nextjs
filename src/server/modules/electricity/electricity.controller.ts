@@ -4,6 +4,7 @@ import { payReferralBonus } from "../../services/referral.service";
 import { purchaseElectricity } from "./electricity.service";
 import { requireService } from "../../services/purchase.service";
 import { purchaseContextOf } from "../../lib/request-context";
+import { pendingMessage } from "../../services/purchase.service";
 import { ServiceError, respondServiceError } from "../../lib/service-error";
 import { validationResult } from "express-validator";
 import { ErrorResponse, numberWithCommas } from "../../lib/api-helpers";
@@ -20,20 +21,22 @@ export const buyElectricyPlan = async (req: ApiRequest, res: ApiResponse) => {
 			});
 
 		const { type, disco, phoneNumber, amount, meterNo, pin } = req.body;
-		const { transaction, itemId, providerData } = await purchaseElectricity(
-			purchaseContextOf(req),
-			{ type, disco, phoneNumber, amount, meterNo, pin },
-			usecase
-		);
+		const { transaction, itemId, providerData, pending } =
+			await purchaseElectricity(
+				purchaseContextOf(req),
+				{ type, disco, phoneNumber, amount, meterNo, pin },
+				usecase
+			);
 
+		const bought = `${disco} ${type?.toLowerCase()} electricity purchase NGN ${numberWithCommas(
+			Number(amount).toFixed(2)
+		)} for ${meterNo}`;
 		res.json({
-			msg: `${disco} ${type?.toLowerCase()} electricity purchase NGN ${numberWithCommas(
-				Number(amount).toFixed(2)
-			)} for ${meterNo} was successful`,
+			msg: pending ? pendingMessage(bought) : `${bought} was successful`,
 			data:
 				req?.userAuth === "api"
 					? {
-							code: providerData?.data?.code ? providerData?.data?.code : 200,
+							code: pending ? 400 : providerData?.data?.code || 200,
 							reference: itemId,
 							description: transaction?.description,
 							type: transaction?.type,

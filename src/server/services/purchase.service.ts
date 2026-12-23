@@ -1,8 +1,10 @@
 import axios from "axios";
-import moment from "moment";
 import { getUniquePasscode } from "../lib/api-helpers";
 import { serialPrefix } from "../lib/brand";
+import { log, logError } from "../lib/logger";
+import { providerRefused } from "../lib/provider-outcome";
 import { selfApiUrl } from "../lib/self-url";
+import { since24h } from "../lib/serial";
 import { ServiceError } from "../lib/service-error";
 import { checkWalletPin } from "../lib/wallet-pin";
 import { inTransaction } from "../lib/transaction";
@@ -14,10 +16,15 @@ import {
 	walletRepository,
 	type Domain,
 } from "../repositories/wallet.repository";
+import { creditCommission, type Commission } from "./commission.service";
 
-// What every product purchase has in common (ADR 0006): check the PIN and the money, take the money, ask the
-// provider, record the transaction and the wallet history and pay the commission as one unit of work (ADR 0014),
-// and give the money back if that could not be done. Each product's own service says only what differs (how the price is found, what is sent to the
+// What every product purchase has in common (ADR 0006): check the PIN and the money, then
+//   1. take the money AND record the purchase as pending, as one unit of work (ADR 0014),
+//   2. ask the provider,
+//   3. record what it said: delivered or still pending (with the commission), or refused (the money goes back).
+// A purchase whose outcome nobody knows (no answer, a gateway error, the app stopped) stays pending, for the
+// provider or the agent to settle: it is never refunded on a guess, and never without a record (ISS-0069,
+// ISS-0070). Each product's own service says only what differs (how the price is found, what is sent to the
 // provider, what the records say).
 
 export interface PurchaseContext {
@@ -40,16 +47,26 @@ export interface PurchaseResult {
 	transaction: any;
 	/** our serial number for the purchase (what API callers see as the reference) */
 	itemId: string;
-	/** what the provider answered (the response body), when the domain is live */
+	/** what the provider answered (the response body), when the domain is live and it did answer */
 	providerData: any;
+	/** true until the provider is known to have delivered: the person has paid and must not buy it again */
+	pending: boolean;
 }
+
+/** What a buyer is told about an unconfirmed purchase: the money is taken, so buying again would pay twice. */
+export const pendingMessage = (what: string) =>
+	`${what} is pending confirmation. Do not buy it again: check your transaction history.`;
 
 export const insufficientFunds = () =>
 	new ServiceError(400, "Insuffient wallet fund", "wallet");
 
+/** How long the provider is waited for. After that the purchase stays pending. */
+export const PROVIDER_TIMEOUT_MS = 45_000;
+
 export const providerRequest = () => ({
 	baseURL: process.env?.PROVIDER_API_ENDPOINT,
 	headers: { Authorization: `Bearer ${process.env.PROVIDER_API_KEY}` },
+	timeout: PROVIDER_TIMEOUT_MS,
 });
 export const providerPath = (path: string) =>
 	`/api/${process.env.PROVIDER_API_ENDPOINT_VERSION || "v1"}/${path}`;
@@ -157,6 +174,8 @@ export interface ChargeSpec {
 	pin?: string;
 	/** what the wallet is charged */
 	amount: number;
+	/** the agent's margin on it, where the product has one */
+	profit?: number;
 	/** the transaction `type` ("data", "cables", ...) and the serial code ("TN|D") */
 	type: string;
 	serialCode: string;
@@ -166,7 +185,7 @@ export interface ChargeSpec {
 	provider: { path: string; body: Record<string, unknown> };
 	/** the transaction fields that differ per product, for a purchase that went through */
 	succeeded: (resBuy: any) => Record<string, unknown>;
-	/** ... and for one the provider refused (`resErr` is the provider's error body) */
+	/** ... and for one that has not gone through: refused (`resErr` is the provider's error body), or unanswered */
 	refused: (resErr: any, itemId: string) => Record<string, unknown>;
 	/** the body of the 400 answer when the provider refuses (default: code, reference, mapped errors) */
 	refusalBody?: (resErr: any, itemId: string) => Record<string, unknown>;
@@ -178,7 +197,291 @@ export interface ChargeSpec {
 	afterwards?: (transaction: any) => Promise<unknown>;
 }
 
-const since24h = () => moment(moment().subtract(24, "hours")).toISOString();
+/** Until the provider's answer is recorded, or this much time has passed, nobody settles the purchase by hand. */
+const IN_FLIGHT_MS = PROVIDER_TIMEOUT_MS + 15_000;
+
+/** What a purchase says while nobody knows how it ended: code 400, which is how the provider says "pending". */
+const awaiting = (message: string) => ({ code: 400, message });
+
+/** What `open` made and the later steps settle. */
+interface Opened {
+	transaction: any;
+	itemId: string;
+	/** the buyer's balance before the purchase */
+	prevBalance: number;
+	/** the transaction's `properties`, without the in-flight mark */
+	properties: Record<string, unknown>;
+	commission?: Commission;
+}
+
+interface Settled extends PurchaseResult {
+	/** the provider answered and the answer is recorded */
+	answered: boolean;
+}
+
+const logFields = (spec: ChargeSpec, itemId: string) => ({
+	userId: String(spec.ctx.user._id),
+	type: spec.type,
+	itemId,
+});
+
+/** Step 1: the money leaves the wallet in the same unit of work that records why. */
+function open(spec: ChargeSpec): Promise<Opened> {
+	const { ctx, amount, type } = spec;
+	const { user, domain } = ctx;
+
+	return inTransaction(async () => {
+		const debited = await walletRepository.debit(user._id, domain, amount);
+		if (!debited) throw insufficientFunds(); // someone else spent it between the check and now
+		const balance = balanceOf(debited, domain, "available");
+		const prevBalance = balance + amount;
+		const since = since24h();
+		const itemId = await transactionRepository.nextSerial(
+			serialPrefix(spec.serialCode),
+			{ user: user._id, type, createdAt: { $gte: since } }
+		);
+
+		const unanswered = awaiting("Waiting for the provider's answer");
+		const details: any = spec.refused(unanswered, itemId);
+		const commission = spec.commission && {
+			amount: (spec.commission.percent / 100) * amount,
+			usage: spec.commission.usage,
+			description: spec.commission.description,
+		};
+		const properties = {
+			...details.properties,
+			resData: unanswered,
+			...(commission && { commissionDue: commission }),
+		};
+
+		const transaction = await transactionRepository.create({
+			user: user._id,
+			type,
+			provider: process.env.PROVIDER_API_NAME,
+			deviceProperties: ctx.deviceInfo,
+			domain,
+			channel: ctx.channel,
+			amount,
+			prevBalance,
+			balance,
+			item_id: itemId,
+			status: false,
+			charged: true,
+			code: 400,
+			statusText: "pending",
+			reference: getUniquePasscode(10),
+			profit: spec.profit ?? 0,
+			...details,
+			properties:
+				domain === "live"
+					? { ...properties, inFlightUntil: Date.now() + IN_FLIGHT_MS }
+					: properties,
+		});
+		await walletHistoryRepository.create({
+			transaction: transaction._id,
+			user: user._id,
+			prevBalance,
+			balance,
+			usage: spec.history.usage,
+			description: spec.history.description,
+			amount,
+			item_id: await walletHistoryRepository.nextSerial(serialPrefix("WH|W"), {
+				user: user._id,
+				title: "wallet",
+				createdAt: { $gte: since },
+			}),
+			domain,
+			deviceProperties: ctx.deviceInfo,
+			channel: ctx.channel,
+		});
+		return {
+			transaction,
+			itemId,
+			prevBalance,
+			properties,
+			commission,
+		};
+	});
+}
+
+/** Step 3, the provider took the order: delivered, or accepted and still pending. */
+function record(
+	spec: ChargeSpec,
+	opened: Opened,
+	answer?: any
+): Promise<Settled> {
+	const { ctx } = spec;
+	const body = answer?.data;
+	const made: any = spec.succeeded(answer);
+	// The provider took the order but has not finished (its answer code is 400): the person has paid, and it is
+	// stored as PENDING (status false) rather than "successful". Confirming it later changes its state only.
+	const code = body?.code ? body.code : 200;
+	const pending = [code, made?.properties?.resData?.code].some(
+		c => Number(c) === 400
+	);
+
+	return inTransaction(async () => {
+		const claimed = await transactionRepository.changeIf(
+			opened.transaction._id,
+			{ resCode: 400 },
+			{
+				status: !pending,
+				charged: true,
+				reference:
+					body?.data?.reference || body?.reference || getUniquePasscode(10),
+				statusText:
+					body?.data?.message ||
+					body?.message ||
+					(pending ? "pending" : "success"),
+				code,
+				...made,
+			}
+		);
+		if (!claimed)
+			log("warn", "purchase.already_settled", logFields(spec, opened.itemId));
+		else if (opened.commission)
+			await creditCommission(opened.commission, {
+				transaction: opened.transaction._id,
+				user: ctx.user._id,
+				domain: ctx.domain,
+				channel: ctx.channel,
+				deviceProperties: ctx.deviceInfo,
+			});
+		return {
+			transaction: await transactionRepository.findById(opened.transaction._id),
+			itemId: opened.itemId,
+			providerData: body,
+			pending,
+			answered: Boolean(claimed),
+		};
+	});
+}
+
+/** Step 3, the provider refused: the money goes back, and the refusal is what the caller is told. */
+async function refund(
+	spec: ChargeSpec,
+	opened: Opened,
+	error: any
+): Promise<never> {
+	const { ctx, amount } = spec;
+	const { itemId } = opened;
+	const resErr = error?.response?.data;
+	const reason = resErr?.error?.[0]?.msg;
+	const statusText = reason
+		? Array.isArray(reason)
+			? reason[0]
+			: reason.toString()
+		: "failed";
+
+	await inTransaction(async () => {
+		const claimed = await transactionRepository.changeIf(
+			opened.transaction._id,
+			{ resCode: 400 },
+			{
+				status: false,
+				charged: false, // refunded in the same unit of work
+				balance: opened.prevBalance,
+				profit: 0,
+				code: Number(resErr?.code) ? resErr.code : 300,
+				reference: resErr?.reference ? resErr.reference : getUniquePasscode(10),
+				statusText,
+				...spec.refused(resErr, itemId),
+			}
+		);
+		if (!claimed) return;
+		await walletRepository.credit(ctx.user._id, ctx.domain, amount);
+		await walletHistoryRepository.removeForTransaction(opened.transaction._id);
+	});
+	log("warn", "purchase.refused", {
+		...logFields(spec, itemId),
+		status: error?.response?.status,
+		code: resErr?.code,
+		reason: statusText,
+		cause: error?.code,
+	});
+
+	const answer: any = spec.refusalBody
+		? spec.refusalBody(resErr, itemId)
+		: {
+				code: resErr?.code,
+				reference: itemId,
+				error: namedForProvider(resErr?.error),
+			};
+	throw new ServiceError(400, "", undefined, undefined, {
+		...answer,
+		// a provider that could not be reached gives no reason of its own
+		error: answer.error ?? [
+			{
+				msg: "Service currently unavailable, try again later",
+				param: spec.noAnswerParam ?? "provider",
+			},
+		],
+	});
+}
+
+/** Step 3, nobody knows: the purchase stays pending, and its commission waits for a confirmation. */
+async function leaveUnconfirmed(
+	spec: ChargeSpec,
+	opened: Opened,
+	error?: any
+): Promise<Settled> {
+	const { itemId } = opened;
+	log("warn", "purchase.unconfirmed", {
+		...logFields(spec, itemId),
+		status: error?.response?.status,
+		cause: error?.code,
+	});
+	let { transaction } = opened;
+	try {
+		// the provider is no longer being waited for, so the agent may settle it
+		await transactionRepository.changeIf(
+			transaction._id,
+			{ resCode: 400 },
+			{
+				properties: {
+					...opened.properties,
+					resData: awaiting("Waiting for confirmation"),
+				},
+			}
+		);
+		transaction =
+			(await transactionRepository.findById(transaction._id)) ?? transaction;
+	} catch (failure) {
+		logError("purchase.not_recorded", failure, logFields(spec, itemId));
+	}
+	return {
+		transaction,
+		itemId,
+		providerData: undefined,
+		pending: true,
+		answered: false,
+	};
+}
+
+async function purchase(spec: ChargeSpec): Promise<Settled> {
+	const opened = await open(spec);
+	if (spec.ctx.domain !== "live") return record(spec, opened); // calls nobody
+
+	let answer: any;
+	try {
+		answer = await axios.post(
+			providerPath(spec.provider.path),
+			spec.provider.body,
+			providerRequest()
+		);
+	} catch (error) {
+		if (providerRefused(error)) return refund(spec, opened, error);
+		return leaveUnconfirmed(spec, opened, error);
+	}
+	if (!answer) return leaveUnconfirmed(spec, opened);
+	try {
+		return await record(spec, opened, answer);
+	} catch (error) {
+		// The provider has the order: whatever went wrong here, the money is not given back.
+		logError("purchase.not_recorded", error, logFields(spec, opened.itemId));
+		return leaveUnconfirmed(spec, opened);
+	}
+}
 
 export async function chargeAndRecord(
 	spec: ChargeSpec
@@ -189,189 +492,29 @@ export async function chargeAndRecord(
 	const wallet = await walletRepository.findByUser(user._id);
 	await requireWalletPin(ctx, wallet, spec.pin);
 
-	// An early, readable refusal (and the same error order as before); the debit below is the guard that holds.
+	// An early, readable refusal (and the same error order as before); the debit in `open` is the guard that holds.
 	if (!(amount <= balanceOf(wallet, domain, "available")))
 		throw insufficientFunds();
 	if (domain === "live" && spec.checkProviderBalance !== false)
 		await checkProviderBalance(amount);
 
-	// Take the money atomically; from here on, anything that fails must put it back.
-	const debited = await walletRepository.debit(user._id, domain, amount);
-	if (!debited) throw insufficientFunds(); // someone else spent it between the check and now
-	const balanceAfter = balanceOf(debited, domain, "available");
-	const prevBalance = balanceAfter + amount;
+	// The test domain calls nobody, so all of it can be one unit of work. A live purchase cannot be: the provider
+	// is called in the middle, and no database transaction is held open while it answers.
+	const { answered, ...result } =
+		domain === "live"
+			? await purchase(spec)
+			: await inTransaction(() => purchase(spec));
 
-	// The money is out of the wallet. Whatever happens next either records the purchase as ONE unit of work
-	// (ADR 0014: the transaction, its histories and the commission are kept together or not at all) or gives the
-	// money back. `settled` says the money is where it belongs: recorded, or refunded with a failed transaction.
-	let settled = false;
-
-	const common = {
-		user: user._id,
-		type,
-		provider: process.env.PROVIDER_API_NAME,
-		deviceProperties: ctx.deviceInfo,
-		domain,
-		channel: ctx.channel,
-		amount,
-		prevBalance,
-	};
-
-	try {
-		const itemId = await transactionRepository.nextSerial(
-			serialPrefix(spec.serialCode),
-			{ user: user._id, type, createdAt: { $gte: since24h() } }
-		);
-
-		let resBuy: any;
-		if (domain === "live") {
-			try {
-				resBuy = await axios.post(
-					providerPath(spec.provider.path),
-					spec.provider.body,
-					providerRequest()
-				);
-				console.log({ [type]: resBuy?.data, amount, email: user.email });
-			} catch (error) {
-				// the provider refused: give the money back, keep a FAILED transaction, and say why
-				const resErr = error.response?.data;
-				const failed = {
-					...common,
-					item_id: itemId,
-					balance: prevBalance,
-					status: false,
-					charged: false, // refunded in the same unit of work
-					code: resErr?.code ? resErr?.code : 300,
-					reference: resErr?.reference
-						? resErr?.reference
-						: getUniquePasscode(10),
-					statusText: resErr?.error?.[0]?.msg
-						? Array.isArray(resErr?.error?.[0]?.msg)
-							? resErr?.error?.[0]?.msg?.[0]
-							: resErr?.error?.[0]?.msg?.toString()
-						: "failed",
-					...spec.refused(resErr, itemId),
-				};
-				await inTransaction(async () => {
-					await walletRepository.credit(user._id, domain, amount);
-					await transactionRepository.create(failed);
-				});
-				settled = true;
-				console.log(
-					{ errorAPI: resErr, message: error?.message, mainErr: resErr?.error },
-					type
-				);
-				throw new ServiceError(
-					400,
-					"",
-					undefined,
-					undefined,
-					spec.refusalBody
-						? spec.refusalBody(resErr, itemId)
-						: {
-								code: resErr?.code,
-								reference: itemId,
-								error: namedForProvider(resErr?.error),
-							}
-				);
-			}
-			if (!resBuy)
-				throw new ServiceError(
-					400,
-					"Transaction could not be completed, please try again later",
-					spec.noAnswerParam ?? "provider"
-				);
+	if (answered && spec.afterwards)
+		try {
+			await spec.afterwards(result.transaction);
+		} catch (error) {
+			console.log({
+				afterPurchase: error?.message,
+				type,
+				itemId: result.itemId,
+			});
 		}
 
-		// The provider took the order but has not finished (its answer code is 400): the person has paid, and it
-		// is stored as PENDING (status false) rather than "successful". Confirming it later changes its state only.
-		const made = spec.succeeded(resBuy);
-		const answerCode = resBuy?.data?.code ? resBuy?.data?.code : 200;
-		const pending = [answerCode, (made as any)?.properties?.resData?.code].some(
-			c => Number(c) === 400
-		);
-		const record = {
-			...common,
-			item_id: itemId,
-			balance: balanceAfter,
-			status: !pending,
-			charged: true,
-			reference: resBuy?.data?.data?.reference
-				? resBuy?.data?.data?.reference
-				: resBuy?.data?.reference
-					? resBuy?.data?.reference
-					: getUniquePasscode(10),
-			statusText: resBuy?.data?.data?.message
-				? resBuy?.data?.data?.message
-				: resBuy?.data?.message
-					? resBuy?.data?.message
-					: pending
-						? "pending"
-						: "success",
-			code: answerCode,
-			...made,
-		};
-		const since = since24h();
-		const transaction = await inTransaction(async () => {
-			const created = await transactionRepository.create(record);
-			await walletHistoryRepository.create({
-				transaction: created._id,
-				user: user._id,
-				prevBalance,
-				balance: balanceAfter,
-				usage: spec.history.usage,
-				description: spec.history.description,
-				amount,
-				item_id: await walletHistoryRepository.nextSerial(
-					serialPrefix("WH|W"),
-					{ user: user._id, title: "wallet", createdAt: { $gte: since } }
-				),
-				domain,
-				deviceProperties: ctx.deviceInfo,
-				channel: ctx.channel,
-			});
-			if (spec.commission) {
-				const earned = (spec.commission.percent / 100) * amount;
-				const credited = await walletRepository.addCommission(
-					user._id,
-					domain,
-					earned
-				);
-				const commissionAfter = balanceOf(credited, domain, "commission");
-				await walletHistoryRepository.create({
-					transaction: created._id,
-					user: user._id,
-					deviceProperties: ctx.deviceInfo,
-					prevBalance: commissionAfter - earned,
-					balance: commissionAfter,
-					usage: spec.commission.usage,
-					title: "commission",
-					type: "credit",
-					description: spec.commission.description,
-					amount: earned,
-					item_id: await walletHistoryRepository.nextSerial(
-						serialPrefix("WH|C"),
-						{ user: user._id, title: "commission", createdAt: { $gte: since } }
-					),
-					domain,
-					channel: ctx.channel,
-				});
-			}
-			return created;
-		});
-		settled = true;
-
-		if (spec.afterwards)
-			try {
-				await spec.afterwards(transaction);
-			} catch (error) {
-				console.log({ afterPurchase: error?.message, type, itemId });
-			}
-
-		return { transaction, itemId, providerData: resBuy?.data };
-	} catch (error) {
-		// Nothing was recorded (a unit of work that fails keeps nothing), so the money goes back.
-		if (!settled) await walletRepository.credit(user._id, domain, amount);
-		throw error;
-	}
+	return result;
 }
