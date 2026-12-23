@@ -44,9 +44,9 @@ const mounts = [
 }));
 
 const limiterText = {
-	apiLimiter: "60/min/IP",
-	apiLimiterDouble: "120/min/IP",
-	apiLimiterFive: "300/min/IP",
+	apiLimiter: "60/min",
+	apiLimiterDouble: "120/min",
+	apiLimiterFive: "300/min",
 };
 const METHODS = new Set(["get", "post", "put", "patch", "delete"]);
 
@@ -155,7 +155,9 @@ write(
 
 One file per mounted router. All responses are JSON; failures use \`{ "error": [{ "msg", "param" }] }\`
 (\`ApiErrorBody\` in \`src/shared/types.ts\`). Auth is a \`Authorization\` header carrying either a JWT or
-\`Bearer <api key>\` (reseller API). Behaviour is unchanged from the legacy Express server.
+\`Bearer <api key>\` (reseller API). Paths and response shapes follow the legacy Express server; defects fixed
+since are in the [issue register](../issues/README.md). Rate limits are counted per signed-in person, and per
+address for anyone else.
 
 | Mount | Routes | Rate limit | Module |
 |---|---|---|---|

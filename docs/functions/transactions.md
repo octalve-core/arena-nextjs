@@ -2,7 +2,7 @@
 
 # `/api/v1/transactions`
 
-Route module: `src/server/modules/transactions/transactions.routes.ts` · rate limit: **120/min/IP** (`apiLimiterDouble`)
+Route module: `src/server/modules/transactions/transactions.routes.ts` · rate limit: **120/min** (`apiLimiterDouble`)
 
 | Method  | Path                                              | Guards                      | Validated fields   | Handler                      |
 | ------- | ------------------------------------------------- | --------------------------- | ------------------ | ---------------------------- |

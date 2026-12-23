@@ -2,7 +2,7 @@
 
 # `/api/v1/education`
 
-Route module: `src/server/modules/education/education.routes.ts` · rate limit: **60/min/IP** (`apiLimiter`)
+Route module: `src/server/modules/education/education.routes.ts` · rate limit: **60/min** (`apiLimiter`)
 
 | Method   | Path                         | Guards                                                | Validated fields                                                                | Handler               |
 | -------- | ---------------------------- | ----------------------------------------------------- | ------------------------------------------------------------------------------- | --------------------- |

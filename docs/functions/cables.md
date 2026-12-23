@@ -2,7 +2,7 @@
 
 # `/api/v1/cables`
 
-Route module: `src/server/modules/cables/cables.routes.ts` · rate limit: **120/min/IP** (`apiLimiterDouble`)
+Route module: `src/server/modules/cables/cables.routes.ts` · rate limit: **120/min** (`apiLimiterDouble`)
 
 | Method | Path                      | Guards                                         | Validated fields      | Handler            |
 | ------ | ------------------------- | ---------------------------------------------- | --------------------- | ------------------ |
