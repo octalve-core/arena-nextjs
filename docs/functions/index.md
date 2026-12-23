@@ -4,30 +4,32 @@
 
 One file per mounted router. All responses are JSON; failures use `{ "error": [{ "msg", "param" }] }`
 (`ApiErrorBody` in `src/shared/types.ts`). Auth is a `Authorization` header carrying either a JWT or
-`Bearer <api key>` (reseller API). Behaviour is unchanged from the legacy Express server.
+`Bearer <api key>` (reseller API). Paths and response shapes follow the legacy Express server; defects fixed
+since are in the [issue register](../issues/README.md). Rate limits are counted per signed-in person, and per
+address for anyone else.
 
 | Mount                                     | Routes | Rate limit | Module                  |
 | ----------------------------------------- | ------ | ---------- | ----------------------- |
-| [`/api/v1/user`](user.md)                 | 24     | 300/min/IP | `modules/user/`         |
-| [`/api/v1/direct`](direct.md)             | 6      | 300/min/IP | `modules/direct/`       |
-| [`/api/v1/file`](file.md)                 | 2      | 60/min/IP  | `modules/file/`         |
-| [`/api/v1/data`](data.md)                 | 5      | 300/min/IP | `modules/data/`         |
-| [`/api/v1/airtime`](airtime.md)           | 10     | 300/min/IP | `modules/airtime/`      |
-| [`/api/v1/airtime_pin`](airtime_pin.md)   | 1      | 300/min/IP | `modules/airtime-pin/`  |
-| [`/api/v1/cables`](cables.md)             | 2      | 120/min/IP | `modules/cables/`       |
-| [`/api/v1/electricity`](electricity.md)   | 2      | 120/min/IP | `modules/electricity/`  |
-| [`/api/v1/faqs`](faqs.md)                 | 4      | 60/min/IP  | `modules/faqs/`         |
-| [`/api/v1/transactions`](transactions.md) | 15     | 120/min/IP | `modules/transactions/` |
-| [`/api/v1/wallet`](wallet.md)             | 33     | 120/min/IP | `modules/wallet/`       |
-| [`/api/v1/feedback`](feedback.md)         | 2      | 60/min/IP  | `modules/feedback/`     |
-| [`/api/v1/settings`](settings.md)         | 2      | 60/min/IP  | `modules/settings/`     |
-| [`/api/v1/usecase`](usecase.md)           | 2      | 60/min/IP  | `modules/usecase/`      |
-| [`/api/v1/notification`](notification.md) | 8      | 60/min/IP  | `modules/notification/` |
-| [`/api/v1/education`](education.md)       | 6      | 60/min/IP  | `modules/education/`    |
-| [`/api/v1/upgrade`](upgrade.md)           | 4      | 60/min/IP  | `modules/upgrade/`      |
-| [`/api/v1/keys`](keys.md)                 | 4      | 60/min/IP  | `modules/keys/`         |
-| [`/api/v1/setup`](setup.md)               | 2      | 300/min/IP | `modules/setup/`        |
-| [`/api/v1/dev`](dev.md)                   | 2      | 60/min/IP  | `modules/dev/`          |
+| [`/api/v1/user`](user.md)                 | 24     | 300/min    | `modules/user/`         |
+| [`/api/v1/direct`](direct.md)             | 6      | 300/min    | `modules/direct/`       |
+| [`/api/v1/file`](file.md)                 | 2      | 60/min     | `modules/file/`         |
+| [`/api/v1/data`](data.md)                 | 5      | 300/min    | `modules/data/`         |
+| [`/api/v1/airtime`](airtime.md)           | 10     | 300/min    | `modules/airtime/`      |
+| [`/api/v1/airtime_pin`](airtime_pin.md)   | 1      | 300/min    | `modules/airtime-pin/`  |
+| [`/api/v1/cables`](cables.md)             | 2      | 120/min    | `modules/cables/`       |
+| [`/api/v1/electricity`](electricity.md)   | 2      | 120/min    | `modules/electricity/`  |
+| [`/api/v1/faqs`](faqs.md)                 | 4      | 60/min     | `modules/faqs/`         |
+| [`/api/v1/transactions`](transactions.md) | 15     | 120/min    | `modules/transactions/` |
+| [`/api/v1/wallet`](wallet.md)             | 33     | 120/min    | `modules/wallet/`       |
+| [`/api/v1/feedback`](feedback.md)         | 2      | 60/min     | `modules/feedback/`     |
+| [`/api/v1/settings`](settings.md)         | 2      | 60/min     | `modules/settings/`     |
+| [`/api/v1/usecase`](usecase.md)           | 2      | 60/min     | `modules/usecase/`      |
+| [`/api/v1/notification`](notification.md) | 8      | 60/min     | `modules/notification/` |
+| [`/api/v1/education`](education.md)       | 6      | 60/min     | `modules/education/`    |
+| [`/api/v1/upgrade`](upgrade.md)           | 4      | 60/min     | `modules/upgrade/`      |
+| [`/api/v1/keys`](keys.md)                 | 4      | 60/min     | `modules/keys/`         |
+| [`/api/v1/setup`](setup.md)               | 2      | 300/min    | `modules/setup/`        |
+| [`/api/v1/dev`](dev.md)                   | 2      | 60/min     | `modules/dev/`          |
 
 Total: **136** route/method pairs across **20** mounts.
 

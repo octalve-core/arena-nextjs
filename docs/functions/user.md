@@ -2,7 +2,7 @@
 
 # `/api/v1/user`
 
-Route module: `src/server/modules/user/user.routes.ts` · rate limit: **300/min/IP** (`apiLimiterFive`)
+Route module: `src/server/modules/user/user.routes.ts` · rate limit: **300/min** (`apiLimiterFive`)
 
 | Method   | Path                                  | Guards                      | Validated fields                              | Handler                  |
 | -------- | ------------------------------------- | --------------------------- | --------------------------------------------- | ------------------------ |
