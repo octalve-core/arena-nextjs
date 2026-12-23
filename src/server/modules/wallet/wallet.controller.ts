@@ -48,6 +48,7 @@ import {
 	PAYSTACK_REFERENCE,
 	flutterwavePayer,
 	markOverLimit,
+	monnifyReceived,
 	overCardLimit,
 	paystackNet,
 	paystackOverCardLimit,
@@ -383,6 +384,9 @@ export const WebhookMonnify = async (req: ApiRequest, res: ApiResponse) => {
 			{ body: eventData, customer: eventData?.customer, eventType },
 			"monnify-webhook"
 		);
+		// answered 200 all the same, so that it is not sent again
+		if (!monnifyReceived(eventType, eventData))
+			return res.json({ msg: "Viola" });
 
 		const usecase = await configRepository.useCases();
 		const autoFund = usecase?.[0]?.autoFund === "enable";

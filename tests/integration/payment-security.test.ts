@@ -574,7 +574,7 @@ describe("a card payment above the card funding limit", () => {
 	const monnifyHook = (eventData: Record<string, unknown>) => {
 		const raw = JSON.stringify({
 			eventType: "SUCCESSFUL_TRANSACTION",
-			eventData,
+			eventData: { paymentStatus: "PAID", currency: "NGN", ...eventData },
 		});
 		return send("POST", "/wallet/manage-webhook-monnify", raw, {
 			"monnify-signature": hmacSha512("mk_it", raw),
@@ -745,5 +745,83 @@ describe("the Paystack webhook with auto funding off", () => {
 		expect(await balance(me)).toBe(0);
 		expect(await approve(await fundingOf(me))).toBe(200);
 		expect(await balance(me)).toBe(4900);
+	});
+});
+
+// A signature says who sent a Monnify event, not that anyone paid: only a naira collection that reports the money
+// received funds a wallet.
+describe("what a Monnify event has to report before it funds a wallet", () => {
+	const deliver = (
+		user: any,
+		over: Record<string, unknown> = {},
+		eventType = "SUCCESSFUL_TRANSACTION"
+	) => {
+		const raw = JSON.stringify({
+			eventType,
+			eventData: {
+				transactionReference: `MNFY-SAYS-${user._id}`,
+				amountPaid: 3000,
+				settlementAmount: 2990,
+				paymentStatus: "PAID",
+				currency: "NGN",
+				paymentMethod: "CARD",
+				customer: { email: user.email },
+				product: { type: "WEB_SDK", reference: "plain" },
+				...over,
+			},
+		});
+		return send("POST", "/wallet/manage-webhook-monnify", raw, {
+			"monnify-signature": hmacSha512("mk_it", raw),
+		});
+	};
+	/** answered 200, so that it is not sent again, with nothing moved and nothing written */
+	const passedOver = async (user: any, answer: { status: number }) => {
+		expect(answer.status).toBe(200);
+		expect(await balance(user)).toBe(0);
+		expect(await fundingOf(user)).toBeNull();
+	};
+
+	it.each([
+		"PENDING",
+		"FAILED",
+		"CANCELLED",
+		"EXPIRED",
+		"ABANDONED",
+		"REVERSED",
+		undefined,
+	])("a payment reported as %s is not credited", async paymentStatus => {
+		const me = await person(0);
+		await passedOver(me, await deliver(me, { paymentStatus }));
+	});
+
+	it.each([
+		"REJECTED_PAYMENT",
+		"SUCCESSFUL_REFUND",
+		"SETTLEMENT",
+		"SUCCESSFUL_DISBURSEMENT",
+	])("a %s event is not a collection", async eventType => {
+		const me = await person(0);
+		await passedOver(me, await deliver(me, {}, eventType));
+	});
+
+	it("nor is money in another currency credited", async () => {
+		const me = await person(0);
+		await passedOver(me, await deliver(me, { currency: "USD" }));
+	});
+
+	it.each(["PAID", "OVERPAID", "PARTIALLY_PAID"])(
+		"%s: the wallet gets what arrived",
+		async paymentStatus => {
+			const me = await person(0);
+			expect((await deliver(me, { paymentStatus })).status).toBe(200);
+			expect(await balance(me)).toBe(2990);
+		}
+	);
+
+	it("an event passed over does not stop the credit when the payment is later reported paid", async () => {
+		const me = await person(0);
+		await deliver(me, { paymentStatus: "PENDING" });
+		await deliver(me);
+		expect(await balance(me)).toBe(2990);
 	});
 });

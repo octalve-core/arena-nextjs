@@ -601,6 +601,8 @@ describe("the provider's webhooks, signed, delivered more than once (ISS-0041)",
 			eventData: {
 				transactionReference: "MNFY|1",
 				settlementAmount: 700,
+				paymentStatus: "PAID",
+				currency: "NGN",
 				paymentMethod: "CARD",
 				product: { type: "WEB_SDK", reference: "ref" },
 				customer: { email: "ada@example.test" },
