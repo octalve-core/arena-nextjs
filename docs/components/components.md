@@ -8,7 +8,7 @@ Feature components used by the page folders (dashboards, products, wallets, tran
 | --------------------------------------------------------------------- | ----- |
 | `src/client/components/app-logo.tsx`                                  | 19    |
 | `src/client/components/Charts.tsx`                                    | 208   |
-| `src/client/components/Converter.tsx`                                 | 977   |
+| `src/client/components/Converter.tsx`                                 | 979   |
 | `src/client/components/Dashboard.tsx`                                 | 214   |
 | `src/client/components/DefaultHeader.tsx`                             | 149   |
 | `src/client/components/dev/dev-inbox.css`                             | 318   |

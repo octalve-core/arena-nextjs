@@ -2,9 +2,9 @@ import type { ApiRequest, ApiResponse } from "../../http/types";
 import axios from "axios";
 import { validationResult } from "express-validator";
 import { ErrorResponse } from "../../lib/api-helpers";
-import { client } from "../../lib/cache";
-import EducationPlanModel from "../../models/education-plan.model";
+import { educationRepository } from "../../repositories/education.repository";
 
+import { fieldsOf } from "../../repositories/plain";
 export const getEducationTypes = async (req: ApiRequest, res: ApiResponse) => {
 	try {
 		let errors = validationResult(req);
@@ -13,13 +13,9 @@ export const getEducationTypes = async (req: ApiRequest, res: ApiResponse) => {
 				error: errors.array(),
 			});
 
-		let totalEducation = await EducationPlanModel.find({})
-			.sort("-createdAt")
-			.select(
-				req?.userAuth === "api"
-					? "topuserPrice type price resellerPrice image"
-					: ""
-			);
+		let totalEducation = await educationRepository.listPlans(
+			req?.userAuth === "api"
+		);
 
 		var returnedData = [];
 
@@ -33,7 +29,7 @@ export const getEducationTypes = async (req: ApiRequest, res: ApiResponse) => {
 				};
 				returnedData?.push(datum);
 			} else {
-				let reD: any = { ...totalEducation?.[d]?._doc },
+				let reD: any = { ...fieldsOf(totalEducation?.[d]) },
 					price = totalEducation?.[d]?.price;
 				if (!req?.user?.isAdmin) {
 					if (req?.user?.privilege === "reseller")
@@ -88,12 +84,6 @@ export const getEducationTypes = async (req: ApiRequest, res: ApiResponse) => {
 			data: returnedData?.length === 0 ? res1?.data?.data : returnedData,
 		};
 
-		let success = client.set(
-			`${req?.method}${req?.originalUrl}${req?.user?._id}`,
-			main,
-			60 * 60 * 30
-		);
-
 		res.json(main);
 	} catch (error) {
 		console.log(error.message);
@@ -146,12 +136,6 @@ export const getAPICablesPackages = async (
 			msg: "Cables package successfully retrieved",
 			data: res1?.data?.data,
 		};
-
-		let success = client.set(
-			`${req?.method}${req?.originalUrl}${req?.user?._id}`,
-			main,
-			60 * 60 * 30
-		);
 
 		res.json(main);
 	} catch (error) {
@@ -206,12 +190,6 @@ export const getAPICablesType = async (req: ApiRequest, res: ApiResponse) => {
 			data: res1?.data?.data,
 		};
 
-		let success = client.set(
-			`${req?.method}${req?.originalUrl}${req?.user?._id}`,
-			main,
-			60 * 60 * 30
-		);
-
 		res.json(main);
 	} catch (error) {
 		console.log(error.message);
@@ -265,12 +243,6 @@ export const getAPIElectricity = async (req: ApiRequest, res: ApiResponse) => {
 			data: res1?.data?.data,
 		};
 
-		let success = client.set(
-			`${req?.method}${req?.originalUrl}${req?.user?._id}`,
-			main,
-			60 * 60 * 30
-		);
-
 		res.json(main);
 	} catch (error) {
 		console.log(error.message);
@@ -314,12 +286,6 @@ export const getAPIData = async (req: ApiRequest, res: ApiResponse) => {
 			msg: "Data successfully retrieved",
 			data: res1.data?.data || (res as any)?.data,
 		};
-
-		let success = client.set(
-			`${req?.method}${req?.originalUrl}${req?.user?._id}`,
-			main,
-			60 * 60 * 30
-		);
 
 		res.json(main);
 	} catch (error) {
@@ -370,12 +336,6 @@ export const getAPINetwork = async (req: ApiRequest, res: ApiResponse) => {
 			msg: "Network successfully retrieved",
 			data: res1?.data?.data,
 		};
-
-		let success = client.set(
-			`${req?.method}${req?.originalUrl}${req?.user?._id}`,
-			main,
-			60 * 60 * 30
-		);
 
 		res.json(main);
 	} catch (error) {

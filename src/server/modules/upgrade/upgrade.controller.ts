@@ -2,8 +2,8 @@ import type { ApiRequest, ApiResponse } from "../../http/types";
 import { validationResult } from "express-validator";
 import { isValidObjectId } from "../../middleware/auth";
 import { ErrorResponse, numberWithCommas } from "../../lib/api-helpers";
-import BecomeAgentModel from "../../models/become-agent.model";
-import UseCaseModel from "../../models/use-case.model";
+import { becomeAgentRepository } from "../../repositories/become-agent.repository";
+import { configRepository } from "../../repositories/config.repository";
 import { walletRepository } from "../../repositories/wallet.repository";
 import { ServiceError, respondServiceError } from "../../lib/service-error";
 import { purchaseContextOf } from "../../lib/request-context";
@@ -41,7 +41,7 @@ export const becomeAnAgentTopUser = async (
 				},
 			]);
 
-		let usecase = await UseCaseModel.find();
+		let usecase = await configRepository.useCases();
 		let wallet = await walletRepository.findByUser(req?.user?._id);
 
 		if (!wallet)
@@ -115,11 +115,10 @@ export const becomeAnAgentTopUser = async (
 			);
 
 		// the person's own unanswered request (it used to be anybody's, so one waiting customer blocked everyone)
-		let findRequest = await BecomeAgentModel.findOne({
-			user: req?.user?._id,
-			status: false,
-			privilege,
-		});
+		let findRequest = await becomeAgentRepository.findPendingFor(
+			req?.user?._id,
+			privilege
+		);
 
 		if (findRequest)
 			return ErrorResponse(
@@ -140,11 +139,8 @@ export const becomeAnAgentTopUser = async (
 		// 	if (findURL)
 		// 		errArr?.push({ msg: "Website URL exist", param: "websiteURL" });
 		// }
-		let findBusinessName = await BecomeAgentModel.findOne({
-			businessName,
-			status: true,
-			statusText: "approved",
-		});
+		let findBusinessName =
+			await becomeAgentRepository.findApprovedByBusinessName(businessName);
 
 		if (findBusinessName)
 			errArr?.push({ msg: "Business name exist", param: "businessName" });
@@ -160,7 +156,7 @@ export const becomeAnAgentTopUser = async (
 
 		if (errArr?.length > 0) return ErrorResponse(res, 400, null, null, errArr);
 
-		let newAgent = new BecomeAgentModel({
+		await becomeAgentRepository.create({
 			privilege,
 			user: req?.user?._id,
 			// websiteURL,
@@ -169,8 +165,6 @@ export const becomeAnAgentTopUser = async (
 			// dateOfBirth,
 			// ninNumber,
 		});
-
-		await newAgent?.save();
 
 		try {
 			await notifyAgents({
@@ -271,10 +265,7 @@ export const getBecomeAnAgentTopUser = async (
 				error: errors.array(),
 			});
 
-		let findData = await BecomeAgentModel.find().populate(
-			"user",
-			"email lastName firstName avatar privilege"
-		);
+		let findData = await becomeAgentRepository.listDetailed();
 
 		res.json({
 			msg: "Data successfully retrieved",

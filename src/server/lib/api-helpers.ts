@@ -60,6 +60,13 @@ export const ErrorResponse = (
 	);
 };
 
+/**
+ * A number of things to buy: a whole number from 1 up, written in digits only. It is charged as a number and passed
+ * to the provider as written, so anything the two could read differently ("0.5", "1e3", "0x10") is refused.
+ */
+export const isWholeCount = (value: unknown): boolean =>
+	/^[1-9]\d{0,6}$/.test(String(value ?? ""));
+
 export const getUniquePasscode = (
 	length?: number | string,
 	alpha?: boolean | string

@@ -3,7 +3,7 @@ import { expect, test } from "@playwright/test";
 /**
  * Browser walkthrough that needs no database: the server-rendered landing page,
  * the client-rendered public pages, and the API's contract at the HTTP edge.
- * Flows that need data live in e2e/authenticated.spec.ts (requires MONGO_URL).
+ * Flows that need data live in e2e/authenticated.spec.ts (requires E2E_DATABASE_URL).
  */
 
 test.describe("landing page (server-rendered)", () => {

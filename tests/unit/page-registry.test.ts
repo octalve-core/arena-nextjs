@@ -55,4 +55,14 @@ describe("pageRegistry", () => {
 		);
 		expect(missing).toEqual([]);
 	});
+
+	// WT-010: `/home` was a page for signed-in people that only redirected and that nothing linked to.
+	it("has no /home page for signed-in people, and keeps the guest pages (WT-009, WT-010)", () => {
+		expect(registered).not.toContain("../agent/home");
+		expect(registered).not.toContain("../portal/home");
+		for (const page of ["home", "about", "services", "blogs"])
+			expect(registered.some(rel => rel.startsWith(`../guest/${page}`))).toBe(
+				true
+			);
+	});
 });

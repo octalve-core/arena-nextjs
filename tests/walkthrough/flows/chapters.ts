@@ -891,7 +891,10 @@ export async function userSettings(wt: Walkthrough): Promise<void> {
 				replace: true,
 			});
 			await wt.click(update);
-			await expect(page.getByText("updated successfully")).toBeVisible();
+			// the page says it twice (inline and as a toast), and which one is up first varies
+			await expect(
+				page.getByText("updated successfully").first()
+			).toBeVisible();
 		}
 	);
 }

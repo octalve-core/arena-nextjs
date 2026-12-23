@@ -26,6 +26,8 @@ router
 			check("image", "Electricity image is required").isObject(),
 			check("image.id", "Electricity image id is required").notEmpty(),
 			check("image.url", "Electricity image url is required").notEmpty(),
+			check("image.format", "Image format is required").notEmpty(),
+			check("image.type", "Image type is required").notEmpty(),
 		],
 		createEducationPlan
 	);

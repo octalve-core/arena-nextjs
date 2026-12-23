@@ -4,9 +4,9 @@ import type { ApiRequest } from "@/server/http/types";
 
 // "No API key yet" is a normal state: 200 with `data: null`, not a 404 (which showed as a failed request on
 // every visit to the documentation page).
-const findOne = vi.fn();
-vi.mock("@/server/models/apikey.model", () => ({
-	default: { findOne: (...a: unknown[]) => findOne(...a) },
+const showFor = vi.fn();
+vi.mock("@/server/repositories/api-key.repository", () => ({
+	apiKeyRepository: { showFor: (...a: unknown[]) => showFor(...a) },
 }));
 
 const req = (extra: Partial<ApiRequest> = {}) =>
@@ -19,7 +19,7 @@ const req = (extra: Partial<ApiRequest> = {}) =>
 
 describe("GET /api/v1/keys (fetchApikey)", () => {
 	it("answers 200 with data: null when the user has no key yet", async () => {
-		findOne.mockReturnValue({ select: () => Promise.resolve(null) });
+		showFor.mockResolvedValue(null);
 		const { fetchApikey } =
 			await import("@/server/modules/keys/keys.controller");
 		const res = new ApiResponse();
@@ -33,10 +33,7 @@ describe("GET /api/v1/keys (fetchApikey)", () => {
 	});
 
 	it("still returns the keys when they exist", async () => {
-		findOne.mockReturnValue({
-			select: () =>
-				Promise.resolve({ live_key: "sk_live_x", test_key: "sk_test_x" }),
-		});
+		showFor.mockResolvedValue({ live_key: "sk_live_x", test_key: "sk_test_x" });
 		const { fetchApikey } =
 			await import("@/server/modules/keys/keys.controller");
 		const res = new ApiResponse();

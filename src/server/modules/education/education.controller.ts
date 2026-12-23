@@ -7,10 +7,11 @@ import { validationResult } from "express-validator";
 import { ErrorResponse, numberWithCommas } from "../../lib/api-helpers";
 import axios from "axios";
 import { dataValidationControl } from "../user/user.controller";
-import EducationPlanModel from "../../models/education-plan.model";
-import ContentModel from "../../models/content.model";
+import { educationRepository } from "../../repositories/education.repository";
+import { contentRepository } from "../../repositories/content.repository";
 import { isValidObjectId } from "../../middleware/auth";
 
+import { fieldsOf } from "../../repositories/plain";
 export const buyEducationPlan = async (req: ApiRequest, res: ApiResponse) => {
 	try {
 		const usecase = await requireService("education");
@@ -42,7 +43,7 @@ export const buyEducationPlan = async (req: ApiRequest, res: ApiResponse) => {
 							type: transaction?.type,
 							message: transaction?.statusText,
 						}
-					: { ...transaction?._doc, user: req?.user },
+					: { ...fieldsOf(transaction), user: req?.user },
 		});
 	} catch (error) {
 		if (error instanceof ServiceError) return respondServiceError(res, error);
@@ -204,16 +205,19 @@ export const createEducationPlan = async (
 			"image"
 		);
 
-		let findInPlan = await EducationPlanModel.findOne({
-			type: type?.toUpperCase(),
-		});
+		// ISS-0049: an incomplete picture is refused (it used to be dropped, and the plan created without one)
+		if (errArr?.length > 0) return ErrorResponse(res, 400, null, null, errArr);
+
+		let findInPlan = await educationRepository.findPlanByType(
+			type?.toUpperCase()
+		);
 
 		if (findInPlan)
 			return ErrorResponse(res, 400, "Education Plan with same type exist", [
 				"type",
 			]);
 
-		let newEducation = new EducationPlanModel({
+		let newEducation = await educationRepository.createPlan({
 			price,
 			type: type?.toUpperCase(),
 			resellerPrice,
@@ -221,25 +225,19 @@ export const createEducationPlan = async (
 			image: savedData?.[0],
 		});
 
-		await newEducation?.save();
-
 		for (let f = 0; f < savedData.length; f++) {
 			try {
-				await ContentModel.findByIdAndUpdate(
-					savedData[f],
-					{
-						reference: newEducation?._id,
-						user: req?.user?._id,
-					},
-					{ new: true }
-				);
+				await contentRepository.attach(savedData[f], {
+					reference: newEducation?._id,
+					user: req?.user?._id,
+				});
 			} catch (error) {
 				console.log({ error: error.message });
 				return ErrorResponse(res, 400, error.message);
 			}
 		}
 
-		let getNew = await EducationPlanModel.findById(newEducation?._id);
+		let getNew = await educationRepository.findPlanById(newEducation?._id);
 
 		res.json({
 			msg: "Education plan successfully created",
@@ -293,7 +291,9 @@ export const updateEducationPlan = async (
 
 		if (errArr?.length > 0) return ErrorResponse(res, 400, null, null, errArr);
 
-		if (!image?._id) {
+		// a picture is optional on a change; one that is sent without an `_id` is a new upload and must be complete
+		// (ISS-0049: an incomplete one used to be dropped silently)
+		if (image && !image?._id) {
 			await dataValidationControl(
 				res,
 				[image],
@@ -302,6 +302,8 @@ export const updateEducationPlan = async (
 				errArr,
 				"image"
 			);
+			if (errArr?.length > 0)
+				return ErrorResponse(res, 400, null, null, errArr);
 		}
 
 		let valueArr = ["disable", "enable"];
@@ -319,40 +321,29 @@ export const updateEducationPlan = async (
 		let checkId = isValidObjectId(id);
 		if (!checkId) return ErrorResponse(res, 400, "Education Plan not found");
 
-		let findThisIn = await EducationPlanModel.findOne({
-			_id: id,
-			domain: req?.userDomain,
-		});
+		let findThisIn = await educationRepository.findPlan(id, req?.userDomain);
 
 		if (!findThisIn) return ErrorResponse(res, 400, "Education Plan not found");
 
-		await EducationPlanModel.findByIdAndUpdate(
-			findThisIn?._id,
-			{
-				price: Number(price) ? Number(price) : Number(findThisIn?.price),
-				resellerPrice: Number(resellerPrice)
-					? Number(resellerPrice)
-					: Number(findThisIn?.resellerPrice),
-				topuserPrice: Number(topuserPrice)
-					? Number(topuserPrice)
-					: Number(findThisIn?.topuserPrice),
-				enabler: enabler ? enabler : findThisIn?.enabler,
-				image: !image?._id ? savedData?.[0] : findThisIn?.image,
-			},
-			{ new: true }
-		);
+		await educationRepository.updatePlan(findThisIn?._id, {
+			price: Number(price) ? Number(price) : Number(findThisIn?.price),
+			resellerPrice: Number(resellerPrice)
+				? Number(resellerPrice)
+				: Number(findThisIn?.resellerPrice),
+			topuserPrice: Number(topuserPrice)
+				? Number(topuserPrice)
+				: Number(findThisIn?.topuserPrice),
+			enabler: enabler ? enabler : findThisIn?.enabler,
+			image: savedData?.[0] ?? findThisIn?.image,
+		});
 
 		if (!image?._id) {
 			for (let f = 0; f < savedData.length; f++) {
 				try {
-					await ContentModel.findByIdAndUpdate(
-						savedData[f],
-						{
-							reference: findThisIn?._id,
-							user: req?.user?._id,
-						},
-						{ new: true }
-					);
+					await contentRepository.attach(savedData[f], {
+						reference: findThisIn?._id,
+						user: req?.user?._id,
+					});
 				} catch (error) {
 					console.log({ error: error.message });
 					return ErrorResponse(res, 400, error.message);
@@ -360,7 +351,7 @@ export const updateEducationPlan = async (
 			}
 		}
 
-		let getNew = await EducationPlanModel.findById(id);
+		let getNew = await educationRepository.findPlanById(id);
 
 		res.json({
 			msg: "Education Plan successfully updated",
@@ -390,14 +381,11 @@ export const deleteEducationPlan = async (
 		let checkId = isValidObjectId(id);
 		if (!checkId) return ErrorResponse(res, 400, "Education Plan not found");
 
-		let findThisIn = await EducationPlanModel.findOne({
-			_id: id,
-			domain: req?.userDomain,
-		});
+		let findThisIn = await educationRepository.findPlan(id, req?.userDomain);
 
 		if (!findThisIn) return ErrorResponse(res, 400, "Education Plan not found");
 
-		await EducationPlanModel.findByIdAndDelete(findThisIn?._id);
+		await educationRepository.removePlan(findThisIn?._id);
 
 		res.json({
 			msg: "Education Plan successfully deleted",
@@ -412,14 +400,9 @@ export const deleteEducationPlan = async (
 
 export const getEducationPlans = async (req: ApiRequest, res: ApiResponse) => {
 	try {
-		let find: any = {};
-		let totalEducation = await EducationPlanModel.find(find)
-			.sort("-createdAt")
-			.select(
-				req?.userAuth === "api"
-					? "topuserPrice type price resellerPrice image"
-					: ""
-			);
+		let totalEducation = await educationRepository.listPlans(
+			req?.userAuth === "api"
+		);
 
 		var returnedData = [];
 
@@ -433,7 +416,7 @@ export const getEducationPlans = async (req: ApiRequest, res: ApiResponse) => {
 				};
 				returnedData?.push(datum);
 			} else {
-				let reD: any = { ...totalEducation?.[d]?._doc },
+				let reD: any = { ...fieldsOf(totalEducation?.[d]) },
 					price = totalEducation?.[d]?.price;
 				if (!req?.user?.isAdmin) {
 					if (req?.user?.privilege === "reseller")

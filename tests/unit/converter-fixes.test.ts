@@ -12,25 +12,30 @@ const db = vi.hoisted(() => ({
 	converterDelete: vi.fn(),
 }));
 
-vi.mock("@/server/models/use-case.model", () => ({
-	default: { find: () => Promise.resolve(db.usecase) },
+vi.mock("@/server/repositories/config.repository", () => ({
+	configRepository: {
+		useCase: async () => db.usecase?.[0],
+		useCases: async () => db.usecase,
+	},
 }));
-vi.mock("@/server/models/conversion-number.model", () => ({
-	default: Object.assign(
-		class {
-			_id = "c1";
-			constructor(d: any) {
-				Object.assign(this, d);
-			}
-			save() {
-				return db.conversionSave();
-			}
+vi.mock("@/server/repositories/conversion-number.repository", () => ({
+	conversionNumberRepository: {
+		findByNetwork: db.conversionFindOne,
+		build: (data: any) => ({ _id: "c1", ...data }),
+		save: async (doc: any) => {
+			await db.conversionSave();
+			return doc;
 		},
-		{ findOne: db.conversionFindOne, findByIdAndDelete: db.conversionDelete }
-	),
+		remove: db.conversionDelete,
+	},
 }));
-vi.mock("@/server/models/airtime-converter.model", () => ({
-	default: { findByIdAndDelete: db.converterDelete },
+vi.mock("@/server/repositories/airtime-converter.repository", () => ({
+	airtimeConverterRepository: {
+		remove: db.converterDelete,
+		nextSerial: async () => "SN-1",
+		build: (data: any) => ({ _id: "a1", ...data }),
+		save: async (doc: any) => doc,
+	},
 }));
 
 const run = async (

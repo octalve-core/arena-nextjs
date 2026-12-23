@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { ApiResponse } from "@/server/http/response";
 import type { ApiRequest } from "@/server/http/types";
+import { PASSWORD_RULE } from "@/shared/password";
 
 // RegisterUser: ISS-0023 (the OTP setting was ignored), ISS-0009 (Monnify rollback lost its token),
 // and the admin-notification exclusion that used to be one person's address in the code.
@@ -17,49 +18,34 @@ const db = vi.hoisted(() => ({
 	axiosDelete: vi.fn(),
 }));
 
-vi.mock("@/server/models/use-case.model", () => ({
-	default: {
-		findOne: () => Promise.resolve(db.usecase),
-		create: async () => db.usecase,
+vi.mock("@/server/repositories/config.repository", () => ({
+	configRepository: { useCaseOrCreate: async () => db.usecase },
+}));
+vi.mock("@/server/repositories/user.repository", () => ({
+	userRepository: {
+		findByEmail: async () => null,
+		findByBvn: async () => null,
+		findByTelephone: async () => null,
+		findByToken: async () => null,
+		findByReferralCode: async () => null,
+		create: async (data: any) => {
+			db.users.push(data);
+			return { _id: "u-new", ...data };
+		},
+		remove: db.userDelete,
+		setWallet: db.userUpdate,
+		findAdminsExcept: db.userFind,
 	},
 }));
-vi.mock("@/server/models/user.model", () => ({
-	default: Object.assign(
-		class {
-			_id = "u-new";
-			constructor(public d: any) {
-				Object.assign(this, d);
-			}
-			get _doc() {
-				return this.d;
-			}
-			save() {
-				db.users.push(this.d);
-				return Promise.resolve();
-			}
+vi.mock("@/server/repositories/wallet.repository", () => ({
+	walletRepository: {
+		findByWalletId: async () => null,
+		create: async (user: unknown, wallet_id: string) => {
+			db.wallets.push({ user, wallet_id });
+			return { _id: "w-new", user, wallet_id };
 		},
-		{
-			findOne: async () => null,
-			find: db.userFind,
-			findByIdAndDelete: db.userDelete,
-			findByIdAndUpdate: db.userUpdate,
-		}
-	),
-}));
-vi.mock("@/server/models/wallet.model", () => ({
-	default: Object.assign(
-		class {
-			_id = "w-new";
-			constructor(public d: any) {
-				Object.assign(this, d);
-			}
-			save() {
-				db.wallets.push(this.d);
-				return Promise.resolve();
-			}
-		},
-		{ findOne: async () => null, findByIdAndDelete: vi.fn() }
-	),
+		remove: vi.fn(),
+	},
 }));
 vi.mock("@/server/lib/mailer", () => ({
 	EmailGmail: (...a: unknown[]) => db.mail(...a),
@@ -84,11 +70,14 @@ const body = {
 	password: "Passw0rd!x",
 	dateOfBirth: "1990-01-01",
 };
-const register = async () => {
+const register = async (overrides: object = {}) => {
 	const { RegisterUser } =
 		await import("@/server/modules/user/user.controller");
 	const res = new ApiResponse();
-	await RegisterUser({ body, headers: {} } as unknown as ApiRequest, res);
+	await RegisterUser(
+		{ body: { ...body, ...overrides }, headers: {} } as unknown as ApiRequest,
+		res
+	);
 	const out = res.toResponse();
 	return { status: out.status, body: await out.json().catch(() => null) };
 };
@@ -136,20 +125,36 @@ describe("ISS-0023: the OTP-for-registration setting is honoured", () => {
 	});
 });
 
+describe("ISS-0042: the server holds a new password to the rule the form states", () => {
+	it.each([
+		["too short", "Ab1!"],
+		["six characters (the old floor)", "Abc1!x"],
+		["no number", "Abcdefgh!"],
+		["no special character", "Abcdefg1"],
+	])(
+		"refuses %s, says the rule, and does not echo the password back",
+		async (_what, password) => {
+			const r = await register({ password });
+			expect(r.status).toBe(400);
+			expect(r.body.error).toEqual([{ msg: PASSWORD_RULE, param: "password" }]);
+			expect(JSON.stringify(r.body)).not.toContain(password);
+			expect(db.users).toHaveLength(0);
+		}
+	);
+
+	it("accepts eight characters with a number and a special character, whatever the letter case", async () => {
+		expect((await register({ password: "lowercase1!" })).status).toBe(201);
+	});
+});
+
 describe("admin notifications", () => {
 	it("exclude only what ADMIN_NOTIFY_EXCLUDE lists (nothing by default, no hard-coded person)", async () => {
 		await register();
-		expect(db.userFind.mock.calls[0][0]).toEqual({
-			isAdmin: true,
-			email: { $nin: [] },
-		});
+		expect(db.userFind.mock.calls[0][0]).toEqual([]);
 		db.userFind.mockClear();
 		vi.stubEnv("ADMIN_NOTIFY_EXCLUDE", "a@x.test, b@x.test ");
 		await register();
-		expect(db.userFind.mock.calls[0][0]).toEqual({
-			isAdmin: true,
-			email: { $nin: ["a@x.test", "b@x.test"] },
-		});
+		expect(db.userFind.mock.calls[0][0]).toEqual(["a@x.test", "b@x.test"]);
 	});
 });
 

@@ -1,8 +1,8 @@
-import bcrypt from "bcryptjs";
 import moment from "moment";
 import { getUniquePasscode, numberWithCommas } from "../../lib/api-helpers";
 import { serialPrefix } from "../../lib/brand";
 import { ServiceError } from "../../lib/service-error";
+import { checkWalletPin } from "../../lib/wallet-pin";
 import { inTransaction } from "../../lib/transaction";
 import type { ActorContext } from "../../services/context";
 import { bonusRepository } from "../../repositories/bonus.repository";
@@ -389,8 +389,7 @@ export async function transferFunds(
 				"Wallet transaction pin required",
 				"wallet_pin"
 			);
-		if (!(await bcrypt.compare(input.pin, senderWallet.wallet_pin)))
-			throw new ServiceError(400, "Invalid wallet pin", "wallet_pin");
+		await checkWalletPin(senderId, senderWallet.wallet_pin, input.pin);
 	}
 	// as before, a transfer must leave something behind: the whole balance cannot be sent
 	if (!(balanceOf(senderWallet, ctx.domain, "available") > amount))
@@ -486,21 +485,25 @@ export async function resolvePending(id: unknown, decline: boolean) {
 	const isTransfer = held?.type === "transfer";
 	let histories: any[] = [];
 	if (isTransfer)
-		histories = await walletHistoryRepository.find({
-			_id: { $in: held?.data },
-		});
+		histories = await walletHistoryRepository.findByIds(held?.data);
 	else {
-		let query: object | null = null;
-		if (held?.type === "virtual")
-			query = {
-				"data.transactionReference": held?.data?.transactionReference,
-			};
-		if (held?.type === "card")
-			query =
+		// a funding a provider reported keeps the id of its history; an older record is found by the provider's reference
+		let found: PromiseLike<any> | null = null;
+		if (held?.wallet) found = walletHistoryRepository.findById(held.wallet);
+		else if (held?.type === "virtual")
+			found = walletHistoryRepository.findByData(
+				"transactionReference",
+				held?.data?.transactionReference
+			);
+		else if (held?.type === "card")
+			found =
 				held?.provider === "flutterwave"
-					? { "data.flw_ref": held?.data?.flw_ref }
-					: { "data.reference": held?.data?.reference };
-		const history = query ? await walletHistoryRepository.findOne(query) : null;
+					? walletHistoryRepository.findByData("flw_ref", held?.data?.flw_ref)
+					: walletHistoryRepository.findByData(
+							"reference",
+							held?.data?.reference
+						);
+		const history = found ? await found : null;
 		if (!history)
 			throw new ServiceError(404, "Pending history not found", "id");
 		histories = [history];

@@ -1,10 +1,12 @@
-import BonusModel from "../models/bonus.model";
-import { inSession } from "../lib/transaction";
+import { postgresBonusRepository } from "./postgres/bonus";
 
-export const bonusRepository = {
-	create: async (data: object) => {
-		const doc = new BonusModel(data);
-		await doc.save(inSession());
-		return doc;
-	},
-};
+/** What the bonus repository does, whichever database answers. */
+export interface BonusRepository {
+	create(data: object): PromiseLike<any>;
+	pageOfDomain(
+		domain: string,
+		requestQuery: Record<string, unknown> | undefined
+	): PromiseLike<{ data: any[]; total: number }>;
+}
+
+export const bonusRepository: BonusRepository = postgresBonusRepository;

@@ -19,6 +19,22 @@ export class PayloadTooLargeError extends Error {
 	}
 }
 
+/**
+ * A request that cannot be stored: PostgreSQL's text and jsonb refuse the NUL character (U+0000), and a database
+ * refusal is a 500. It is answered as the 400 it is, before any handler or query runs.
+ */
+export class InvalidRequestError extends Error {}
+
+const NUL = "\u0000";
+/** Does this parsed body or query hold a NUL, in a value or in a name? (Depth is bounded: a body cannot loop us.) */
+export const hasNul = (value: unknown, depth = 0): boolean => {
+	if (typeof value === "string") return value.includes(NUL);
+	if (value === null || typeof value !== "object" || depth > 64) return false;
+	for (const [key, inner] of Object.entries(value))
+		if (key.includes(NUL) || hasNul(inner, depth + 1)) return true;
+	return false;
+};
+
 const assertWithin = (bytes: number, limit: number) => {
 	if (bytes > limit) throw new PayloadTooLargeError(limit);
 };
@@ -148,6 +164,11 @@ export const buildRequest = async (
 	});
 
 	const { body, rawBody, files } = await readBody(request);
+	const query = qs.parse(url.search.replace(/^\?/, ""));
+	if (hasNul(body) || hasNul(query))
+		throw new InvalidRequestError(
+			"The request holds a character that is not allowed"
+		);
 	const lookup = (name: string) => headers[name.toLowerCase()];
 
 	return {
@@ -158,7 +179,7 @@ export const buildRequest = async (
 		ip: clientIp(headers),
 		body,
 		rawBody,
-		query: qs.parse(url.search.replace(/^\?/, "")),
+		query,
 		params: {},
 		headers,
 		cookies: parseCookies(headers.cookie),

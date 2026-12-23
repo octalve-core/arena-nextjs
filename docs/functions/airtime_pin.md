@@ -2,8 +2,8 @@
 
 # `/api/v1/airtime_pin`
 
-Route module: `src/server/modules/airtime-pin/airtime-pin.routes.ts` · rate limit: **300/min/IP** (`apiLimiterFive`)
+Route module: `src/server/modules/airtime-pin/airtime-pin.routes.ts` · rate limit: **300/min** (`apiLimiterFive`)
 
-| Method | Path                      | Guards                   | Validated fields                        | Handler              |
-| ------ | ------------------------- | ------------------------ | --------------------------------------- | -------------------- |
-| `POST` | `/api/v1/airtime_pin/buy` | `UserAuth`, `UserActive` | `amount`, `quantity`, `network`, `name` | `generateAirtimePin` |
+| Method | Path                      | Guards                                         | Validated fields                        | Handler              |
+| ------ | ------------------------- | ---------------------------------------------- | --------------------------------------- | -------------------- |
+| `POST` | `/api/v1/airtime_pin/buy` | `UserAuth`, `UserActive`, `paymentIdempotency` | `amount`, `quantity`, `network`, `name` | `generateAirtimePin` |

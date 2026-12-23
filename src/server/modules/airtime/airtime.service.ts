@@ -1,4 +1,4 @@
-import { numberWithCommas } from "../../lib/api-helpers";
+import { isWholeCount, numberWithCommas } from "../../lib/api-helpers";
 import { ServiceError } from "../../lib/service-error";
 import { configRepository } from "../../repositories/config.repository";
 import {
@@ -136,13 +136,13 @@ export async function purchaseAirtimePin(
 	const amount = input.amount;
 
 	if (!NETWORKS.includes(network?.toUpperCase())) throw invalidNetwork();
-	if (Number(amount) <= 0)
+	if (!(Number(amount) > 0))
 		throw new ServiceError(
 			400,
 			"Invalid amount, kindly double check",
 			"amount"
 		);
-	if (Number(quantity) <= 0)
+	if (!isWholeCount(quantity))
 		throw new ServiceError(
 			400,
 			"Invalid quantity, kindly double check",

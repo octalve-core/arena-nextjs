@@ -6,7 +6,7 @@
 			"role": "guest",
 			"feature": "Nav: Home",
 			"route": "/",
-			"reason": "A menu of the legacy site header, which this deployment does not render (the landing page has its own navigation). (decision: Needs Decision: same as WT-009)"
+			"reason": "A menu of the legacy site header, which this deployment does not render (the landing page has its own navigation). (decision: Decided (owner, 2026-11-17): kept as it is, reachable by its address only; other brands' deployments use these pages (WT-009))"
 		},
 		{
 			"id": "nav:guest:About us",
@@ -14,7 +14,7 @@
 			"role": "guest",
 			"feature": "Nav: About us",
 			"route": "/about",
-			"reason": "A menu of the legacy site header, which this deployment does not render (the landing page has its own navigation). (decision: Needs Decision: same as WT-009)"
+			"reason": "A menu of the legacy site header, which this deployment does not render (the landing page has its own navigation). (decision: Decided (owner, 2026-11-17): kept as it is, reachable by its address only; other brands' deployments use these pages (WT-009))"
 		},
 		{
 			"id": "nav:guest:Services",
@@ -22,7 +22,7 @@
 			"role": "guest",
 			"feature": "Nav: Services",
 			"route": "/services",
-			"reason": "A menu of the legacy site header, which this deployment does not render (the landing page has its own navigation). (decision: Needs Decision: same as WT-009)"
+			"reason": "A menu of the legacy site header, which this deployment does not render (the landing page has its own navigation). (decision: Decided (owner, 2026-11-17): kept as it is, reachable by its address only; other brands' deployments use these pages (WT-009))"
 		},
 		{
 			"id": "nav:guest:Contact us",
@@ -30,7 +30,7 @@
 			"role": "guest",
 			"feature": "Nav: Contact us",
 			"route": "/contact",
-			"reason": "A menu of the legacy site header, which this deployment does not render (the landing page has its own navigation). (decision: Needs Decision: same as WT-009)"
+			"reason": "A menu of the legacy site header, which this deployment does not render (the landing page has its own navigation). (decision: Decided (owner, 2026-11-17): kept as it is, reachable by its address only; other brands' deployments use these pages (WT-009))"
 		},
 		{
 			"id": "nav:agent:Dashboard",
@@ -248,14 +248,6 @@
 			"role": "agent",
 			"feature": "Page: agent/faqs",
 			"route": "/faqs"
-		},
-		{
-			"id": "page:agent:/home",
-			"kind": "page",
-			"role": "agent",
-			"feature": "Page: agent/home",
-			"route": "/home",
-			"reason": "A redirect to /dashboard that nothing links to. (decision: Needs Decision: delete it (WT-010))"
 		},
 		{
 			"id": "page:agent:/notifications",
@@ -481,7 +473,7 @@
 			"role": "guest",
 			"feature": "Page: guest/about",
 			"route": "/about",
-			"reason": "No link leads here in the DataArena deployment: the site header that links it is not rendered, and the landing page has no link to it. Reachable only by typing the address. (decision: Needs Decision: link it from the landing page, or delete the page (WT-009))"
+			"reason": "No link leads here in the DataArena deployment: the site header that links it is not rendered, and the landing page has no link to it. Reachable only by typing the address. (decision: Decided (owner, 2026-11-17): kept as it is, reachable by its address only; other brands' deployments use these pages (WT-009))"
 		},
 		{
 			"id": "page:guest:/activate",
@@ -496,7 +488,7 @@
 			"role": "guest",
 			"feature": "Page: guest/blogs",
 			"route": "/blogs",
-			"reason": "No link leads here in the DataArena deployment: the site header that links it is not rendered, and the landing page has no link to it. Reachable only by typing the address. (decision: Needs Decision: link it from the landing page, or delete the page (WT-009))"
+			"reason": "No link leads here in the DataArena deployment: the site header that links it is not rendered, and the landing page has no link to it. Reachable only by typing the address. (decision: Decided (owner, 2026-11-17): kept as it is, reachable by its address only; other brands' deployments use these pages (WT-009))"
 		},
 		{
 			"id": "page:guest:/contact",
@@ -518,7 +510,7 @@
 			"role": "guest",
 			"feature": "Page: guest/home",
 			"route": "/home",
-			"reason": "Alternative landing design for other brands, or a redirect; no link leads here in the DataArena deployment, reachable only by typing the address. (decision: Needs Decision: link it from the landing page, or delete the page (WT-009))"
+			"reason": "Alternative landing design for other brands, or a redirect; no link leads here in the DataArena deployment, reachable only by typing the address. (decision: Decided (owner, 2026-11-17): kept as it is, reachable by its address only; other brands' deployments use these pages (WT-009))"
 		},
 		{
 			"id": "page:guest:/home-five",
@@ -526,7 +518,7 @@
 			"role": "guest",
 			"feature": "Page: guest/home-five",
 			"route": "/home-five",
-			"reason": "Alternative landing design for other brands, or a redirect; no link leads here in the DataArena deployment, reachable only by typing the address. (decision: Needs Decision: link it from the landing page, or delete the page (WT-009))"
+			"reason": "Alternative landing design for other brands, or a redirect; no link leads here in the DataArena deployment, reachable only by typing the address. (decision: Decided (owner, 2026-11-17): kept as it is, reachable by its address only; other brands' deployments use these pages (WT-009))"
 		},
 		{
 			"id": "page:guest:/home-four",
@@ -534,7 +526,7 @@
 			"role": "guest",
 			"feature": "Page: guest/home-four",
 			"route": "/home-four",
-			"reason": "Alternative landing design for other brands, or a redirect; no link leads here in the DataArena deployment, reachable only by typing the address. (decision: Needs Decision: link it from the landing page, or delete the page (WT-009))"
+			"reason": "Alternative landing design for other brands, or a redirect; no link leads here in the DataArena deployment, reachable only by typing the address. (decision: Decided (owner, 2026-11-17): kept as it is, reachable by its address only; other brands' deployments use these pages (WT-009))"
 		},
 		{
 			"id": "page:guest:/home-one",
@@ -542,7 +534,7 @@
 			"role": "guest",
 			"feature": "Page: guest/home-one",
 			"route": "/home-one",
-			"reason": "Alternative landing design for other brands, or a redirect; no link leads here in the DataArena deployment, reachable only by typing the address. (decision: Needs Decision: link it from the landing page, or delete the page (WT-009))"
+			"reason": "Alternative landing design for other brands, or a redirect; no link leads here in the DataArena deployment, reachable only by typing the address. (decision: Decided (owner, 2026-11-17): kept as it is, reachable by its address only; other brands' deployments use these pages (WT-009))"
 		},
 		{
 			"id": "page:guest:/home-seven",
@@ -550,7 +542,7 @@
 			"role": "guest",
 			"feature": "Page: guest/home-seven",
 			"route": "/home-seven",
-			"reason": "Alternative landing design for other brands, or a redirect; no link leads here in the DataArena deployment, reachable only by typing the address. (decision: Needs Decision: link it from the landing page, or delete the page (WT-009))"
+			"reason": "Alternative landing design for other brands, or a redirect; no link leads here in the DataArena deployment, reachable only by typing the address. (decision: Decided (owner, 2026-11-17): kept as it is, reachable by its address only; other brands' deployments use these pages (WT-009))"
 		},
 		{
 			"id": "page:guest:/home-six",
@@ -558,7 +550,7 @@
 			"role": "guest",
 			"feature": "Page: guest/home-six",
 			"route": "/home-six",
-			"reason": "Alternative landing design for other brands, or a redirect; no link leads here in the DataArena deployment, reachable only by typing the address. (decision: Needs Decision: link it from the landing page, or delete the page (WT-009))"
+			"reason": "Alternative landing design for other brands, or a redirect; no link leads here in the DataArena deployment, reachable only by typing the address. (decision: Decided (owner, 2026-11-17): kept as it is, reachable by its address only; other brands' deployments use these pages (WT-009))"
 		},
 		{
 			"id": "page:guest:/home-three",
@@ -566,7 +558,7 @@
 			"role": "guest",
 			"feature": "Page: guest/home-three",
 			"route": "/home-three",
-			"reason": "Alternative landing design for other brands, or a redirect; no link leads here in the DataArena deployment, reachable only by typing the address. (decision: Needs Decision: link it from the landing page, or delete the page (WT-009))"
+			"reason": "Alternative landing design for other brands, or a redirect; no link leads here in the DataArena deployment, reachable only by typing the address. (decision: Decided (owner, 2026-11-17): kept as it is, reachable by its address only; other brands' deployments use these pages (WT-009))"
 		},
 		{
 			"id": "page:guest:/home-two",
@@ -574,7 +566,7 @@
 			"role": "guest",
 			"feature": "Page: guest/home-two",
 			"route": "/home-two",
-			"reason": "Alternative landing design for other brands, or a redirect; no link leads here in the DataArena deployment, reachable only by typing the address. (decision: Needs Decision: link it from the landing page, or delete the page (WT-009))"
+			"reason": "Alternative landing design for other brands, or a redirect; no link leads here in the DataArena deployment, reachable only by typing the address. (decision: Decided (owner, 2026-11-17): kept as it is, reachable by its address only; other brands' deployments use these pages (WT-009))"
 		},
 		{
 			"id": "page:guest:/login",
@@ -596,7 +588,7 @@
 			"role": "guest",
 			"feature": "Page: guest/services",
 			"route": "/services",
-			"reason": "No link leads here in the DataArena deployment: the site header that links it is not rendered, and the landing page has no link to it. Reachable only by typing the address. (decision: Needs Decision: link it from the landing page, or delete the page (WT-009))"
+			"reason": "No link leads here in the DataArena deployment: the site header that links it is not rendered, and the landing page has no link to it. Reachable only by typing the address. (decision: Decided (owner, 2026-11-17): kept as it is, reachable by its address only; other brands' deployments use these pages (WT-009))"
 		},
 		{
 			"id": "page:guest:/setup",
@@ -632,14 +624,6 @@
 			"role": "user",
 			"feature": "Page: portal/faqs",
 			"route": "/faqs"
-		},
-		{
-			"id": "page:user:/home",
-			"kind": "page",
-			"role": "user",
-			"feature": "Page: portal/home",
-			"route": "/home",
-			"reason": "A redirect to /dashboard that nothing links to. (decision: Needs Decision: delete it (WT-010))"
 		},
 		{
 			"id": "page:user:/notifications",

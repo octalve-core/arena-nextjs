@@ -1,61 +1,48 @@
-import PendingHistoryModel from "../models/pending-history.model";
-import { inSession } from "../lib/transaction";
+import { postgresPendingHistoryRepository } from "./postgres/pending-history";
 
-const DECIDED = ["approved", "declined"];
+/**
+ * True when the database refused a record because another one already holds the same funding key: PostgreSQL's unique
+ * violation (Prisma P2002) on the `funding_key` constraint.
+ */
+export const isDuplicateFundingKey = (error: any): boolean =>
+	error?.code === "P2002" &&
+	String(
+		error?.meta?.driverAdapterError?.cause?.constraint?.index ?? ""
+	).includes("funding_key");
 
-/** Fundings and transfers that wait for (or record) the agent's decision. */
-export const pendingHistoryRepository = {
-	create: async (data: object) => {
-		const doc = new PendingHistoryModel(data);
-		await doc.save(inSession());
-		return doc;
-	},
-	findById: (id: unknown) =>
-		PendingHistoryModel.findById(id, null, inSession()),
-	remove: (id: unknown) =>
-		PendingHistoryModel.findByIdAndDelete(id, inSession()),
-	findByFundingKey: (fundingKey: string) =>
-		PendingHistoryModel.findOne({ fundingKey }, null, inSession()),
+/** What the pending-history repository does, whichever database answers (tests/contracts/pending-history-repository.contract.ts). */
+export interface PendingHistoryRepository {
+	create(data: object): PromiseLike<any>;
+	findById(id: unknown): PromiseLike<any>;
+	remove(id: unknown): PromiseLike<any>;
+	findByNestedReference(reference: unknown): PromiseLike<any>;
+	findByEitherReference(reference: string): PromiseLike<any>;
+	findByTransferCode(transferCode: string): PromiseLike<any>;
+	findByMonnifyReference(transactionReference: unknown): PromiseLike<any>;
+	findByFlutterwaveRef(flwRef: unknown): PromiseLike<any>;
+	findByFundingKey(fundingKey: string): PromiseLike<any>;
+	update(id: unknown, data: object): PromiseLike<any>;
+	updateOpenCardPayment(
+		reference: unknown,
+		userId: unknown,
+		data: object
+	): PromiseLike<any>;
+	decide(id: unknown, action: "approved" | "declined"): PromiseLike<any>;
+	settleUnlessSuccess(id: unknown, data: object): PromiseLike<any>;
+	setAction(id: unknown, action: string): PromiseLike<any>;
+	findDetailed(id: unknown): PromiseLike<any>;
+	fundingByProvider(): PromiseLike<
+		Record<string, { monthly: any[]; daily: any[]; weekly: any[] }>
+	>;
+	pageAwaitingApproval(
+		options: { domain: string; type: string; search?: any },
+		requestQuery: Record<string, unknown> | undefined
+	): PromiseLike<{ data: any[]; total: number }>;
+	pageOfProviderFundings(
+		options: { provider: string; search?: any },
+		requestQuery: Record<string, unknown> | undefined
+	): PromiseLike<{ data: any[]; total: number }>;
+}
 
-	/**
-	 * Records the agent's decision ONLY if nobody has decided yet, in one update. Returns the record as it was
-	 * before (so the decision can be undone if the money cannot be moved), or null when it was already decided:
-	 * two approvals at the same moment used to both pass the "already approved?" check and credit twice.
-	 */
-	decide: (id: unknown, action: "approved" | "declined") =>
-		PendingHistoryModel.findOneAndUpdate(
-			{ _id: id, action: { $nin: DECIDED } },
-			{ action },
-			inSession({ new: false })
-		),
-	/**
-	 * Settles a funding that was recorded as pending ONLY while it is not yet recorded as a success, in one update,
-	 * and returns it as it was (null when somebody settled it first). Only the caller that gets a document back moves
-	 * the money: the provider delivers the same event twice, sometimes at the same moment.
-	 */
-	settleUnlessSuccess: (id: unknown, data: object) =>
-		PendingHistoryModel.findOneAndUpdate(
-			{ _id: id, statusText: { $not: /^success$/i } },
-			data,
-			inSession({ new: false })
-		),
-	setAction: (id: unknown, action: string) =>
-		PendingHistoryModel.findByIdAndUpdate(
-			id,
-			{ action },
-			inSession({ new: true })
-		),
-
-	/** The record with the people and wallet histories it refers to, for showing to the agent. */
-	findDetailed: (id: unknown) =>
-		PendingHistoryModel.findById(id)
-			.populate("user", "avatar lastName firstName email telephone")
-			.populate("wallet wallet2")
-			.populate({
-				path: "wallet2",
-				populate: {
-					path: "user",
-					select: "avatar lastName firstName email telephone",
-				},
-			}),
-};
+export const pendingHistoryRepository: PendingHistoryRepository =
+	postgresPendingHistoryRepository;

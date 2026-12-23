@@ -52,6 +52,8 @@ export const loadUser = () => async (dispatch?) => {
 	if (!token) return dispatch({ type: GET_USER_FAIL });
 	try {
 		let res = await axios.get(`/api/v1/user/register`);
+		// a renewed session replaces the old one at once: the old token may no longer change anything
+		if (res?.data?.token) SetAuthToken(res.data.token);
 		if (res?.data?.data) {
 			dispatch({
 				type: GET_USER,
@@ -162,6 +164,7 @@ export const updatePassword = (userData?) => async (dispatch?) => {
 
 	try {
 		var res = await axios.put(`/api/v1/user/update-password`, { ...userData });
+		if (res?.data?.token) SetAuthToken(res.data.token);
 
 		dispatch({
 			type: UPDATE_PASSWORD,

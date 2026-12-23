@@ -16,7 +16,6 @@ Rendered for accounts with `privilege === "agent"`. Source: `src/client/agent/`.
 | `/dashboard`                    | `src/client/agent/dashboard`                   |
 | `/documentation`                | `src/client/agent/documentation`               |
 | `/faqs`                         | `src/client/agent/faqs`                        |
-| `/home`                         | `src/client/agent/home`                        |
 | `/notifications`                | `src/client/agent/notifications`               |
 | `/products`                     | `src/client/agent/products`                    |
 | `/products/airtime`             | `src/client/agent/products/airtime`            |

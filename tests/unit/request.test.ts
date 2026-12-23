@@ -2,8 +2,10 @@ import fs from "node:fs";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import {
 	BODY_LIMITS,
+	InvalidRequestError,
 	PayloadTooLargeError,
 	buildRequest,
+	hasNul,
 	cleanupUploads,
 } from "@/server/http/request";
 
@@ -148,5 +150,64 @@ describe("raw body (ISS-0015: webhook signatures are over the bytes the provider
 		);
 		expect(form.rawBody).toBeUndefined();
 		expect(form.body).toEqual({ a: "1" });
+	});
+});
+
+describe("a NUL character (PostgreSQL cannot store it, so it would be a 500)", () => {
+	it("is found in a value or a name, at any depth, and nowhere else", () => {
+		expect(hasNul("a\u0000b")).toBe(true);
+		expect(hasNul({ a: { b: ["x", "y\u0000"] } })).toBe(true);
+		expect(hasNul({ "k\u0000": 1 })).toBe(true);
+		expect(hasNul({ a: { b: ["x", "y"] }, c: 1, d: null })).toBe(false);
+		expect(hasNul("plain text, emoji \u{1F600} and \u0001")).toBe(false);
+		// a body nested past the limit is not followed (and cannot loop)
+		let deep: any = "\u0000";
+		for (let i = 0; i < 100; i++) deep = { deep };
+		expect(hasNul(deep)).toBe(false);
+	});
+
+	it("is refused before any handler runs, in a JSON body, a form body and a query", async () => {
+		await expect(
+			buildRequest(
+				make({
+					method: "POST",
+					headers: { "content-type": "application/json" },
+					body: JSON.stringify({ message: "hi\u0000there" }),
+				}),
+				"/api/v1/feedback",
+				"/"
+			)
+		).rejects.toBeInstanceOf(InvalidRequestError);
+		await expect(
+			buildRequest(
+				make({
+					method: "POST",
+					headers: { "content-type": "application/x-www-form-urlencoded" },
+					body: "message=hi%00there",
+				}),
+				"/api/v1/feedback",
+				"/"
+			)
+		).rejects.toBeInstanceOf(InvalidRequestError);
+		await expect(
+			buildRequest(
+				make({ path: "/api/v1/user/list?search=a%00b" }),
+				"/api/v1/user",
+				"/list"
+			)
+		).rejects.toBeInstanceOf(InvalidRequestError);
+	});
+
+	it("does not touch an ordinary request", async () => {
+		const req = await buildRequest(
+			make({
+				method: "POST",
+				headers: { "content-type": "application/json" },
+				body: JSON.stringify({ message: "hello", n: 1 }),
+			}),
+			"/api/v1/feedback",
+			"/"
+		);
+		expect(req.body).toEqual({ message: "hello", n: 1 });
 	});
 });

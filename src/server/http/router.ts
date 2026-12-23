@@ -5,6 +5,7 @@ type Method = "GET" | "POST" | "PUT" | "PATCH" | "DELETE" | "ALL";
 
 interface Layer {
 	method: Method;
+	path: string;
 	regex: RegExp;
 	keys: string[];
 	handlers: Middleware[];
@@ -118,8 +119,31 @@ export class Router {
 
 	add(method: Method, path: string, handlers: HandlerInput[]) {
 		const { regex, keys } = compile(path);
-		this.layers.push({ method, regex, keys, handlers: flatten(handlers) });
+		this.layers.push({
+			method,
+			path,
+			regex,
+			keys,
+			handlers: flatten(handlers),
+		});
 		return this;
+	}
+
+	/**
+	 * Every registered route, in order: the verb, the path inside the router and its handler chain. Nothing in the
+	 * app reads this; the authorization audit test (tests/integration/route-authorization.test.ts) uses it to
+	 * enumerate the whole API, so a route added without a decision about who may call it fails a test.
+	 */
+	routes(): ReadonlyArray<{
+		method: Method;
+		path: string;
+		handlers: readonly Middleware[];
+	}> {
+		return this.layers.map(({ method, path, handlers }) => ({
+			method,
+			path,
+			handlers,
+		}));
 	}
 
 	route(path: string) {

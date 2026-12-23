@@ -1,49 +1,54 @@
 import { AsyncLocalStorage } from "node:async_hooks";
-import mongoose, { type ClientSession } from "mongoose";
+import type { Prisma } from "../generated/prisma/client";
 
-// One unit of work across several documents (ADR 0014): everything the repositories write inside
-// `inTransaction` is committed together or not at all. The session travels in an AsyncLocalStorage, so the
-// services do not pass it around and a repository cannot forget which unit of work it belongs to.
+// One unit of work across several rows (ADR 0014, ADR 0015): everything the repositories write inside `inTransaction`
+// is committed together or not at all. It is ONE PostgreSQL transaction, carried in an AsyncLocalStorage, so the
+// services do not pass it around and a repository cannot forget which unit of work it belongs to (`exec()` in
+// repositories/postgres/exec.ts hands it the transaction's client, or the plain one outside a unit of work).
 //
 // Rules for the work passed in:
-//   - only database work through the repositories: no provider calls, no mail (it may run more than once,
-//     because MongoDB asks for a retry when two units of work touch the same document);
-//   - keep every variable it changes inside it, for the same reason;
-//   - one operation at a time (no Promise.all on repository calls): a session runs one operation at a time.
+//   - only database work through the repositories: no provider calls, no mail (it may run more than once, because
+//     PostgreSQL asks for a retry when two units of work meet in a deadlock or a write conflict);
+//   - keep every variable it changes inside it, for the same reason.
 
 // On globalThis so a second copy of this module (a dev hot-reload) still sees the same unit of work.
+type UnitOfWork = { tx?: Prisma.TransactionClient };
 const globalStore = globalThis as unknown as {
-	__arenaUnitOfWork?: AsyncLocalStorage<ClientSession>;
+	__arenaUnitOfWork?: AsyncLocalStorage<UnitOfWork>;
 };
 const store = (globalStore.__arenaUnitOfWork ??=
-	new AsyncLocalStorage<ClientSession>());
+	new AsyncLocalStorage<UnitOfWork>());
 
-/** The session of the unit of work this call runs inside, if any. */
-export const currentSession = (): ClientSession | undefined => store.getStore();
+/** The PostgreSQL transaction this call runs inside, if there is one. */
+export const currentTransaction = (): Prisma.TransactionClient | undefined =>
+	store.getStore()?.tx;
 
-/** A Mongoose call's options with the current unit of work's session added (unchanged outside one). */
-export const inSession = <T extends object>(
-	options?: T
-): T & { session?: ClientSession } => {
-	const session = store.getStore();
-	return (session ? { ...options, session } : { ...options }) as T & {
-		session?: ClientSession;
-	};
-};
+/** What PostgreSQL says when two units of work met and one has to go again: a write conflict or a deadlock. */
+const isRetryable = (error: any) =>
+	error?.code === "P2034" ||
+	// The database's own code is what decides, never the message: Prisma's messages are replaced before they leave the
+	// client (prisma-errors.ts), and `meta` still has the code PostgreSQL gave.
+	["40001", "40P01"].includes(
+		String(
+			error?.meta?.driverAdapterError?.cause?.originalCode ??
+				error?.meta?.code ??
+				error?.cause?.code
+		)
+	) ||
+	/deadlock detected|could not serialize access/i.test(String(error?.message));
 
-/** A standalone MongoDB server answers a transaction with code 20; the money paths then refuse to run. */
-const isNotReplicaSet = (error: any) =>
-	error?.code === 20 ||
-	/Transaction numbers are only allowed on a replica set/i.test(
-		String(error?.message)
-	);
+/** How many times a PostgreSQL unit of work is tried when it loses to another . */
+export const POSTGRES_ATTEMPTS = 3;
 
-export class TransactionsUnavailable extends Error {
-	constructor() {
-		super(
-			"MongoDB must run as a replica set: changes to money are made in transactions (ADR 0014, docs/DEPLOYMENT.md)"
-		);
-		this.name = "TransactionsUnavailable";
+async function inPostgres<T>(work: () => Promise<T>): Promise<T> {
+	const { getPrisma } = await import("./prisma");
+	for (let attempt = 1; ; attempt++) {
+		try {
+			return await getPrisma().$transaction(tx => store.run({ tx }, work));
+		} catch (error) {
+			if (attempt < POSTGRES_ATTEMPTS && isRetryable(error)) continue;
+			throw error;
+		}
 	}
 }
 
@@ -53,26 +58,5 @@ export class TransactionsUnavailable extends Error {
  */
 export async function inTransaction<T>(work: () => Promise<T>): Promise<T> {
 	if (store.getStore()) return work();
-	const session = await mongoose.startSession();
-	try {
-		let result: T;
-		await session.withTransaction(
-			async () => {
-				result = await store.run(session, work);
-			},
-			{
-				readConcern: { level: "snapshot" },
-				writeConcern: { w: "majority" },
-			}
-		);
-		return result!;
-	} catch (error) {
-		if (isNotReplicaSet(error)) {
-			console.error(new TransactionsUnavailable().message);
-			throw new TransactionsUnavailable();
-		}
-		throw error;
-	} finally {
-		await session.endSession();
-	}
+	return inPostgres(work);
 }

@@ -1,79 +1,70 @@
 # Open items
 
-What is **not** done or **not** verified, most important first. Defects inherited from the legacy code are in [issues/](issues/README.md) and are not repeated here.
+What is **not** done or **not** verified, most important first. Defects inherited from the legacy code are in [issues/](issues/README.md) and are not repeated here. Last checked against the code: 2026-12-23.
 
-## Decided next steps (owner, 2026-11-15)
+## Not verified
 
-In this order. Each links to the ADR that records the decision.
+- **No real provider has been exercised.** The VTU vendor, Paystack, Flutterwave, Monnify, Cebiz, mail and Cloudinary are faked in every automated test. Payment widgets have not been run with real money.
+- **Content-Security-Policy is report-only**, with the three payment providers' hosts allow-listed ([DEPLOYMENT.md](DEPLOYMENT.md#content-security-policy)). Left: use each widget once with real money, read the `csp.violation` log lines, then build with `CSP_MODE=enforce`. The report endpoint is public, logs one line per report and has no rate limit of its own.
+- **Some walkthrough rows cannot be shown.** `pnpm walkthrough` (about 15 minutes, with video) is run by hand, not in CI. What it cannot reach is listed with the reason in `tests/walkthrough/not-demonstrable.json`.
 
-1. ~~**Fix the open issue register** (ISS-0001 to ISS-0015)~~ **Done** (also ISS-0022 to ISS-0024), each with tests that fail when the fix is undone ([ADR 0007](adr/0007-legacy-bugs-are-preserved-and-marked-not-silently-fixed.md)).
-2. **Separate services from controllers**, module by module with tests; shared logic in `src/server/services/`, all database access behind `src/server/repositories/` ([ADR 0006](adr/0006-source-layout-feature-modules-on-the-server-role-folders-on-the-client.md)). **Money flows done** ([task 0009](tasks/0009-services-and-repositories-money-flows.md)): every purchase, the wallet module, the agent's transaction tools, the upgrade fee and the airtime-to-cash payout run through services and `walletRepository`, which closes [ISS-0025](issues/ISS-0025-wallet-balance-updates-are-read-then-write.md) (a guard test keeps it closed). **Still to move**, none of them touch a balance: the rest of `user.controller` (registration, login, profile, reset), the reads and non-money writes left in `wallet.controller` and `transactions.controller`, `education`, `notification`, `keys`, `feedback`, `data` (plan CRUD), `direct`, and the airtime-to-cash decline and settings.
-3. **Postgres spike** on wallet transactions once the repository boundary exists; decide with evidence. Mongoose 8 / express-validator 7 happen at that boundary ([ADR 0003](adr/0003-mongoose-6-and-express-validator-6-are-kept-for-now.md)).
-4. **Finish the full walkthrough** to one green run (`pnpm walkthrough`): remaining journey for the user role, guest pages, actions and modals, and the label/heading accessibility findings. It is also the regression check for the older React-19 libraries on each promotion ([ADR 0010](adr/0010-react-19-is-the-runtime.md)).
-5. **Native route handlers**, low-risk modules first (faqs, notification, feedback), after services and contract tests exist ([ADR 0002](adr/0002-express-compatible-adapter-keeps-the-controllers-unchanged.md)).
-6. **Remove the `REACT_APP_*` fallback** once the legacy deployments have migrated; the build already warns ([ADR 0008](adr/0008-environment-variables-next-public-with-react-app-fallback.md)).
+## Money
 
-## Owner decisions, 2026-11-16 (to do, in this order)
+- Amounts are stored as `numeric(14,2)`, but the code still does its arithmetic in JavaScript floating point. Integer kobo would make it exact.
+- Every money path is one database transaction except the agent's bonus to many people, which is undone by hand if it fails part way.
 
-The final walkthrough is green with every required row ticked (181 of 181). These came out of it; each is also in `tests/walkthrough/findings-ledger.json`.
+## Not wired up
 
-1. ~~**Pending purchases (WT-020, ISS-0029):** store a pending provider answer as pending and charge once; confirm and the callback change state only.~~ **Done** ([ISS-0036](issues/ISS-0036-pending-purchases-were-called-successful-and-charged-again.md)).
-2. ~~**Rate limit (WT-017)**~~ **Done** ([ISS-0038](issues/ISS-0038-the-rate-limit-counted-by-address-so-people-sharing-one-were-locked-out.md)).
-3. ~~**Agent is an administrator everywhere (WT-032)**~~ **Done** ([ISS-0037](issues/ISS-0037-the-first-agent-is-not-an-administrator-so-agent-checks-disagree.md)).
-4. ~~**Entry points for every unreachable page (WT-028)**~~ **Done** ([ISS-0039](issues/ISS-0039-unreachable-pages-stubs-and-an-education-product-with-no-way-in.md)): Education linked, four stubs deleted; recharge cards stay provider-gated; the endpoints nothing calls stay in `not-demonstrable.json`.
-5. ~~**Postgres spike**~~ **Done and decided** ([report](spikes/postgres-wallet.md), [ADR 0014](adr/0014-money-stays-on-mongodb-with-transactions-postgres-spike-result.md), Accepted): stay on MongoDB as a replica set; the money paths are units of work ([ISS-0040](issues/ISS-0040-money-changes-were-undone-by-hand-and-could-be-left-half-done.md)). Every money path is now a unit of work, including the provider webhooks and the app's card-payment verification ([ISS-0041](issues/ISS-0041-a-payment-the-provider-reported-twice-could-be-credited-twice.md)); the one exception is the agent's bonus to many people. Left: integer kobo for exact money.
+- A reseller can save a webhook address, but nothing calls it (`manageWebhookCalls` in `transactions.controller.ts` has no caller), as in the legacy server. Wiring it up needs a timeout and a refusal of private addresses.
 
-## Test coverage (biggest gap)
+## Code structure
 
-- **No automated tests for business logic.** ~22k lines of server code (wallet, transactions, provider calls, webhooks) are covered only indirectly by the adapter tests and the login/page-tour e2e. Purchases and payment callbacks need provider sandboxes or recorded fixtures. Until then, treat every change in `src/server/modules/*` as unverified.
-- The e2e walkthrough renders every portal/agent page but does not assert on their data or exercise forms beyond login.
-- The CI workflow (`.github/workflows/ci.yml`) was written but **has not run on GitHub**; local equivalents (`pnpm check`, `pnpm e2e:full`) pass.
+- Purchases, wallet moves, the upgrade fee and the airtime-to-cash payout run through `*.service.ts` files, and all database access is behind `src/server/repositories/`. Registration, login, profile and password reset (`user.controller.ts`) and many reads and simpler writes are still in controllers ([ADR 0006](adr/0006-source-layout-feature-modules-on-the-server-role-folders-on-the-client.md)).
+- Two controllers still import a helper from another one: `education` from `user` (`dataValidationControl`) and `wallet` from `electricity` (`referralSystem`).
+- Native route handlers are not started ([ADR 0002](adr/0002-express-compatible-adapter-keeps-the-controllers-unchanged.md)): one catch-all route serves the whole API through the Express-style adapter.
+- The `REACT_APP_*` fallback is still in `next.config.ts`. Remove it once the legacy deployments have migrated ([ADR 0008](adr/0008-environment-variables-next-public-with-react-app-fallback.md)).
+- About 110 `privilege === "..."` literals should use `@/shared/constants`.
+- `src/client/lib/router.tsx` emulates react-router so that call sites did not change. Moving them to `next/navigation` would remove the layer.
+- The template pages (`guest/home-one` to `home-seven`) are reachable by address only, kept on purpose because other brands' deployments use them.
 
 ## Types and lint
 
-- TypeScript `strict` is **off** (`tsconfig.json`). `any` is pervasive; 8 `@ts-expect-error typing debt` markers remain where types did not line up (`grep -rn "typing debt" src`). Tighten incrementally: per-folder `strict`, then `noImplicitAny`.
-- No `@ts-expect-error LEGACY BUG` markers remain: the register (ISS-0001 to ISS-0015) is fixed, plus ISS-0018 to ISS-0024 found along the way.
-- ESLint: 0 errors, 85 warnings (`@typescript-eslint/no-unused-vars` 35, `no-redeclare` 32). Purely stylistic legacy rules (`prefer-const`, `no-var`) are switched off in `eslint.config.mjs`.
+- TypeScript `strict` is **off** (`tsconfig.json`) and `any` is pervasive. One `@ts-expect-error typing debt` marker is left (`grep -rn "typing debt" src`). Tighten in steps: per-folder `strict`, then `noImplicitAny`.
+- ESLint: no errors, 61 warnings, mostly unused variables and React hook dependencies. Some legacy style rules (`prefer-const`, `no-var`) are switched off in `eslint.config.mjs`.
 - Client files keep the legacy mixed naming (PascalCase and kebab-case).
 
 ## Rendering
 
 - Only `/` is server-rendered, and only for `DataArena` / `Spike Mobile` deployments (`NEXT_PUBLIC_AGENT_NAME` / `NEXT_PUBLIC_PROVIDER_NAME`). Other deployments' landing (`guest/home`) is still client-rendered.
-- `reactStrictMode` is **off** on purpose: the legacy effects are not idempotent (double invocation would fire auth/payment requests twice in development). Turning it on needs an effect audit.
-- `DataProvider` calls `useSelector(state => state)`, so the whole tree re-renders on any store change, and React-Redux logs a dev warning. Selecting per slice is a safe, contained improvement.
-- No Content-Security-Policy: the payment widgets (Paystack, Flutterwave, Monnify) inject third-party scripts/frames. Needs an allow-list per provider.
+- `reactStrictMode` is **off** on purpose: the legacy effects are not idempotent (double invocation would fire auth and payment requests twice in development). Turning it on needs an effect audit.
+- `DataProvider` calls `useSelector(state => state)`, so the whole tree re-renders on any store change and React-Redux logs a development warning. Selecting per slice is a safe, contained improvement.
 
 ## Dependencies on the watch-list
 
-`pnpm audit --prod` is clean, but several packages predate React 19 or are unmaintained:
+`pnpm audit --prod` is clean and CI fails when it is not. The full `pnpm audit` has two moderate advisories in `minimatch`, reached only through the lint tooling; the fix is a new major version there. Transitive fixes are pinned in `pnpm.overrides` (`package.json`). Several packages predate React 19 or are unmaintained:
 
-| Package                                                                       | Concern                                                                                                                                |
-| ----------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------- |
-| `mongoose@6`, `mongoose-slug-updater`, `mongoose-autopopulate`                | Mongoose 6 is end-of-life; upgrade needs the tests above ([ADR 0003](adr/0003-mongoose-6-and-express-validator-6-are-kept-for-now.md)) |
-| `express-validator@6`                                                         | v7 renames `param` to `path`, breaking the UI's error display                                                                          |
-| `react-redux@8`, `redux@4`, `redux-thunk@2`                                   | Work on React 19; v9/v5 are the supported line                                                                                         |
-| `reactstrap@9.2.3`, `react-transition-group`                                  | Modal paths exercised by e2e work; other components untested on React 19                                                               |
-| `react18-otp-input`                                                           | Package marked unsupported; replace                                                                                                    |
-| `recharts@2`, `react-calendar@4`, `react-paginate@8`                          | Dashboard widgets; rendered by the page tours, interactions untested                                                                   |
-| `flutterwave-node-v3`, `flutterwave-react-v3`, `monnify-js`, `react-paystack` | Payment SDKs, unmaintained-ish; pinned axios via `pnpm.overrides`                                                                      |
+| Package                                                                       | Concern                                                                                |
+| ----------------------------------------------------------------------------- | -------------------------------------------------------------------------------------- |
+| `express-validator@6`                                                         | v7 renames `param` to `path`, breaking the UI's error display                          |
+| `react-redux@8`, `redux@4`, `redux-thunk@2`                                   | Work on React 19; v9/v5 are the supported line                                         |
+| `reactstrap@9`, `react-transition-group`                                      | Modal paths are exercised by the browser tests; other components untested on React 19  |
+| `react18-otp-input`                                                           | Package marked unsupported; replace                                                    |
+| `recharts@2`, `react-calendar@4`, `react-paginate@8`                          | Dashboard widgets; rendered by the page tours, interactions untested                   |
+| `flutterwave-node-v3`, `flutterwave-react-v3`, `monnify-js`, `react-paystack` | Payment SDKs, unmaintained-ish; `axios` and other transitive packages are pinned above |
 
 ## Operations
 
-- **Rate limiter and `node-cache` are per process** (see [DEPLOYMENT.md](DEPLOYMENT.md)). Move to Redis before running more than one instance.
-- No structured logging, request IDs or error reporting; handlers `console.log` as in the legacy server.
+- **The call limit is per process** ([DEPLOYMENT.md](DEPLOYMENT.md#single-instance-vs-serverless)). The security counters (code guessing, code e-mails, setup and developer tokens) are in PostgreSQL and hold across instances. Decided: launch on one instance with a flood rule at the CDN or firewall, and move the call limit to Redis before running more than one.
+- Every API request has an id (`X-Request-Id`) and leaves one JSON log line; unexpected failures leave an `api.unhandled` line ([DEPLOYMENT.md](DEPLOYMENT.md#logs-and-request-ids)). About 300 older `console.log` calls are still free text, and no error-reporting service is connected (the hook is `logError`).
+- `pnpm preflight` checks the production environment before a deploy; [LAUNCH.md](LAUNCH.md) is the go-live checklist.
 - Gmail SMTP for transactional mail is a deliverability and quota risk.
-- Uploads: files are buffered in memory and a temp file per upload (cleaned up after the response). Large video uploads should move to direct-to-Cloudinary.
-- Webhook signatures: see [ISS-0015](issues/ISS-0015-webhook-signatures-are-checked-against-re-serialised-json.md).
-
-## Structure follow-ups
-
-- `data`, `electricity` and `user` controllers export helpers imported by other controllers. Extract a `src/server/services/` layer.
-- Replace the ~120 `privilege === "..."` literals with `@/shared/constants` (`Privilege`, helpers).
-- `src/client/lib/router.tsx` emulates react-router so 50 call sites did not change. Moving them to `next/navigation` directly would remove the layer.
-- Demo/template pages (`guest/home-one` … `home-seven`) are still routable by URL, as before. Remove the ones that are not used.
+- Uploads are buffered in memory and written to a temp file, removed after the response. Large video uploads should go straight to Cloudinary.
 
 ## Product questions for the owner
 
-- Should the default landing variant (`guest/home`, used when `NEXT_PUBLIC_AGENT_NAME` is not `DataArena`) also be server-rendered?
+- Should the default landing page (`guest/home`, used when `NEXT_PUBLIC_AGENT_NAME` is not `DataArena`) also be server-rendered?
 - Is pinch-zoom allowed? The legacy viewport disabled it; the port enables it (accessibility).
-- Should `/home-*` demo routes be removed?
+
+## Done since this list was first written
+
+The issue register, the services and repositories for every money flow, pending purchases, the per-person call limit, the agent's rights, the unreachable pages and the move from MongoDB to PostgreSQL ([ADR 0015](adr/0015-the-data-moves-from-mongodb-to-postgresql-in-stages-behind-the-repositories.md)) are finished. The record is in [tasks/](tasks/), [issues/](issues/README.md) and [adr/](adr/README.md).

@@ -1,6 +1,14 @@
-import ReferralModel from "../models/referral.model";
+import { postgresReferralRepository } from "./postgres/referral";
 
-export const referralRepository = {
-	/** The referral record of a user who was referred by someone (null when nobody referred them). */
-	findByUser: (userId: unknown) => ReferralModel.findOne({ user: userId }),
-};
+/** What the referral repository does, whichever database answers (tests/contracts/referral-bonus-repository.contract.ts). */
+export interface ReferralRepository {
+	page(
+		referee: unknown,
+		requestQuery: Record<string, unknown> | undefined
+	): PromiseLike<{ data: any[]; total: number }>;
+	create(user: unknown, referee: unknown): PromiseLike<any>;
+	findByUser(userId: unknown): PromiseLike<any>;
+}
+
+export const referralRepository: ReferralRepository =
+	postgresReferralRepository;

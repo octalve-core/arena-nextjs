@@ -55,7 +55,7 @@ const ElectricityBill = () => {
 		textChange =
 			(name?) =>
 			({ target: { value } }: any) => {
-				setState({ ...state, [name]: value });
+				setState(prev => ({ ...prev, [name]: value }));
 			},
 		{ handleFetch, validateLoading } = useValidation(
 			"meterNo",
@@ -73,7 +73,7 @@ const ElectricityBill = () => {
 
 	useEffect(() => {
 		if (clickedData) {
-			setState({ ...state, disco: clickedData });
+			setState(prev => ({ ...prev, disco: clickedData }));
 			setIsOpen(true);
 		}
 		// eslint-disable-next-line react-hooks/exhaustive-deps
@@ -82,10 +82,10 @@ const ElectricityBill = () => {
 	useEffect(() => {
 		if (validateLoading) {
 			// console.log({ newState });
-			setState({
-				...state,
+			setState(prev => ({
+				...prev,
 				user: null,
-			});
+			}));
 		}
 		// eslint-disable-next-line react-hooks/exhaustive-deps
 	}, [validateLoading]);
@@ -93,10 +93,10 @@ const ElectricityBill = () => {
 	useEffect(() => {
 		if (newState) {
 			// console.log({ newState });
-			setState({
-				...state,
+			setState(prev => ({
+				...prev,
 				user: newState?.data,
-			});
+			}));
 		}
 		// eslint-disable-next-line react-hooks/exhaustive-deps
 	}, [newState]);

@@ -1,31 +1,31 @@
-# Local MongoDB (a single-node replica set) for development and the authenticated e2e walkthrough.
-#   pnpm db:up      start it   (mongodb://127.0.0.1:27018/data-arena)
-#   pnpm db:down    stop it    (data is kept in the `arena-mongo-data` volume)
+# The local database for development, the integration tests and the authenticated e2e walkthrough.
+#   pnpm db:up      start it  (PostgreSQL 127.0.0.1:5433)
+#   pnpm db:down    stop it   (the data is kept in the `arena-postgres-data` volume)
+# PostgreSQL 18 holds all of the application's data (ADR 0015, docs/postgres-migration.md).
 name: arena-nextjs
 services:
-  mongo:
-    image: mongo:7
-    container_name: arena-mongo
-    # A single-node replica set: changes to money are made in transactions, which a standalone server refuses
-    # (ADR 0014). It listens on 27018 inside the container too, so the address the replica set announces
-    # (127.0.0.1:27018) is the one the app on the host connects to.
-    command: ["mongod", "--replSet", "rs0", "--port", "27018", "--bind_ip_all"]
+  postgres:
+    image: postgres:18
+    container_name: arena-postgres
+    # Local development only: the credentials are not secrets, and the port is bound to this machine's loopback.
+    # `pnpm test:postgres` creates the `arena_test` database on this server by itself (the `arena` one is for
+    # development: `prisma migrate dev` / `pnpm db:migrate`).
+    environment:
+      POSTGRES_USER: arena
+      POSTGRES_PASSWORD: arena
+      POSTGRES_DB: arena
     ports:
-      - "127.0.0.1:27018:27018"
+      # 5433 on the host (5432 is usually a PostgreSQL of your own). When 5433 is taken, start it elsewhere with
+      # ARENA_PG_PORT=5435 pnpm db:up, and use the same port in DATABASE_URL / TEST_DATABASE_URL.
+      - "127.0.0.1:${ARENA_PG_PORT:-5433}:5432"
     volumes:
-      - arena-mongo-data:/data/db
+      # PostgreSQL 18 keeps its data in a versioned directory below /var/lib/postgresql: mount there, not on /data
+      - arena-postgres-data:/var/lib/postgresql
     healthcheck:
-      # starts the replica set the first time, and is healthy once this server accepts writes
-      test:
-        - CMD
-        - mongosh
-        - --port
-        - "27018"
-        - --quiet
-        - --eval
-        - "try { rs.status() } catch (e) { rs.initiate({ _id: 'rs0', members: [{ _id: 0, host: '127.0.0.1:27018' }] }) } if (!db.hello().isWritablePrimary) quit(1)"
+      # over TCP (-h): while it initialises the first time, the image runs a temporary server on the socket only
+      test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -U arena -d arena"]
       interval: 3s
       timeout: 5s
       retries: 30
 volumes:
-  arena-mongo-data:
+  arena-postgres-data:

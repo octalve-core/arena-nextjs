@@ -31,9 +31,10 @@ export default defineConfig({
 		env: {
 			NEXT_PUBLIC_AGENT_NAME: "DataArena",
 			// Database-backed specs (pnpm e2e:full) point the server at a throwaway local DB.
-			...(process.env.E2E_MONGO_URL
+			...(process.env.E2E_DATABASE_URL
 				? {
-						MONGO_URL: process.env.E2E_MONGO_URL,
+						DATABASE_URL: process.env.E2E_DATABASE_URL,
+						DATABASE_URL_POOLED: "",
 						ACCESS_TOKEN_SECRET: "e2e-only-secret-never-use-in-production-0000",
 					}
 				: {}),

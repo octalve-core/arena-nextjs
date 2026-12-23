@@ -10,7 +10,6 @@ Rendered for signed-in non-agent accounts. Source: `src/client/portal/` (thin wr
 | `/dashboard`                  | `src/client/portal/dashboard`                  |
 | `/documentation`              | `src/client/portal/documentation`              |
 | `/faqs`                       | `src/client/portal/faqs`                       |
-| `/home`                       | `src/client/portal/home`                       |
 | `/notifications`              | `src/client/portal/notifications`              |
 | `/products`                   | `src/client/portal/products`                   |
 | `/products/airtime`           | `src/client/portal/products/airtime`           |

@@ -7,16 +7,12 @@ import {
 	it,
 	vi,
 } from "vitest";
-import mongoose from "mongoose";
+import { dataModel } from "../support/data";
+import { ObjectId } from "../support/object-id";
 
 // ISS-0041: a card payment the customer reports from the app (verify by reference) is credited once per provider
 // reference, on its own, when asked again, and together with the provider's webhook for the same payment.
 // Real MongoDB replica set; the payment providers are replaced by stand-ins.
-const DB = `arena_it_in_app_funding_${process.pid}`;
-vi.stubEnv(
-	"MONGO_URL",
-	`${process.env.IT_MONGO_URL ?? "mongodb://127.0.0.1:27018"}/${DB}`
-);
 vi.stubEnv("PAYSTACK_KEY", "sk_it");
 vi.stubEnv("FLUTTERWAVE_SECRET_KEY", "flw_it");
 vi.stubEnv("FLUTTERWAVE_PUBLIC_KEY", "flw_pub_it");
@@ -38,6 +34,8 @@ vi.mock("flutterwave-node-v3", () => ({
 					amount_settled: 700,
 					flw_ref: "FLW-1",
 					tx_ref: "plain",
+					currency: "NGN",
+					customer: { email: "ada@example.test" },
 					payment_type: "card",
 					processor_response: "Approved",
 				},
@@ -46,30 +44,25 @@ vi.mock("flutterwave-node-v3", () => ({
 	},
 }));
 
-const ada = new mongoose.Types.ObjectId();
+const ada = new ObjectId();
 let controller: typeof import("@/server/modules/wallet/wallet.controller");
 let ApiResponse: typeof import("@/server/http/response").ApiResponse;
 let hmacSha512: typeof import("@/server/lib/webhook").hmacSha512;
 let Wallet: any, History: any, Pending: any, UseCase: any, User: any;
 
 beforeAll(async () => {
-	const { default: connectDB } = await import("@/server/lib/db");
-	await connectDB();
 	controller = await import("@/server/modules/wallet/wallet.controller");
 	({ ApiResponse } = await import("@/server/http/response"));
 	({ hmacSha512 } = await import("@/server/lib/webhook"));
-	Wallet = (await import("@/server/models/wallet.model")).default;
-	History = (await import("@/server/models/wallet-history.model")).default;
-	Pending = (await import("@/server/models/pending-history.model")).default;
-	UseCase = (await import("@/server/models/use-case.model")).default;
-	User = (await import("@/server/models/user.model")).default;
+	Wallet = await dataModel("wallet");
+	History = await dataModel("wallet-history");
+	Pending = await dataModel("pending-history");
+	UseCase = await dataModel("use-case");
+	User = await dataModel("user");
 	for (const model of [Wallet, History, Pending, UseCase, User])
 		await model.init();
 });
-afterAll(async () => {
-	await mongoose.connection.dropDatabase();
-	await mongoose.disconnect();
-});
+afterAll(async () => {});
 beforeEach(async () => {
 	for (const model of [Wallet, History, Pending, UseCase, User])
 		await model.deleteMany({});
@@ -97,6 +90,8 @@ beforeEach(async () => {
 		amount: 500000, // kobo
 		fees: 10000,
 		gateway_response: "Successful",
+		currency: "NGN",
+		customer: { email: "ada@example.test" },
 	};
 });
 
@@ -104,7 +99,12 @@ const available = async () => (await Wallet.findOne({ user: ada })).available;
 const call = async (name: string, req: object) => {
 	const res = new ApiResponse();
 	await (controller as any)[name](
-		{ user: { _id: ada }, userDomain: "live", userAuth: "web", ...req } as any,
+		{
+			user: { _id: ada, email: "ada@example.test" },
+			userDomain: "live",
+			userAuth: "web",
+			...req,
+		} as any,
 		res
 	);
 	const out = res.toResponse();
@@ -145,7 +145,9 @@ describe("Paystack: the customer reports a payment from the app", () => {
 			data: {
 				reference: "PS-APP-1",
 				amount: 500000,
+				fees: 10000,
 				status: "success",
+				currency: "NGN",
 				customer: { email: "ada@example.test" },
 			},
 		});
@@ -169,8 +171,8 @@ describe("Paystack: the customer reports a payment from the app", () => {
 		]);
 		expect([h1, h2]).toEqual([200, 200]);
 		expect([v1.status, v2.status]).toEqual([200, 200]);
-		// one of the two ways credited: the webhook credits the gross NGN 5,000, the app the NGN 4,900 after fees
-		expect([6000, 5900]).toContain(await available());
+		// one of the two ways credited, and both take the fee off
+		expect(await available()).toBe(5900);
 		expect(await History.countDocuments()).toBe(1);
 		expect(await Pending.countDocuments()).toBe(1);
 	});

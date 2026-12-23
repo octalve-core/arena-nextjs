@@ -2,13 +2,13 @@
 
 # `/api/v1/education`
 
-Route module: `src/server/modules/education/education.routes.ts` · rate limit: **60/min/IP** (`apiLimiter`)
+Route module: `src/server/modules/education/education.routes.ts` · rate limit: **60/min** (`apiLimiter`)
 
-| Method   | Path                         | Guards                                                | Validated fields                                  | Handler               |
-| -------- | ---------------------------- | ----------------------------------------------------- | ------------------------------------------------- | --------------------- |
-| `POST`   | `/api/v1/education`          | `UserAuth`, `UserActive`, `UserAgentAuth`             | `type`, `price`, `image`, `image.id`, `image.url` | `createEducationPlan` |
-| `GET`    | `/api/v1/education`          | `UserAuth`                                            | n/a                                               | `getEducationPlans`   |
-| `POST`   | `/api/v1/education/buy`      | `UserAuth`, `UserActive`, `paymentIdempotency`        | `numberOfPin`, `type`                             | `buyEducationPlan`    |
-| `POST`   | `/api/v1/education/validate` | `UserAuth`, `UserActive`                              | `subType`, `jambID`, `type`                       | `validateEducation`   |
-| `DELETE` | `/api/v1/education/:id`      | `UserAuth`, `UserAuth`, `UserActive`, `UserAgentAuth` | `id`                                              | `deleteEducationPlan` |
-| `PUT`    | `/api/v1/education/:id`      | `UserAuth`, `UserAuth`, `UserActive`, `UserAgentAuth` | `id`, `price`                                     | `updateEducationPlan` |
+| Method   | Path                         | Guards                                                | Validated fields                                                                | Handler               |
+| -------- | ---------------------------- | ----------------------------------------------------- | ------------------------------------------------------------------------------- | --------------------- |
+| `POST`   | `/api/v1/education`          | `UserAuth`, `UserActive`, `UserAgentAuth`             | `type`, `price`, `image`, `image.id`, `image.url`, `image.format`, `image.type` | `createEducationPlan` |
+| `GET`    | `/api/v1/education`          | `UserAuth`                                            | n/a                                                                             | `getEducationPlans`   |
+| `POST`   | `/api/v1/education/buy`      | `UserAuth`, `UserActive`, `paymentIdempotency`        | `numberOfPin`, `type`                                                           | `buyEducationPlan`    |
+| `POST`   | `/api/v1/education/validate` | `UserAuth`, `UserActive`                              | `subType`, `jambID`, `type`                                                     | `validateEducation`   |
+| `DELETE` | `/api/v1/education/:id`      | `UserAuth`, `UserAuth`, `UserActive`, `UserAgentAuth` | `id`                                                                            | `deleteEducationPlan` |
+| `PUT`    | `/api/v1/education/:id`      | `UserAuth`, `UserAuth`, `UserActive`, `UserAgentAuth` | `id`, `price`                                                                   | `updateEducationPlan` |

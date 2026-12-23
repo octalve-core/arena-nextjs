@@ -1,7 +1,7 @@
 import type { ApiRequest, ApiResponse } from "../../http/types";
 import { validationResult } from "express-validator";
-import ContactUsModel from "../../models/contact.model";
-import { APIfeatures, ErrorResponse, pagination } from "../../lib/api-helpers";
+import { contactRepository } from "../../repositories/contact.repository";
+import { ErrorResponse, pagination } from "../../lib/api-helpers";
 import { EmailGmail } from "../../lib/mailer";
 
 // @route POST /cedo/feedback
@@ -16,12 +16,6 @@ export const createMessage = async (req: ApiRequest, res: ApiResponse) => {
 			});
 
 		let { fullname, email, message } = req.body;
-
-		let newMessage = new ContactUsModel({
-			fullname,
-			email,
-			message,
-		});
 
 		let details: any = {
 			type: "feedback",
@@ -52,7 +46,7 @@ export const createMessage = async (req: ApiRequest, res: ApiResponse) => {
 			if (error) return ErrorResponse(res, 400, error.message);
 		}
 
-		await newMessage.save();
+		await contactRepository.create({ fullname, email, message });
 
 		res.json({
 			msg: `Thank you for contacting us, we'll get back to you soon!!!`,
@@ -70,20 +64,10 @@ export const createMessage = async (req: ApiRequest, res: ApiResponse) => {
 // @access Private Admin
 export const getAllMessages = async (req: ApiRequest, res: ApiResponse) => {
 	try {
-		let features = new APIfeatures(
-			ContactUsModel.find(),
-			req.query,
-			"-createdAt"
-		)
-			// no .filtering(): APIfeatures has none (it threw a TypeError); like every other list it sorts and paginates
-			.sorting()
-			.paginating();
-
-		let messages = await features.query;
-		let AllMessages = await ContactUsModel.find();
+		let { data: messages, total } = await contactRepository.page(req.query);
 
 		let paginate = pagination(
-			AllMessages?.length,
+			total,
 			req?.query?.page,
 			req?.query?.limit,
 			messages?.length

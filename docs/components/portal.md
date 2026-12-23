@@ -10,7 +10,6 @@ Signed-in user pages; most are one-line wrappers around `components/`.
 | `src/client/portal/dashboard.tsx`                  | 60    |
 | `src/client/portal/documentation.tsx`              | 7     |
 | `src/client/portal/faqs.tsx`                       | 7     |
-| `src/client/portal/home.tsx`                       | 13    |
 | `src/client/portal/notifications.tsx`              | 15    |
 | `src/client/portal/products/airtime_pin.tsx`       | 9     |
 | `src/client/portal/products/airtime.tsx`           | 9     |

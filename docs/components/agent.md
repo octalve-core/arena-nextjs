@@ -16,7 +16,6 @@ Agent/admin pages (users, wallets, transactions, controls, administration).
 | `src/client/agent/dashboard.tsx`                    | 79    |
 | `src/client/agent/documentation.tsx`                | 7     |
 | `src/client/agent/faqs.tsx`                         | 7     |
-| `src/client/agent/home.tsx`                         | 13    |
 | `src/client/agent/notifications.tsx`                | 15    |
 | `src/client/agent/products/airtime_pin.tsx`         | 9     |
 | `src/client/agent/products/airtime.tsx`             | 9     |

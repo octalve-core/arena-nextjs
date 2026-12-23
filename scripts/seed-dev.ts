@@ -5,15 +5,19 @@
  *   agent: walkthrough.agent@example.test  (agent/admin views)
  * Both use the password in DEV_PASSWORD below. Refuses to touch non-local databases.
  *
- *   MONGO_URL=mongodb://127.0.0.1:27018/data-arena pnpm seed
+ *   DATABASE_URL=postgresql://arena:arena@127.0.0.1:5433/data_arena pnpm seed
+ *
+ * The people are PostgreSQL rows (ADR 0015), made through the user repository, so they are what the app makes.
  */
 import bcrypt from "bcryptjs";
-import mongoose from "mongoose";
-import UserModel from "@/server/models/user.model";
+import { disconnectPrisma } from "@/server/lib/prisma";
+import { userRepository } from "@/server/repositories/user.repository";
 
 export const DEV_PASSWORD = "Walkthrough#2026";
 
-const url = process.env.MONGO_URL ?? "mongodb://127.0.0.1:27018/data-arena";
+const url =
+	process.env.DATABASE_URL ??
+	"postgresql://arena:arena@127.0.0.1:5433/data_arena";
 const host = new URL(url).hostname;
 if (!["localhost", "127.0.0.1", "::1", "[::1]"].includes(host)) {
 	console.error(`Refusing to seed non-local database host "${host}".`);
@@ -40,17 +44,16 @@ const accounts = [
 ];
 
 async function main() {
-	await mongoose.connect(url);
 	const password = await bcrypt.hash(DEV_PASSWORD, 10);
 
 	for (const account of accounts) {
-		const existing = await UserModel.findOne({ email: account.email });
+		const existing = await userRepository.findByEmail(account.email);
 		if (existing) {
-			await UserModel.updateOne({ _id: existing._id }, { password });
+			await userRepository.setPassword(existing._id, password);
 			console.log(`updated  ${account.privilege.padEnd(5)} ${account.email}`);
 			continue;
 		}
-		await UserModel.create({
+		await userRepository.create({
 			...account,
 			password,
 			isEmailVerified: true,
@@ -59,7 +62,7 @@ async function main() {
 		});
 		console.log(`created  ${account.privilege.padEnd(5)} ${account.email}`);
 	}
-	await mongoose.disconnect();
+	await disconnectPrisma();
 }
 
 main().catch(error => {

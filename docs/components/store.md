@@ -7,13 +7,13 @@ Redux store, reducers, action creators, `GlobalState` context (`Context.tsx`), a
 | File                                             | Lines |
 | ------------------------------------------------ | ----- |
 | `src/client/store/Actions/ActionTypes.ts`        | 350   |
-| `src/client/store/Actions/AuthActions.ts`        | 246   |
+| `src/client/store/Actions/AuthActions.ts`        | 249   |
 | `src/client/store/Actions/GeneralAction.ts`      | 1285  |
 | `src/client/store/Actions/UserActions.ts`        | 403   |
 | `src/client/store/Config.ts`                     | 22    |
 | `src/client/store/Context.tsx`                   | 437   |
 | `src/client/store/Reducer/AirtimeReducer.ts`     | 327   |
-| `src/client/store/Reducer/AuthReducer.ts`        | 96    |
+| `src/client/store/Reducer/AuthReducer.ts`        | 102   |
 | `src/client/store/Reducer/CableReducer.ts`       | 130   |
 | `src/client/store/Reducer/DataReducer.ts`        | 183   |
 | `src/client/store/Reducer/EducationReducer.ts`   | 157   |
