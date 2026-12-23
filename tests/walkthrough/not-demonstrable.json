@@ -142,5 +142,21 @@
 	"api:GET /api/v1/education": {
 		"reason": "No client code calls it: the plans are listed through GET /api/v1/direct/education (getDirectDatas in src/client/store/Actions/GeneralAction.ts); the only client call to /api/v1/education is the POST that creates a plan.",
 		"decision": "Needs Decision: wire it into a screen or delete the endpoint (WT-028)"
+	},
+	"page:agent:/administration": {
+		"reason": "A placeholder screen (made-up rows, forms that save nothing), so it is not in the menu.",
+		"decision": "Decided (owner, 2026-12-23): hidden until the screen works (ISS-0073)"
+	},
+	"page:agent:/administration/admins": {
+		"reason": "A placeholder screen (made-up rows, forms that save nothing), so it is not in the menu.",
+		"decision": "Decided (owner, 2026-12-23): hidden until the screen works (ISS-0073)"
+	},
+	"page:agent:/administration/employees": {
+		"reason": "A placeholder screen (made-up rows, forms that save nothing), so it is not in the menu.",
+		"decision": "Decided (owner, 2026-12-23): hidden until the screen works (ISS-0073)"
+	},
+	"page:agent:/reports": {
+		"reason": "A placeholder screen (made-up rows, forms that save nothing), so it is not in the menu.",
+		"decision": "Decided (owner, 2026-12-23): hidden until the screen works (ISS-0073)"
 	}
 }

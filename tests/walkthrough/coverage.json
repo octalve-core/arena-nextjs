@@ -89,20 +89,6 @@
 			"route": "/controls"
 		},
 		{
-			"id": "nav:agent:Administration",
-			"kind": "nav",
-			"role": "agent",
-			"feature": "Nav: Administration",
-			"route": "/administration"
-		},
-		{
-			"id": "nav:agent:Reports",
-			"kind": "nav",
-			"role": "agent",
-			"feature": "Nav: Reports",
-			"route": "/reports"
-		},
-		{
 			"id": "nav:agent:Faqs",
 			"kind": "nav",
 			"role": "agent",
@@ -184,21 +170,24 @@
 			"kind": "page",
 			"role": "agent",
 			"feature": "Page: agent/administration",
-			"route": "/administration"
+			"route": "/administration",
+			"reason": "A placeholder screen (made-up rows, forms that save nothing), so it is not in the menu. (decision: Decided (owner, 2026-12-23): hidden until the screen works (ISS-0073))"
 		},
 		{
 			"id": "page:agent:/administration/admins",
 			"kind": "page",
 			"role": "agent",
 			"feature": "Page: agent/administration/admins",
-			"route": "/administration/admins"
+			"route": "/administration/admins",
+			"reason": "A placeholder screen (made-up rows, forms that save nothing), so it is not in the menu. (decision: Decided (owner, 2026-12-23): hidden until the screen works (ISS-0073))"
 		},
 		{
 			"id": "page:agent:/administration/employees",
 			"kind": "page",
 			"role": "agent",
 			"feature": "Page: agent/administration/employees",
-			"route": "/administration/employees"
+			"route": "/administration/employees",
+			"reason": "A placeholder screen (made-up rows, forms that save nothing), so it is not in the menu. (decision: Decided (owner, 2026-12-23): hidden until the screen works (ISS-0073))"
 		},
 		{
 			"id": "page:agent:/controls",
@@ -311,7 +300,8 @@
 			"kind": "page",
 			"role": "agent",
 			"feature": "Page: agent/reports",
-			"route": "/reports"
+			"route": "/reports",
+			"reason": "A placeholder screen (made-up rows, forms that save nothing), so it is not in the menu. (decision: Decided (owner, 2026-12-23): hidden until the screen works (ISS-0073))"
 		},
 		{
 			"id": "page:agent:/settings",
@@ -1099,7 +1089,7 @@
 		{
 			"id": "api:POST /api/v1/file/destroy",
 			"kind": "api",
-			"role": "user",
+			"role": "agent",
 			"feature": "API: POST /api/v1/file/destroy",
 			"route": "/api/v1/file/destroy",
 			"ui": null,
@@ -1268,7 +1258,7 @@
 		{
 			"id": "api:PUT /api/v1/transactions",
 			"kind": "api",
-			"role": "user",
+			"role": "agent",
 			"feature": "API: PUT /api/v1/transactions",
 			"route": "/api/v1/transactions",
 			"ui": "src/client/store/Actions/GeneralAction.ts",
@@ -1350,7 +1340,7 @@
 		{
 			"id": "api:PUT /api/v1/transactions/:id",
 			"kind": "api",
-			"role": "user",
+			"role": "agent",
 			"feature": "API: PUT /api/v1/transactions/:id",
 			"route": "/api/v1/transactions/:id",
 			"ui": "src/client/store/Actions/GeneralAction.ts",
