@@ -79,11 +79,11 @@ export async function recordFunding(
 				after = balanceOf(wallet, "live", "available");
 				before = after - input.amount;
 			} else {
-				before = balanceOf(
-					await walletRepository.findByUser(input.userId),
-					"live",
-					"available"
-				);
+				// held money needs an owner too: a payer nobody knows must not leave a record with no person on it
+				const wallet = await walletRepository.findByUser(input.userId);
+				if (!wallet)
+					throw new ServiceError(404, "User wallet not found", "user");
+				before = balanceOf(wallet, "live", "available");
 				after = before + input.amount;
 			}
 			const history = await walletHistoryRepository.create({

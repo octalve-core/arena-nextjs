@@ -20,6 +20,7 @@ vi.stubEnv("PAYSTACK_KEY", "sk_it");
 vi.stubEnv("FLUTTERWAVE_SECRET_KEY", "FLWSECK-live-it");
 vi.stubEnv("FLUTTERWAVE_PUBLIC_KEY", "flw_pub_it");
 vi.stubEnv("FLUTTERWAVE_HASH_KEY", "flw_hash_it");
+vi.stubEnv("MONNIFY_SECRET_KEY", "mk_it");
 vi.stubEnv("AGENT_ACCOUNT_NAME", "Data Arena");
 vi.stubEnv("PROVIDER_API_NAME", "it-provider");
 vi.stubEnv("PROVIDER_API_KEY", "it-key");
@@ -98,7 +99,7 @@ afterAll(() => new Promise<void>(done => server.close(() => done())));
 
 let app: typeof import("@/server/http/app");
 let hmacSha512: typeof import("@/server/lib/webhook").hmacSha512;
-let User: any, Wallet: any, UseCase: any;
+let User: any, Wallet: any, UseCase: any, Pending: any, Notification: any;
 
 beforeAll(async () => {
 	app = await import("@/server/http/app");
@@ -106,6 +107,8 @@ beforeAll(async () => {
 	User = await dataModel("user");
 	Wallet = await dataModel("wallet");
 	UseCase = await dataModel("use-case");
+	Pending = await dataModel("pending-history");
+	Notification = await dataModel("notification");
 	await UseCase.create({
 		fundWallet: "enable",
 		fundWalletPaystack: "enable",
@@ -178,6 +181,22 @@ const as = (
 		),
 		...headers,
 	});
+
+let agent: any;
+beforeAll(async () => {
+	agent = await person(0);
+	await User.updateOne({ _id: agent._id }, { privilege: "agent" });
+});
+const approve = async (record: any) =>
+	(
+		await send("PUT", `/wallet/manage-pending-history/${record._id}`, "{}", {
+			Authorization: jwt.sign(
+				{ id: String(agent._id) },
+				process.env.ACCESS_TOKEN_SECRET!
+			),
+		})
+	).status;
+const fundingOf = (user: any) => Pending.findOne({ user: user._id });
 
 /** A successful Paystack verification: 5,000 naira (in kobo), 100 of it fees. */
 const payment = (over: Record<string, unknown> = {}) => ({
@@ -378,7 +397,7 @@ describe("the Paystack webhook", () => {
 		await deliver(
 			payment({ reference: "PSK-NGN", customer: { email: me.email } })
 		);
-		expect(await balance(me)).toBe(5000);
+		expect(await balance(me)).toBe(4900);
 	});
 });
 
@@ -420,6 +439,20 @@ describe("the referral bonus on card funding", () => {
 		expect((await hook()).status).toBe(200);
 		await hook();
 		await as(friend, "/wallet/manage-paystack", { reference });
+		expect(await bonusOf(referrer)).toBe(100);
+	});
+
+	it("waits with a payment held for the limit, and is paid on approval", async () => {
+		const { referrer, friend } = await referred();
+		const reference = `PSK-BIG-BONUS-${friend._id}`;
+		world.paystack[reference] = payment({
+			reference,
+			amount: 6_000_000,
+			customer: { email: friend.email },
+		});
+		await as(friend, "/wallet/manage-paystack", { reference });
+		expect(await bonusOf(referrer)).toBe(0);
+		expect(await approve(await fundingOf(friend))).toBe(200);
 		expect(await bonusOf(referrer)).toBe(100);
 	});
 
@@ -521,5 +554,196 @@ describe("what a purchase charges", () => {
 		expect((await pins(me, {}, key)).status).toBe(200);
 		expect((await pins(me, {}, key)).status).toBe(200);
 		expect(await spent(me)).toBe(200);
+	});
+});
+
+// A card payment above the agent's maximum (50,000 here) has already been paid, so it is recorded and waits for the
+// agent. The app and the webhooks give the same result, whichever records the payment first.
+describe("a card payment above the card funding limit", () => {
+	const HELD = "above the card funding limit";
+
+	/** 60,000 naira paid, 1,000 of it fees */
+	const large = (over: Record<string, unknown>) =>
+		payment({ amount: 6_000_000, fees: 100_000, ...over });
+	const paystackHook = (data: Record<string, unknown>) => {
+		const raw = JSON.stringify({ event: "charge.success", data });
+		return send("POST", "/wallet/manage-webhook", raw, {
+			"x-paystack-signature": hmacSha512("sk_it", raw),
+		});
+	};
+	const monnifyHook = (eventData: Record<string, unknown>) => {
+		const raw = JSON.stringify({
+			eventType: "SUCCESSFUL_TRANSACTION",
+			eventData,
+		});
+		return send("POST", "/wallet/manage-webhook-monnify", raw, {
+			"monnify-signature": hmacSha512("mk_it", raw),
+		});
+	};
+	const big = (email: string, id: unknown) =>
+		charge({
+			flw_ref: `FLW-BIG-${id}`,
+			amount: 60_000,
+			app_fee: 1000,
+			amount_settled: 59_000,
+			customer: { email },
+		});
+
+	/** nothing has moved; the agent approves once, and the wallet gets what is left after fees */
+	const waitsForTheAgent = async (user: any, provider: string) => {
+		expect(await balance(user)).toBe(0);
+		const record = await fundingOf(user);
+		expect(record).toMatchObject({
+			type: "card",
+			action: "pending",
+			provider,
+		});
+		expect(Number(record.amount)).toBe(59_000);
+		expect(await approve(record)).toBe(200);
+		expect(await balance(user)).toBe(59_000);
+		expect(await approve(record)).toBe(400);
+		expect(await balance(user)).toBe(59_000);
+	};
+
+	it("Paystack, from the app: waits, and the agent is told", async () => {
+		const me = await person(0);
+		const reference = `PSK-BIG-${me._id}`;
+		world.paystack[reference] = large({
+			reference,
+			customer: { email: me.email },
+		});
+		const r = await as(me, "/wallet/manage-paystack", { reference });
+		expect(r.status).toBe(200);
+		expect(r.body.msg).toContain(HELD);
+		const notice = await Notification.findOne({ user: me._id });
+		expect(notice.recipients.map(String)).toContain(String(agent._id));
+		await waitsForTheAgent(me, "paystack");
+	});
+
+	it("Paystack, webhook first: the app's report does not credit it either", async () => {
+		const me = await person(0);
+		const reference = `PSK-BIG-HOOK-${me._id}`;
+		const data = large({ reference, customer: { email: me.email } });
+		world.paystack[reference] = data;
+		expect((await paystackHook(data)).status).toBe(200);
+		const r = await as(me, "/wallet/manage-paystack", { reference });
+		expect(r.body.msg).toContain(HELD);
+		await waitsForTheAgent(me, "paystack");
+	});
+
+	it("Flutterwave, from the app: goes by what was paid, not what the browser says", async () => {
+		const me = await person(0);
+		world.flutterwave["7001"] = big(me.email, me._id);
+		const r = await as(me, "/wallet/manage-flutterwave", {
+			flw_ref: "x",
+			transaction_id: "7001",
+			amount: 5000,
+		});
+		expect(r.status).toBe(200);
+		expect(r.body.msg).toContain(HELD);
+		await waitsForTheAgent(me, "flutterwave");
+	});
+
+	it("Flutterwave, from the webhook: waits", async () => {
+		const me = await person(0);
+		const paid = big(me.email, me._id);
+		world.flutterwave["7001"] = paid;
+		const r = await send(
+			"POST",
+			"/wallet/manage-webhook-flutterwave",
+			JSON.stringify({ event: "charge.completed", data: paid }),
+			{ "verif-hash": "flw_hash_it" }
+		);
+		expect(r.status).toBe(200);
+		await waitsForTheAgent(me, "flutterwave");
+	});
+
+	it.each(["CARD", "ACCOUNT_TRANSFER"])(
+		"Monnify checkout paid by %s: waits, listed with the card payments",
+		async paymentMethod => {
+			const me = await person(0);
+			const r = await monnifyHook({
+				transactionReference: `MNFY-${me._id}`,
+				amountPaid: 60_000,
+				settlementAmount: 59_000,
+				paymentMethod,
+				customer: { email: me.email },
+				product: { type: "WEB_SDK", reference: "plain" },
+			});
+			expect(r.status).toBe(200);
+			await waitsForTheAgent(me, "monnify");
+		}
+	);
+
+	it("a transfer into a Monnify reserved account is not a card payment", async () => {
+		const me = await person(0);
+		const wallet = await Wallet.findOne({ user: me._id });
+		await monnifyHook({
+			transactionReference: `MNFY-BANK-${me._id}`,
+			amountPaid: 60_000,
+			settlementAmount: 59_000,
+			paymentMethod: "ACCOUNT_TRANSFER",
+			product: { type: "RESERVED_ACCOUNT", reference: wallet.wallet_id },
+		});
+		expect(await balance(me)).toBe(59_000);
+	});
+
+	it("nor is a transfer into a Paystack dedicated account", async () => {
+		const me = await person(0);
+		await paystackHook(
+			large({
+				reference: `PSK-DVA-${me._id}`,
+				channel: "dedicated_nuban",
+				customer: { email: me.email },
+			})
+		);
+		expect(await balance(me)).toBe(59_000);
+	});
+
+	it("a payment of the maximum itself is credited, with Paystack's fee on top of it", async () => {
+		const me = await person(0);
+		await paystackHook(
+			payment({
+				reference: `PSK-MAX-${me._id}`,
+				requested_amount: 5_000_000,
+				amount: 5_175_000,
+				fees: 175_000,
+				customer: { email: me.email },
+			})
+		);
+		expect(await balance(me)).toBe(50_000);
+	});
+
+	it("an unknown payer leaves no record behind, over the limit or not", async () => {
+		const before = await Pending.countDocuments();
+		const r = await paystackHook(
+			large({
+				reference: "PSK-NOBODY",
+				customer: { email: "nobody@example.test" },
+			})
+		);
+		expect(r.status).toBe(500);
+		expect(await Pending.countDocuments()).toBe(before);
+	});
+});
+
+describe("the Paystack webhook with auto funding off", () => {
+	beforeAll(() => UseCase.updateOne({}, { autoFund: "disable" }));
+	afterAll(() => UseCase.updateOne({}, { autoFund: "enable" }));
+
+	it("holds the payment for the agent, as the app does", async () => {
+		const me = await person(0);
+		const data = payment({
+			reference: `PSK-OFF-${me._id}`,
+			customer: { email: me.email },
+		});
+		const raw = JSON.stringify({ event: "charge.success", data });
+		const r = await send("POST", "/wallet/manage-webhook", raw, {
+			"x-paystack-signature": hmacSha512("sk_it", raw),
+		});
+		expect(r.status).toBe(200);
+		expect(await balance(me)).toBe(0);
+		expect(await approve(await fundingOf(me))).toBe(200);
+		expect(await balance(me)).toBe(4900);
 	});
 });

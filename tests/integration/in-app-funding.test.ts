@@ -145,6 +145,7 @@ describe("Paystack: the customer reports a payment from the app", () => {
 			data: {
 				reference: "PS-APP-1",
 				amount: 500000,
+				fees: 10000,
 				status: "success",
 				currency: "NGN",
 				customer: { email: "ada@example.test" },
@@ -170,8 +171,8 @@ describe("Paystack: the customer reports a payment from the app", () => {
 		]);
 		expect([h1, h2]).toEqual([200, 200]);
 		expect([v1.status, v2.status]).toEqual([200, 200]);
-		// one of the two ways credited: the webhook credits the gross NGN 5,000, the app the NGN 4,900 after fees
-		expect([6000, 5900]).toContain(await available());
+		// one of the two ways credited, and both take the fee off
+		expect(await available()).toBe(5900);
 		expect(await History.countDocuments()).toBe(1);
 		expect(await Pending.countDocuments()).toBe(1);
 	});

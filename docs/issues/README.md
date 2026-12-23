@@ -70,5 +70,8 @@ Severity is a first estimate from reading the code. Items found by static analys
 | [ISS-0062](ISS-0062-the-pin-passwords-and-codes-could-be-guessed-past-their-limits.md)                    | High     | The PIN, passwords and codes could be guessed past their limits                                                   | Fixed                                    |
 | [ISS-0063](ISS-0063-a-session-outlived-a-password-change-and-a-replaced-one-could-still-write.md)         | Medium   | A session outlived a password change, and a replaced one could still write                                        | Fixed                                    |
 | [ISS-0064](ISS-0064-a-funding-reported-by-a-webhook-paid-no-referral-bonus.md)                            | Low      | A funding reported by a webhook paid no referral bonus                                                            | Fixed                                    |
+| [ISS-0065](ISS-0065-a-card-payment-above-the-funding-maximum-was-credited.md)                             | Medium   | A card payment above the card funding maximum was credited                                                        |
+| [ISS-0066](ISS-0066-paystack-s-fee-was-credited-and-its-webhook-ignored-auto-fund-off.md)                 | Medium   | Paystack's fee was credited, and its webhook ignored "auto fund" off                                              |
+| [ISS-0067](ISS-0067-a-held-monnify-card-payment-could-not-be-approved.md)                                 | Medium   | A held Monnify card payment could not be approved                                                                 |
 
 New issue: copy [`template.md`](template.md).
