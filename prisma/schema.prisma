@@ -59,6 +59,8 @@ model User {
   isToReset       Boolean  @default(false) @map("is_to_reset")
   lastVisited     DateTime @default(now()) @map("last_visited") @db.Timestamptz(3)
   token           String   @default("")
+  /// Goes up when the password changes; a sign-in token issued under an earlier number is refused.
+  tokenVersion    Int      @default(0) @map("token_version")
   avatarId        String?  @map("avatar_id") @db.VarChar(24)
   walletId        String?  @map("wallet_id") @db.VarChar(24)
   privilege       String   @default("user")

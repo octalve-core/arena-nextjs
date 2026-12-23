@@ -80,7 +80,13 @@ const AuthReducer = (state = initialState, { type, payload }: any) => {
 		case UPDATE_USER_FAIL:
 			return { ...state, isUpdated: false };
 		case UPDATE_PASSWORD:
-			return { ...state, isPassword: true };
+			// a new password ends the sign-ins made before it; the server sends this device a new one
+			if (payload?.token) localStorage.setItem(TOKEN, payload.token);
+			return {
+				...state,
+				isPassword: true,
+				token: payload?.token ?? state.token,
+			};
 		case UPDATE_PASSWORD_FAIL:
 			return { ...state, isPassword: false };
 		case LOGOUT:

@@ -32,6 +32,7 @@ const PATHS = [
 	"isToReset",
 	"lastVisited",
 	"token",
+	"tokenVersion",
 	"avatar",
 	"wallet",
 	"privilege",
@@ -52,7 +53,7 @@ const COLUMN: Partial<Record<Path, string>> = {
 	wallet: "walletId",
 	organisation: "organisationId",
 };
-const SECRETS: Path[] = ["password", "token", "bvn"];
+const SECRETS: Path[] = ["password", "token", "bvn", "tokenVersion"];
 
 /** Which paths a query returns, and whether the wallet is the wallet itself or just its id. */
 interface Shape {
@@ -270,6 +271,11 @@ const findId = async (id: unknown, shape: Shape = {}) => {
 		: null;
 };
 
+/** A new password ends every sign-in made before it (`UserAuth` refuses the older version number). */
+const ENDS_SESSIONS: Prisma.UserUpdateInput = {
+	tokenVersion: { increment: 1 },
+};
+
 /**
  * Changes a person and answers with the record as it WAS (`after: false`) or as it BECAME (`after: true`), or null when
  * there is no such person. The row is locked while it is read and changed, so the "was" is what the change replaced.
@@ -277,7 +283,8 @@ const findId = async (id: unknown, shape: Shape = {}) => {
 const change = async (
 	id: unknown,
 	data: Record<string, any>,
-	after: boolean
+	after: boolean,
+	also: Prisma.UserUpdateInput = {}
 ) => {
 	const key = idOf(id);
 	if (!key) return null;
@@ -296,7 +303,7 @@ const change = async (
 			set.slug = await slugFor(last, first, key);
 		const row = await tx.user.update({
 			where: { id: key },
-			data: set,
+			data: { ...set, ...also },
 			select: selectOf({}),
 		});
 		return userRecord(after ? row : before);
@@ -363,7 +370,8 @@ export const postgresUserRepository: UserRepository = {
 			only: extended ? [...PROFILE, "referralCode", "isAdmin"] : PROFILE,
 		}),
 	findById: id => findId(id),
-	findForSession: id => findId(id, { only: [...SESSION, "isAdmin"] }),
+	findForSession: id =>
+		findId(id, { only: [...SESSION, "isAdmin", "tokenVersion"] }),
 	findForLogin: async email =>
 		text(email) ? found({ email: text(email)! }, { only: SESSION }) : null,
 	findByEmail: async email =>
@@ -451,7 +459,7 @@ export const postgresUserRepository: UserRepository = {
 			true
 		),
 	setToken: (id, token) => change(id, { token }, false),
-	setPassword: (id, password) => change(id, { password }, true),
+	setPassword: (id, password) => change(id, { password }, true, ENDS_SESSIONS),
 	setAvatar: (id, contentId) => change(id, { avatar: contentId }, false),
 	// Only what a person may change about themselves: a patch that names a privilege, a password or a flag is not
 	// passed on, whoever built it.
@@ -474,7 +482,7 @@ export const postgresUserRepository: UserRepository = {
 	findForAdmin: id => findId(id, NO_SECRETS),
 	startReset: (id, token) => change(id, { token, isToReset: true }, false),
 	finishReset: (id, password) =>
-		change(id, { password, isToReset: false, token: "" }, true),
+		change(id, { password, isToReset: false, token: "" }, true, ENDS_SESSIONS),
 	setPrivilege: (id, privilege) => change(id, { privilege }, true),
 	hasAgent: async () =>
 		(await exec().user.count({ where: { privilege: "agent" } })) > 0,

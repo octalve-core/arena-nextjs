@@ -12,6 +12,14 @@ import moment from "moment";
 import DeviceDetector from "node-device-detector";
 import ClientHints from "node-device-detector/client-hints.js";
 
+/**
+ * Whether `token` may still change things: it must be a session the person holds now, so that a newer login ends the
+ * older one. Deployments that allow several devices (`spikemobile`) do not ask.
+ */
+export const sessionIsCurrent = async (userId: unknown, token: string) =>
+	["spikemobile"].includes(process.env.PROVIDER_API_NAME) ||
+	(await jwtTokenRepository.isCurrent(userId, token));
+
 export const UserAuth = async (
 	req: ApiRequest,
 	res: ApiResponse,
@@ -80,26 +88,6 @@ export const UserAuth = async (
 
 			try {
 				user = jwt.verify(token, process.env.ACCESS_TOKEN_SECRET);
-				if (!["spikemobile"]?.includes(process.env.PROVIDER_API_NAME))
-					if (
-						req?.method?.toUpperCase() !== "GET" &&
-						!req?.routes?.includes("wallet/manage")
-					) {
-						let userJwt = await jwtTokenRepository.findForChannel(
-							user?.id,
-							tokenAuth
-						);
-
-						if (userJwt)
-							if (userJwt?.token !== token) {
-								return ErrorResponse(
-									res,
-									400,
-									"Unauthorized User, Your account is currently active on another device, please login again on your current device to continue",
-									"token"
-								);
-							}
-					}
 			} catch (error) {
 				console.log({ errorAuth: error?.message });
 				return res.status(403).json({
@@ -125,6 +113,31 @@ export const UserAuth = async (
 				],
 			});
 		}
+
+		// a token made before the password was last changed is finished, for reading as well as for writing
+		if (
+			tokenAuth !== "api" &&
+			Number(user?.v ?? 0) !== Number(userFind.tokenVersion ?? 0)
+		)
+			return ErrorResponse(
+				res,
+				403,
+				"Your session has ended, please login again",
+				"token"
+			);
+
+		// only the session held now may change things: a newer login replaces the older one
+		if (
+			tokenAuth !== "api" &&
+			req?.method?.toUpperCase() !== "GET" &&
+			!(await sessionIsCurrent(user?.id, token))
+		)
+			return ErrorResponse(
+				res,
+				400,
+				"Unauthorized User, Your account is currently active on another device, please login again on your current device to continue",
+				"token"
+			);
 
 		if (!userFind.isEmailVerified)
 			return ErrorResponse(

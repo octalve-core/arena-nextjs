@@ -42,6 +42,13 @@ import sha512 from "js-sha512";
 import Flutterwave from "flutterwave-node-v3";
 import { referralSystem } from "../electricity/electricity.controller";
 import bcrypt from "bcryptjs";
+import { checkWalletPin } from "../../lib/wallet-pin";
+import {
+	CURRENCY,
+	PAYSTACK_REFERENCE,
+	flutterwavePayer,
+	samePerson,
+} from "../../lib/payment-checks";
 import { hmacSha512, rawBodyOf, signatureValid } from "../../lib/webhook";
 import { paystackBaseUrl } from "../../lib/paystack";
 
@@ -63,6 +70,14 @@ const payReferralAfterFunding = async (
 
 const fundingNeedsReference = (res: ApiResponse) =>
 	ErrorResponse(res, 400, "The payment reference is missing", "reference");
+
+const notTheirPayment = (res: ApiResponse) =>
+	ErrorResponse(
+		res,
+		400,
+		"This payment cannot be credited to your account. If money left your account, please contact support",
+		"payment"
+	);
 
 export const WebhookLinkCebiz = async (req: ApiRequest, res: ApiResponse) => {
 	try {
@@ -223,6 +238,8 @@ export const WebhookLinkPaystack = async (
 				let duplicate = false;
 				if (eventSplit?.[1] === "success") {
 					if (!reference) return fundingNeedsReference(res);
+					// another currency's figures are not naira; answered 200 so that it is not sent again
+					if (data?.currency !== CURRENCY) return res.json({ msg: "Viola" });
 					const amount = Number(data?.amount / 100);
 					const funded = await recordFunding({
 						provider: "paystack",
@@ -413,15 +430,11 @@ export const WebhookFlutterwave = async (req: ApiRequest, res: ApiResponse) => {
 		const usecase = await configRepository.useCases();
 		const autoFund = usecase?.[0]?.autoFund === "enable";
 
-		let userFind = await userRepository.findByEmail(data?.customer?.email);
-
-		const walletId = await walletRepository.findByUser(userFind?._id);
-
 		let findPender = await pendingHistoryRepository.findByFlutterwaveRef(
 			data?.flw_ref
 		);
 
-		if (!findPender && walletId && data?.status?.includes("success")) {
+		if (!findPender && data?.status?.includes("success")) {
 			if (!data?.flw_ref) return fundingNeedsReference(res);
 			const flw = new Flutterwave(
 				process.env.FLUTTERWAVE_PUBLIC_KEY,
@@ -445,25 +458,41 @@ export const WebhookFlutterwave = async (req: ApiRequest, res: ApiResponse) => {
 				);
 			}
 
-			if (verified && verified?.data?.status === "successful") {
-				const factorAmount = Number(data?.amount) - Number(data?.app_fee);
+			// The hash is a fixed shared string, not a signature over the body: which payment, how much, in what
+			// money and who paid all come from Flutterwave's own answer.
+			const payment = verified?.data;
+			const confirmed =
+				payment?.status === "successful" &&
+				payment?.currency === CURRENCY &&
+				String(payment?.flw_ref) === String(data.flw_ref);
+			const userFind = confirmed
+				? await userRepository.findByEmail(
+						flutterwavePayer(payment?.customer?.email)
+					)
+				: null;
+			const walletId = userFind
+				? await walletRepository.findByUser(userFind._id)
+				: null;
+
+			if (walletId) {
+				const factorAmount = Number(payment?.amount) - Number(payment?.app_fee);
 				const funded = await recordFunding({
 					provider: "flutterwave",
-					reference: String(data.flw_ref),
+					reference: String(payment.flw_ref),
 					userId: walletId.user,
 					amount: factorAmount,
 					credit: autoFund,
 					history: {
-						description: `User funded wallet through ${data?.payment_type}, (flutterwave)`,
-						data,
+						description: `User funded wallet through ${payment?.payment_type}, (flutterwave)`,
+						data: payment,
 						status: autoFund,
 						statusText: autoFund ? "funded" : "pending",
 					},
 					pending: {
-						data,
-						statusText: data?.status,
+						data: payment,
+						statusText: payment?.status,
 						status: true,
-						type: data?.payment_type,
+						type: payment?.payment_type,
 						action: autoFund ? "approved" : "pending",
 						provider: "flutterwave",
 					},
@@ -480,9 +509,9 @@ export const WebhookFlutterwave = async (req: ApiRequest, res: ApiResponse) => {
 						user: walletId.user,
 						title: "Flutterwave",
 						message: `Wallet funding ${
-							data?.payment_type
-						} of NGN ${numberWithCommas(factorAmount)} ${data?.status}: ${
-							data?.narration
+							payment?.payment_type
+						} of NGN ${numberWithCommas(factorAmount)} ${payment?.status}: ${
+							payment?.narration
 						}`,
 					});
 				}
@@ -741,13 +770,18 @@ export const fundWallet = async (req: ApiRequest, res: ApiResponse) => {
 
 		var { reference } = req.body;
 		console.log({ paystack: req?.body });
+		if (typeof reference !== "string" || !PAYSTACK_REFERENCE.test(reference))
+			return ErrorResponse(res, 400, "Invalid payment reference", "reference");
 		let dataRes: any = {};
 
 		try {
-			var res1 = await axios.get(`/transaction/verify/${reference}`, {
-				baseURL: paystackBaseUrl(),
-				headers: { Authorization: `Bearer ${billerKey}` },
-			});
+			var res1 = await axios.get(
+				`/transaction/verify/${encodeURIComponent(reference)}`,
+				{
+					baseURL: paystackBaseUrl(),
+					headers: { Authorization: `Bearer ${billerKey}` },
+				}
+			);
 			// console.log({ res1: res1?.data });
 			dataRes = res1?.data?.data;
 		} catch (error) {
@@ -772,11 +806,18 @@ export const fundWallet = async (req: ApiRequest, res: ApiResponse) => {
 				"payment"
 			);
 
+		if (
+			dataRes?.reference !== reference ||
+			dataRes?.currency !== CURRENCY ||
+			!samePerson(dataRes?.customer?.email, req?.user?.email)
+		)
+			return notTheirPayment(res);
+
 		// The payment is verified as successful. Credit it ONCE per Paystack reference (ISS-0041): asking again
 		// with the same reference, or the webhook arriving for it, never credits a second time.
 		const autoFund = usecase?.[0]?.autoFund === "enable";
 		const net = Number(dataRes?.amount / 100 - Number(dataRes?.fees / 100));
-		const paymentReference = String(dataRes?.reference || reference);
+		const paymentReference = reference;
 		const checkRef = serialPrefix("WH|W").split("|").join("");
 		const refDate = reference?.split(checkRef)?.[1];
 		const refDate3 = refDate?.slice(
@@ -2800,7 +2841,7 @@ export const fundWalletFlutterwave = async (
 				error: errors.array(),
 			});
 
-		var { flw_ref, amount, transaction_id } = req.body;
+		var { amount, transaction_id } = req.body;
 
 		if (Number(amount) <= 0)
 			return ErrorResponse(
@@ -2859,8 +2900,20 @@ export const fundWalletFlutterwave = async (
 				"status"
 			);
 
+		// from here on only Flutterwave's answer is believed: the reference, the figures and who paid
+		const paymentReference = String(res1?.data?.flw_ref || "");
+		if (!paymentReference) return fundingNeedsReference(res);
+		if (
+			res1?.data?.currency !== CURRENCY ||
+			!samePerson(
+				flutterwavePayer(res1?.data?.customer?.email),
+				req?.user?.email
+			)
+		)
+			return notTheirPayment(res);
+
 		let findTransaction =
-			await walletHistoryRepository.findByFlutterwaveRef(flw_ref);
+			await walletHistoryRepository.findByFlutterwaveRef(paymentReference);
 
 		if (findTransaction)
 			return ErrorResponse(
@@ -2874,8 +2927,6 @@ export const fundWalletFlutterwave = async (
 		// webhook for the same payment, or asking again, never credits a second time.
 		const autoFund = usecase?.[0]?.autoFund === "enable";
 		const settled = Number(res1?.data?.amount_settled);
-		const paymentReference = String(res1?.data?.flw_ref || flw_ref || "");
-		if (!paymentReference) return fundingNeedsReference(res);
 		const funded = await recordFunding({
 			provider: "flutterwave",
 			reference: paymentReference,
@@ -3261,12 +3312,12 @@ export const setWalletPin = async (req: ApiRequest, res: ApiResponse) => {
 					"wallet"
 				);
 
-			let isMatch = await bcrypt.compare(oldPin, wallet?.wallet_pin);
-			if (!isMatch)
-				errArr.push({
-					msg: "Invalid old pin...",
-					param: "oldPin",
-				});
+			// the old PIN first, and nothing about the new one unless it is right: saying "cannot be the same" to
+			// someone with a wrong old PIN told them the current PIN
+			await checkWalletPin(req?.user?._id, wallet.wallet_pin, oldPin, {
+				msg: "Invalid old pin...",
+				param: "oldPin",
+			});
 
 			if (!pin || pin.length !== 4)
 				errArr.push({
@@ -3309,6 +3360,7 @@ export const setWalletPin = async (req: ApiRequest, res: ApiResponse) => {
 			},
 		});
 	} catch (error) {
+		if (error instanceof ServiceError) return respondServiceError(res, error);
 		console.log(error.message);
 		return res.status(500).json({
 			error: [{ msg: `Server Error: ${error.message}`, param: "server" }],

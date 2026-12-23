@@ -1,4 +1,5 @@
 import { newId } from "../../lib/new-id";
+import { getPrisma, Prisma } from "../../lib/prisma";
 import { idOf } from "../ids";
 import { exec } from "./exec";
 import { recordOf } from "./values";
@@ -28,19 +29,19 @@ export const postgresLoginAttemptRepository: LoginAttemptRepository = {
 			? record(await exec().login.findUnique({ where: { userId: user } }))
 			: null;
 	},
-	create: async userId => {
+	takeAttempt: async userId => {
 		const user = idOf(userId);
 		if (!user) throw new TypeError('"user" must be an id');
-		return record(
-			await exec().login.create({
-				data: { id: newId(), userId: user, userPath: "User", attempt: 1 },
-			})
-		)!;
-	},
-	/** One more failed attempt: a single increment, so two wrong passwords at the same moment both count. */
-	bumpAttempt: async id => {
-		const key = idOf(id);
-		return key ? change({ id: key }, { attempt: { increment: 1 } }) : null;
+		// One statement, on the client itself: each caller gets a number of its own, and an attempt that was counted
+		// stays counted whatever becomes of the request.
+		const rows = await getPrisma().$queryRaw<
+			{ id: string; attempt: number }[]
+		>(Prisma.sql`
+			INSERT INTO logins (id, user_id, user_path, attempt, updated_at)
+			VALUES (${newId()}, ${user}, 'User', 1, now())
+			ON CONFLICT (user_id) DO UPDATE SET attempt = logins.attempt + 1, updated_at = now()
+			RETURNING id, attempt`);
+		return { _id: rows[0].id, attempt: Number(rows[0].attempt) };
 	},
 	suspend: async (id, until) => {
 		const key = idOf(id);
@@ -59,19 +60,21 @@ export const postgresLoginAttemptRepository: LoginAttemptRepository = {
 		const user = idOf(userId);
 		return user ? change({ userId: user }, { attempt: 0 }) : null;
 	},
+	// Only a suspended row is reactivated: of several requests that saw it expire, one does it, and none of them
+	// wipes the attempts the others have counted since.
 	reactivate: async (id, noOfSuspension) => {
 		const key = idOf(id);
-		return key
-			? change(
-					{ id: key },
-					{
-						attempt: 0,
-						status: true,
-						statusText: "active",
-						duration: null,
-						no_of_suspension: Number(noOfSuspension) + 1,
-					}
-				)
-			: null;
+		if (!key) return null;
+		await exec().login.updateMany({
+			where: { id: key, status: false },
+			data: {
+				attempt: 0,
+				status: true,
+				statusText: "active",
+				duration: null,
+				no_of_suspension: Number(noOfSuspension) + 1,
+			},
+		});
+		return record(await exec().login.findUnique({ where: { id: key } }));
 	},
 };

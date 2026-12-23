@@ -1,0 +1,466 @@
+import { createServer, type Server } from "node:http";
+import type { AddressInfo } from "node:net";
+import {
+	afterAll,
+	beforeAll,
+	beforeEach,
+	describe,
+	expect,
+	it,
+	vi,
+} from "vitest";
+import jwt from "jsonwebtoken";
+import { dataModel } from "../support/data";
+
+// What money a request can move: a card payment funds a wallet only when it is the signed-in person's own naira
+// payment, and a purchase is charged what the catalogue says, in whole units. The whole API runs; the payment and
+// product providers are local stand-ins.
+vi.stubEnv("ACCESS_TOKEN_SECRET", "it-secret-it-secret-it-secret-0123456789");
+vi.stubEnv("PAYSTACK_KEY", "sk_it");
+vi.stubEnv("FLUTTERWAVE_SECRET_KEY", "FLWSECK-live-it");
+vi.stubEnv("FLUTTERWAVE_PUBLIC_KEY", "flw_pub_it");
+vi.stubEnv("FLUTTERWAVE_HASH_KEY", "flw_hash_it");
+vi.stubEnv("AGENT_ACCOUNT_NAME", "Data Arena");
+vi.stubEnv("PROVIDER_API_NAME", "it-provider");
+vi.stubEnv("PROVIDER_API_KEY", "it-key");
+vi.stubEnv("MAIL_TRANSPORT", "inbox");
+vi.stubEnv("LOG_LEVEL", "silent");
+
+const world = vi.hoisted(() => ({
+	/** what Paystack's verification answers, by reference */
+	paystack: {} as Record<string, any>,
+	/** what Flutterwave's verification answers, by transaction id */
+	flutterwave: {} as Record<string, any>,
+}));
+
+vi.mock("flutterwave-node-v3", () => ({
+	default: class {
+		Transaction = {
+			verify: async ({ id }: { id: string }) => ({
+				data: world.flutterwave[id],
+			}),
+		};
+	},
+}));
+
+const seen: { path: string; body: any }[] = [];
+let server: Server;
+
+beforeAll(async () => {
+	server = createServer((req, res) => {
+		let raw = "";
+		req.on("data", chunk => (raw += chunk));
+		req.on("end", () => {
+			const path = req.url ?? "";
+			seen.push({ path, body: raw ? JSON.parse(raw) : null });
+			const send = (body: unknown, status = 200) => {
+				res.statusCode = status;
+				res.setHeader("content-type", "application/json");
+				res.end(JSON.stringify(body));
+			};
+			const verify = "/transaction/verify/";
+			if (path.startsWith(verify)) {
+				const data = world.paystack[
+					decodeURIComponent(path.slice(verify.length))
+				] as unknown;
+				return data
+					? send({ status: true, data })
+					: send({ status: false, message: "Transaction not found" }, 400);
+			}
+			// anything else of Paystack's answers like a payment, so that reaching it would be visible
+			if (
+				path.startsWith("/transaction/") ||
+				path.startsWith("/transfer/") ||
+				path === "/transaction"
+			)
+				return send({
+					status: true,
+					data: payment({ reference: "ANOTHER-ENDPOINT" }),
+				});
+			if (path === "/api/v1/direct/cables-packages")
+				return send({
+					data: { dstv: [{ name: "Premium", code: "PREM", price: 29500 }] },
+				});
+			if (path === "/api/v1/direct/education")
+				return send({ data: [{ type: "WAEC", price: 3500 }] });
+			if (path.endsWith("/wallet/manage-wallet-balance"))
+				return send({ data: { available: 1e9 } });
+			return send({ code: 200, data: { reference: "PRV-1", message: "ok" } });
+		});
+	});
+	await new Promise<void>(done => server.listen(0, "127.0.0.1", done));
+	const origin = `http://127.0.0.1:${(server.address() as AddressInfo).port}`;
+	process.env.PAYSTACK_API_ENDPOINT = origin;
+	process.env.PROVIDER_API_ENDPOINT = origin;
+	process.env.BACKEND_ENDPOINT = origin;
+});
+afterAll(() => new Promise<void>(done => server.close(() => done())));
+
+let app: typeof import("@/server/http/app");
+let hmacSha512: typeof import("@/server/lib/webhook").hmacSha512;
+let User: any, Wallet: any, UseCase: any;
+
+beforeAll(async () => {
+	app = await import("@/server/http/app");
+	({ hmacSha512 } = await import("@/server/lib/webhook"));
+	User = await dataModel("user");
+	Wallet = await dataModel("wallet");
+	UseCase = await dataModel("use-case");
+	await UseCase.create({
+		fundWallet: "enable",
+		fundWalletPaystack: "enable",
+		fundWalletFlutterwave: "enable",
+		autoFund: "enable",
+		cables: "enable",
+		education: "enable",
+		cardFundingMini: 100,
+		cardFundingMax: 50000,
+	});
+});
+beforeEach(() => {
+	world.paystack = {};
+	world.flutterwave = {};
+	seen.length = 0;
+});
+
+let n = 0;
+const person = async (available = 100_000) => {
+	n += 1;
+	const user = await User.create({
+		firstName: "Pay",
+		lastName: `Person${n}`,
+		email: `pay${n}@example.test`,
+		telephone: `0807000${String(n).padStart(4, "0")}`,
+		bvn: `6600${String(n).padStart(7, "0")}`,
+		password: "x",
+		isEmailVerified: true,
+		status: true,
+		statusText: "activated",
+		privilege: "user",
+		referralCode: `PAY${n}`,
+	});
+	await Wallet.create({ user: user._id, wallet_id: `W-PAY-${n}`, available });
+	return user;
+};
+const balance = async (user: any) =>
+	Number((await Wallet.findOne({ user: user._id })).available);
+
+let ip = 0;
+const send = async (
+	method: string,
+	path: string,
+	raw: string,
+	headers: Record<string, string> = {}
+) => {
+	const res = await app.handleApi(
+		new Request(`http://localhost:3100/api/v1${path}`, {
+			method,
+			headers: {
+				"content-type": "application/json",
+				"x-real-ip": `10.7.${Math.floor(++ip / 250)}.${(ip % 250) + 1}`,
+				...headers,
+			},
+			body: raw,
+		})
+	);
+	return { status: res.status, body: await res.json().catch(() => null) };
+};
+const as = (
+	user: any,
+	path: string,
+	body: unknown,
+	headers: Record<string, string> = {}
+) =>
+	send("POST", path, JSON.stringify(body), {
+		Authorization: jwt.sign(
+			{ id: String(user._id) },
+			process.env.ACCESS_TOKEN_SECRET!
+		),
+		...headers,
+	});
+
+/** A successful Paystack verification: 5,000 naira (in kobo), 100 of it fees. */
+const payment = (over: Record<string, unknown> = {}) => ({
+	status: "success",
+	reference: "PSK-1",
+	currency: "NGN",
+	amount: 500_000,
+	fees: 10_000,
+	gateway_response: "Successful",
+	customer: { email: "someone@example.test" },
+	...over,
+});
+/** A successful Flutterwave verification: 5,000 naira, 100 of it fees. */
+const charge = (over: Record<string, unknown> = {}) => ({
+	id: 7001,
+	status: "successful",
+	flw_ref: "FLW-1",
+	tx_ref: "plain",
+	currency: "NGN",
+	amount: 5000,
+	app_fee: 100,
+	amount_settled: 4900,
+	payment_type: "card",
+	processor_response: "Approved",
+	customer: { email: "someone@example.test" },
+	...over,
+});
+
+describe("a Paystack payment reported from the app", () => {
+	const report = (user: any, reference: string) =>
+		as(user, "/wallet/manage-paystack", { reference });
+
+	it("funds the wallet of the person who paid", async () => {
+		const me = await person(0);
+		world.paystack["DATAARENAWHW01-OK"] = payment({
+			reference: "DATAARENAWHW01-OK",
+			customer: { email: me.email.toUpperCase() },
+		});
+		expect((await report(me, "DATAARENAWHW01-OK")).status).toBe(200);
+		expect(await balance(me)).toBe(4900);
+	});
+
+	it.each([
+		"../../transfer/TRF_1",
+		"../4099123",
+		"..",
+		"a/b",
+		"ref?x=1",
+		"ref#x",
+		"%2e%2e%2ftransfer",
+	])(
+		"never turns the reference %s into another Paystack address",
+		async reference => {
+			const me = await person(0);
+			const r = await report(me, reference);
+			expect(r.status).toBe(400);
+			expect(
+				seen.filter(s => !s.path.startsWith("/transaction/verify/"))
+			).toEqual([]);
+			expect(await balance(me)).toBe(0);
+		}
+	);
+
+	it.each([
+		[
+			"another person's payment",
+			{ customer: { email: "victim@example.test" } },
+		],
+		["a payment with no customer", { customer: undefined }],
+		["a payment in another currency", { currency: "XOF" }],
+		["an answer about another reference", { reference: "PSK-OTHER" }],
+	])("does not fund a wallet from %s", async (_what, over) => {
+		const me = await person(0);
+		const reference = `PSK-${me._id}`;
+		world.paystack[reference] = payment({
+			reference,
+			customer: { email: me.email },
+			...over,
+		});
+		const r = await report(me, reference);
+		expect(r.status).toBe(400);
+		expect(await balance(me)).toBe(0);
+	});
+});
+
+describe("a Flutterwave payment reported from the app", () => {
+	const report = (user: any) =>
+		as(user, "/wallet/manage-flutterwave", {
+			flw_ref: "whatever-the-browser-says",
+			transaction_id: "7001",
+			amount: 5000,
+		});
+
+	it("funds the wallet of the person who paid", async () => {
+		const me = await person(0);
+		world.flutterwave["7001"] = charge({
+			flw_ref: "FLW-OWN",
+			customer: { email: me.email },
+		});
+		expect((await report(me)).status).toBe(200);
+		expect(await balance(me)).toBe(4900);
+	});
+
+	it.each([
+		[
+			"another person's payment",
+			{ customer: { email: "victim@example.test" } },
+		],
+		["a payment in another currency", { currency: "UGX" }],
+		["an answer without the provider's reference", { flw_ref: "" }],
+	])("does not fund a wallet from %s", async (_what, over) => {
+		const me = await person(0);
+		world.flutterwave["7001"] = charge({
+			flw_ref: `FLW-${me._id}`,
+			customer: { email: me.email },
+			...over,
+		});
+		expect((await report(me)).status).toBe(400);
+		expect(await balance(me)).toBe(0);
+	});
+
+	it("reads the address test mode rewrites, only while a test key is configured", async () => {
+		const me = await person(0);
+		world.flutterwave["7001"] = charge({
+			flw_ref: "FLW-SANDBOX",
+			customer: { email: `ravesb_0a1b2c3d_${me.email}` },
+		});
+		expect((await report(me)).status).toBe(400);
+		vi.stubEnv("FLUTTERWAVE_SECRET_KEY", "FLWSECK_TEST-it");
+		expect((await report(me)).status).toBe(200);
+		vi.stubEnv("FLUTTERWAVE_SECRET_KEY", "FLWSECK-live-it");
+		expect(await balance(me)).toBe(4900);
+	});
+});
+
+describe("the Flutterwave webhook", () => {
+	const deliver = (data: Record<string, unknown>) =>
+		send(
+			"POST",
+			"/wallet/manage-webhook-flutterwave",
+			JSON.stringify({ event: "charge.completed", data }),
+			{ "verif-hash": "flw_hash_it" }
+		);
+
+	it("credits what Flutterwave confirms, not what the request says", async () => {
+		const me = await person(0);
+		world.flutterwave["7001"] = charge({
+			flw_ref: "FLW-HOOK",
+			customer: { email: me.email },
+		});
+		const r = await deliver({
+			...charge({ flw_ref: "FLW-HOOK", customer: { email: me.email } }),
+			amount: 9_000_000,
+			app_fee: 0,
+		});
+		expect(r.status).toBe(200);
+		expect(await balance(me)).toBe(4900);
+	});
+
+	it.each([
+		["the payment is in another currency", { currency: "UGX" }, {}],
+		["the confirmed payment is a different one", { flw_ref: "FLW-X" }, {}],
+		["the request names another person", {}, { customer: "stranger" }],
+	])("credits nothing when %s", async (_what, confirmed, asked) => {
+		const me = await person(0);
+		const stranger = await person(0);
+		const own = { flw_ref: `FLW-${me._id}`, customer: { email: me.email } };
+		world.flutterwave["7001"] = charge({ ...own, ...confirmed });
+		await deliver({
+			...charge(own),
+			...("customer" in asked ? { customer: { email: stranger.email } } : {}),
+		});
+		// the last case still credits the person who paid, never the one the request names
+		expect(await balance(stranger)).toBe(0);
+		expect(await balance(me)).toBe("customer" in asked ? 4900 : 0);
+	});
+});
+
+describe("the Paystack webhook", () => {
+	const deliver = (data: Record<string, unknown>) => {
+		const raw = JSON.stringify({ event: "charge.success", data });
+		return send("POST", "/wallet/manage-webhook", raw, {
+			"x-paystack-signature": hmacSha512("sk_it", raw),
+		});
+	};
+
+	it("does not treat another currency's figures as naira", async () => {
+		const me = await person(0);
+		const r = await deliver(
+			payment({
+				reference: "PSK-XOF",
+				currency: "XOF",
+				customer: { email: me.email },
+			})
+		);
+		expect(r.status).toBe(200);
+		expect(await balance(me)).toBe(0);
+		await deliver(
+			payment({ reference: "PSK-NGN", customer: { email: me.email } })
+		);
+		expect(await balance(me)).toBe(5000);
+	});
+});
+
+describe("what a purchase charges", () => {
+	const spent = async (user: any) => 100_000 - (await balance(user));
+	const ordered = (path: string) =>
+		seen.filter(s => s.path.endsWith(path)).at(-1)?.body;
+
+	it.each(["DSTV ", "dstv2", "GOTV"])(
+		"cables: the buyer cannot name the price for the type %j",
+		async type => {
+			const me = await person();
+			const r = await as(me, "/cables/buy", {
+				type,
+				smartCardNo: "1234567890",
+				productsCode: "PREM",
+				packagename: "Premium",
+				amount: 1,
+			});
+			expect(r.status).toBe(400);
+			expect(ordered("/cables/buy")).toBeUndefined();
+			expect(await spent(me)).toBe(0);
+		}
+	);
+
+	it("cables: STARTIMES, which has no packages, still takes the buyer's amount", async () => {
+		const me = await person();
+		const r = await as(me, "/cables/buy", {
+			type: "STARTIMES",
+			smartCardNo: "1234567890",
+			amount: 900,
+		});
+		expect(r.status).toBe(200);
+		expect(await spent(me)).toBe(900);
+	});
+
+	it.each(["0.1", "1.5", "-1", "0", "1e3", "0x2"])(
+		"education: %s pins cannot be bought",
+		async numberOfPin => {
+			const me = await person();
+			const r = await as(me, "/education/buy", { type: "WAEC", numberOfPin });
+			expect(r.status).toBe(400);
+			expect(ordered("/education/buy")).toBeUndefined();
+			expect(await spent(me)).toBe(0);
+		}
+	);
+
+	it("education: whole pins are charged one price each", async () => {
+		const me = await person();
+		const r = await as(me, "/education/buy", { type: "WAEC", numberOfPin: 2 });
+		expect(r.status).toBe(200);
+		expect(await spent(me)).toBe(7000);
+	});
+
+	const pins = (
+		user: any,
+		over: object,
+		headers: Record<string, string> = {}
+	) =>
+		as(
+			user,
+			"/airtime_pin/buy",
+			{ network: "MTN", amount: "100", quantity: "2", name: "x", ...over },
+			headers
+		);
+
+	it.each(["0.5", "1.5", "-2", "0", "1e3", "0x10"])(
+		"airtime pins: %s cards cannot be bought",
+		async quantity => {
+			const me = await person();
+			const r = await pins(me, { quantity });
+			expect(r.status).toBe(400);
+			expect(ordered("/airtime_pin/buy")).toBeUndefined();
+			expect(await spent(me)).toBe(0);
+		}
+	);
+
+	it("airtime pins: a request sent again under the same key is charged once", async () => {
+		const me = await person();
+		const key = { "Idempotency-Key": "airtime-pin-order-1" };
+		expect((await pins(me, {}, key)).status).toBe(200);
+		expect((await pins(me, {}, key)).status).toBe(200);
+		expect(await spent(me)).toBe(200);
+	});
+});

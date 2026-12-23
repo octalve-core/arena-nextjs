@@ -34,6 +34,12 @@ export const postgresRateLimitRepository: RateLimitRepository = {
 			});
 		return Number(rows[0].count);
 	},
+	remove: async (scope, key) => {
+		await db().rateLimit.updateMany({
+			where: { scope, key, count: { gt: 0 }, resetAt: { gt: new Date() } },
+			data: { count: { decrement: 1 } },
+		});
+	},
 	clear: async (scope, key) => {
 		await db().rateLimit.deleteMany({ where: { scope, key } });
 	},
