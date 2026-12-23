@@ -11,6 +11,9 @@ export interface SerialScope {
 	createdAt?: { $gte: string | Date };
 }
 
+/** The start of the window serial numbers count in: the last 24 hours. */
+export const since24h = () => moment().subtract(24, "hours").toISOString();
+
 /**
  * The next serial number in a category: `<category>|NN|<timestamp>`. Throws on failure (the legacy
  * `getSerialNo` answered the HTTP request from inside, and returned that response object as the "serial").

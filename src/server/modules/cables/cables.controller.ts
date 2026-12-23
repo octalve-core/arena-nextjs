@@ -2,6 +2,7 @@ import type { ApiRequest, ApiResponse } from "../../http/types";
 import { purchaseCable } from "./cables.service";
 import { requireService } from "../../services/purchase.service";
 import { purchaseContextOf } from "../../lib/request-context";
+import { pendingMessage } from "../../services/purchase.service";
 import { ServiceError, respondServiceError } from "../../lib/service-error";
 import { validationResult } from "express-validator";
 import { ErrorResponse, numberWithCommas } from "../../lib/api-helpers";
@@ -19,7 +20,7 @@ export const buyCablesPlan = async (req: ApiRequest, res: ApiResponse) => {
 
 		const { type, smartCardNo, productsCode, packagename, amount, pin } =
 			req.body;
-		const { transaction, itemId, providerData, price, hasPackage } =
+		const { transaction, itemId, providerData, pending, price, hasPackage } =
 			await purchaseCable(purchaseContextOf(req), {
 				type,
 				smartCardNo,
@@ -29,16 +30,15 @@ export const buyCablesPlan = async (req: ApiRequest, res: ApiResponse) => {
 				pin,
 			});
 
+		const bought = `${type} cables purchase NGN ${numberWithCommas(
+			Number(price).toFixed(2)
+		)} ${hasPackage ? `of ${packagename}` : ""} to ${smartCardNo}`;
 		res.json({
-			msg: `${type} cables purchase NGN ${numberWithCommas(
-				Number(price).toFixed(2)
-			)} ${
-				hasPackage ? `of ${packagename}` : ""
-			} to ${smartCardNo} was successful`,
+			msg: pending ? pendingMessage(bought) : `${bought} was successful`,
 			data:
 				req?.userAuth === "api"
 					? {
-							code: providerData?.code ? providerData?.code : 200,
+							code: pending ? 400 : providerData?.code || 200,
 							reference: itemId,
 							description: transaction?.description,
 							type: transaction?.type,

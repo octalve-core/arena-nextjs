@@ -12,7 +12,8 @@ import {
 	walletRepository,
 } from "../../repositories/wallet.repository";
 import { inTransaction } from "../../lib/transaction";
-import { isCharged } from "../../lib/transaction-money";
+import { isCharged, isInFlight } from "../../lib/transaction-money";
+import { payCommissionDue } from "../../services/commission.service";
 import type { ActorContext } from "../../services/context";
 import { priceFor } from "../data/data.service";
 
@@ -460,6 +461,7 @@ export function deleteTransaction(
 	trans: any,
 	refund: boolean
 ): Promise<boolean> {
+	if (isInFlight(trans)) return Promise.resolve(false);
 	return inTransaction(async () => {
 		const removed = await transactionRepository.remove(trans._id);
 		if (!refund) {
@@ -496,6 +498,14 @@ export function deleteTransaction(
 
 // ---- confirming or failing a pending transaction ------------------------------------------------------------
 
+/** A delivered purchase's details, without what was only kept while it waited. */
+function settledProperties(trans: any) {
+	const kept = { ...(trans?.properties ?? {}) };
+	delete kept.commissionDue;
+	delete kept.inFlightUntil;
+	return kept;
+}
+
 /**
  * A pending transaction (the provider's status code 400) is either already paid for (the provider accepted the
  * order and the person was charged when they bought it) or not (the provider refused it with "retry later" and
@@ -525,6 +535,7 @@ async function refundTransaction(trans: any, amount: number, via: string) {
  * changes it once. Returns false when it was no longer pending.
  */
 export function confirmPending(trans: any): Promise<boolean> {
+	if (isInFlight(trans)) return Promise.resolve(false);
 	return inTransaction(async () => {
 		const claimed = await transactionRepository.changeIf(
 			trans._id,
@@ -537,12 +548,13 @@ export function confirmPending(trans: any): Promise<boolean> {
 				case: "manual",
 				description: `Reversal ${trans.description}`,
 				properties: {
-					...trans.properties,
+					...settledProperties(trans),
 					resData: { ...trans.properties?.resData, code: 200 },
 				},
 			}
 		);
 		if (!claimed) return false;
+		await payCommissionDue(claimed); // held back while nobody knew whether it was delivered
 		if (isCharged(claimed)) return true; // already paid for: only its state changes
 
 		const amount = Number(trans.amount);
@@ -575,6 +587,7 @@ export function confirmPending(trans: any): Promise<boolean> {
  * Returns false when it was no longer pending.
  */
 export function failPending(trans: any): Promise<boolean> {
+	if (isInFlight(trans)) return Promise.resolve(false);
 	return inTransaction(async () => {
 		const claimed = await transactionRepository.changeIf(
 			trans._id,
@@ -656,7 +669,11 @@ export function applyProviderUpdate(
 				{ codeIsNot: 200 },
 				{
 					statusText: data?.message || "successful",
-					properties: { ...trans.properties, resData: data, ...details },
+					properties: {
+						...settledProperties(trans),
+						resData: data,
+						...details,
+					},
 					code: data?.code || 200,
 					case: "webhook",
 					status: true,
@@ -664,6 +681,7 @@ export function applyProviderUpdate(
 				}
 			);
 			if (!claimed) return;
+			await payCommissionDue(claimed);
 			if (isCharged(claimed)) return; // they paid when they bought it: only the state changes
 			const after = await walletRepository.add(
 				trans.user,

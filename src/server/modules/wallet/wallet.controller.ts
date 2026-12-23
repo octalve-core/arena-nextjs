@@ -1,4 +1,5 @@
 import { isFundingProvider } from "../../lib/funding-providers";
+import { log } from "../../lib/logger";
 import type { ApiRequest, ApiResponse } from "../../http/types";
 import {
 	debitUserWallet,
@@ -134,7 +135,12 @@ export const WebhookLinkCebiz = async (req: ApiRequest, res: ApiResponse) => {
 
 		let { eventType, data, customer } = req?.body;
 
-		console.log({ body: req?.body }, "cebiz");
+		// which payment, never who: a webhook's body names the customer (ISS-0072)
+		log("info", "payment.webhook", {
+			provider: "cebiz",
+			type: eventType,
+			reference: data?.reference,
+		});
 		if (
 			eventType?.split(".")[0] === "transaction" &&
 			eventType?.split(".")[1] === "successful"
@@ -199,7 +205,12 @@ export const WebhookLinkPaystack = async (
 		const paystackKey = process.env?.PAYSTACK_KEY;
 		let hash = paystackKey ? hmacSha512(paystackKey, rawBodyOf(req)) : "";
 		let { event, data } = req?.body;
-		console.log({ data, event }, "webhook");
+		log("info", "payment.webhook", {
+			provider: "paystack",
+			type: event,
+			reference: data?.reference,
+			outcome: data?.status,
+		});
 
 		if (!signatureValid(hash, req.headers["x-paystack-signature"])) {
 			return ErrorResponse(res, 400, "Invalid signature");
@@ -380,10 +391,12 @@ export const WebhookMonnify = async (req: ApiRequest, res: ApiResponse) => {
 			return ErrorResponse(res, 400, "Invalid signature");
 		}
 		let { eventData, eventType } = req?.body;
-		console.log(
-			{ body: eventData, customer: eventData?.customer, eventType },
-			"monnify-webhook"
-		);
+		log("info", "payment.webhook", {
+			provider: "monnify",
+			type: eventType,
+			reference: eventData?.transactionReference,
+			outcome: eventData?.paymentStatus,
+		});
 		// answered 200 all the same, so that it is not sent again
 		if (!monnifyReceived(eventType, eventData))
 			return res.json({ msg: "Viola" });
@@ -484,7 +497,12 @@ export const WebhookFlutterwave = async (req: ApiRequest, res: ApiResponse) => {
 	try {
 		let hash = process.env.FLUTTERWAVE_HASH_KEY;
 		let { data, event } = req?.body;
-		console.log({ body: data, event }, "flutterwave-webhook"); // never log the hash: it is the shared secret
+		log("info", "payment.webhook", {
+			provider: "flutterwave",
+			type: event,
+			reference: data?.tx_ref,
+			outcome: data?.status,
+		});
 
 		if (!signatureValid(hash, req.headers["verif-hash"])) {
 			return ErrorResponse(res, 400, "Invalid signature");
@@ -848,7 +866,6 @@ export const fundWallet = async (req: ApiRequest, res: ApiResponse) => {
 			});
 
 		var { reference } = req.body;
-		console.log({ paystack: req?.body });
 		if (typeof reference !== "string" || !PAYSTACK_REFERENCE.test(reference))
 			return ErrorResponse(res, 400, "Invalid payment reference", "reference");
 		let dataRes: any = {};
@@ -3119,8 +3136,6 @@ export const generateVirtualAccountCebiz = async (
 				}
 			);
 
-			console.log({ data: resAuth?.data });
-
 			await walletRepository.setCebizWallet(
 				wallet?._id,
 				resAuth?.data?.user?.user_wallet_id
@@ -3566,7 +3581,6 @@ export const fundWalletMonnify = async (req: ApiRequest, res: ApiResponse) => {
 				error: errors.array(),
 			});
 
-		console.log({ body: req?.body });
 		// let { transactionReference } = req?.body;
 
 		// if (process.env?.MONNIFY_SECRET_KEY) {

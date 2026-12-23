@@ -3,6 +3,7 @@ import {
 	wrongCodes,
 	wrongResetCodes,
 } from "../../lib/code-limits";
+import { log } from "../../lib/logger";
 import { isProtectedAccount, seesAllRecords } from "../../../shared/roles";
 import type { ApiRequest, ApiResponse } from "../../http/types";
 import bcrypt from "bcryptjs";
@@ -163,7 +164,6 @@ export const RegisterUser = async (req: ApiRequest, res: ApiResponse) => {
 					dateOfBirth: dateOfBirth,
 					mobileNo: telephone.replace(/\s+/g, ""),
 				};
-				console.log(data.mobileNo);
 				const bvnAuth = await axios.post(
 					`/api/v1/vas/bvn-details-match`,
 					data,
@@ -176,25 +176,23 @@ export const RegisterUser = async (req: ApiRequest, res: ApiResponse) => {
 					}
 				);
 
-				console.log("BVN Verification Response:", bvnAuth);
-
 				if (
 					bvnAuth?.data?.responseCode !== "00" &&
 					bvnAuth?.data?.responseMessage?.toLowerCase() !== "success"
 				) {
-					console.log("BVN validation failed:", bvnAuth?.data);
+					log("warn", "bvn.refused", { code: bvnAuth?.data?.responseCode });
 					return res.status(400).json({
 						msg: "Invalid BVN",
 						details: bvnAuth?.data?.responseMessage,
 					});
 				}
 			} catch (error) {
-				console.log("BVN Verification Error:", error.message);
-				console.log(
-					"Error Response Data:",
-					JSON.stringify(error.response?.data, null, 2)
-				);
-				console.log("Full Error:", error);
+				// never the error itself: it carries the access token, the BVN and the date of birth (ISS-0072)
+				log("error", "bvn.check_failed", {
+					status: error.response?.status,
+					code: error.response?.data?.responseCode,
+					error: error.message,
+				});
 				return res.status(500).json({
 					error: [
 						{
@@ -330,7 +328,6 @@ export const RegisterUser = async (req: ApiRequest, res: ApiResponse) => {
 						}
 					);
 
-					console.log(resMon);
 					if (resMon.data.responseMessage !== "success") {
 						// Monnify account creation failed
 						await userRepository.remove(newUser?._id);
@@ -819,10 +816,11 @@ export const updateBvn = async (req: ApiRequest, res: ApiResponse) => {
 					}
 				);
 			} catch (error) {
-				console.log(
-					"Error verifying BVN:",
-					error.response ? error.response.data : error.message
-				);
+				log("error", "bvn.update_failed", {
+					status: error.response?.status,
+					code: error.response?.data?.responseCode,
+					error: error.message,
+				});
 				return res.status(500).json({ msg: "BVN Verification Failed" });
 			}
 		}

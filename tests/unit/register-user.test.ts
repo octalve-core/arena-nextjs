@@ -1,4 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { inspect } from "node:util";
 import { ApiResponse } from "@/server/http/response";
 import type { ApiRequest } from "@/server/http/types";
 import { PASSWORD_RULE } from "@/shared/password";
@@ -186,5 +187,84 @@ describe("ISS-0009: a failed registration removes the Monnify account it created
 			"Bearer tok-123"
 		);
 		expect(db.userDelete).toHaveBeenCalledWith("u-new");
+	});
+});
+
+// ISS-0072: the server log never holds what identifies a person or what would let someone act as the app.
+describe("ISS-0072: registration with the BVN check logs no identity data and no token", () => {
+	const secrets = [
+		body.bvn,
+		body.dateOfBirth,
+		body.telephone,
+		"tok-secret-123",
+	];
+	let written: string[];
+	beforeEach(() => {
+		written = [];
+		const keep = (...parts: unknown[]) =>
+			void written.push(inspect(parts, { depth: 10 }));
+		vi.spyOn(console, "log").mockImplementation(keep);
+		vi.spyOn(console, "error").mockImplementation(keep);
+		vi.stubEnv("LOG_LEVEL", "debug");
+		vi.stubEnv("NODE_ENV", "production");
+		vi.stubEnv("MONNIFY_API_KEY", "key");
+		vi.stubEnv("MONNIFY_SECRET_KEY", "secret");
+		vi.stubEnv("MONNIFY_API_ENDPOINT", "https://monnify.test");
+		vi.stubEnv("MONNIFY_CONTRACT_CODE", "code");
+	});
+	afterEach(() => vi.restoreAllMocks());
+
+	/** what axios gives back and throws: the request is inside, headers and body and all */
+	const request = {
+		headers: { Authorization: "Bearer tok-secret-123" },
+		data: JSON.stringify({
+			bvn: body.bvn,
+			dateOfBirth: body.dateOfBirth,
+			mobileNo: body.telephone,
+		}),
+	};
+	const monnify = (bvnCheck: () => Promise<unknown>) =>
+		db.axiosPost.mockImplementation(async (url: string) => {
+			if (url.includes("auth/login"))
+				return {
+					data: { responseBody: { accessToken: "tok-secret-123" } },
+				};
+			if (url.includes("bvn-details-match")) return bvnCheck();
+			return {
+				config: request,
+				data: {
+					responseMessage: "success",
+					responseBody: { accountNumber: "1" },
+				},
+			};
+		});
+	const leaked = () =>
+		secrets.filter(secret => written.join("\n").includes(secret));
+
+	it("when the check passes and the account is created", async () => {
+		monnify(async () => ({ config: request, data: { responseCode: "00" } }));
+		expect((await register()).status).toBe(201);
+		expect(leaked()).toEqual([]);
+	});
+
+	it("when the BVN is refused", async () => {
+		monnify(async () => ({
+			config: request,
+			data: { responseCode: "99", responseMessage: "no match" },
+		}));
+		expect((await register()).status).toBe(400);
+		expect(leaked()).toEqual([]);
+	});
+
+	it("when the check itself fails", async () => {
+		monnify(async () => {
+			throw Object.assign(new Error("Request failed"), {
+				config: request,
+				response: { status: 500, data: { responseCode: "99" } },
+			});
+		});
+		expect((await register()).status).toBe(500);
+		expect(written.join("\n")).toContain("bvn.check_failed");
+		expect(leaked()).toEqual([]);
 	});
 });

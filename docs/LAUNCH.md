@@ -61,14 +61,14 @@ Do each once, as a real customer, and watch the logs for `level:"error"` while y
 ## 6. Watching it ([DEPLOYMENT.md](DEPLOYMENT.md#logs-and-request-ids))
 
 - Every answer carries `X-Request-Id`; every request is one JSON log line. A customer who reports a failure gives the id from the response (or the time and their e-mail).
-- Alerts worth setting up first: any `level:"error"`; `event:"api.unhandled"`; a burst of `status:429`; `/api/health` failing; the provider balance low (the agent dashboard shows it).
+- Alerts worth setting up first: any `level:"error"`; `event:"purchase.unconfirmed"` (a customer's money is held until you settle that purchase); `event:"api.unhandled"`; a burst of `status:429`; `/api/health` failing; the provider balance low (the agent dashboard shows it).
 - `csp.violation` lines say what the Content-Security-Policy would block. After a day of real use with none, rebuild with `CSP_MODE=enforce`.
 
 ## 7. If it goes wrong
 
 - **A bad deploy:** redeploy the previous commit. The app holds no state outside the database, so there is nothing else to roll back. A database migration that has run is rolled back by a new migration, not by the deploy: keep each migration backward compatible with the previous release.
 - **The database:** Neon keeps a point-in-time history; know the window of the plan chosen and test one restore into a branch **before** launch (a branch is a cheap copy).
-- **A provider fault:** purchases fail cleanly and the wallet is not debited; pending ones are settled by the provider's webhook or the agent's confirm. Switching a provider off is an environment change and a restart.
+- **A provider fault:** a purchase the provider refuses, or never receives, fails and is not charged. One it did not answer stays pending and charged until you find out from the provider and confirm or fail it ([ADR 0016](adr/0016-a-purchase-is-recorded-before-the-provider-is-asked.md)). Switching a provider off is an environment change and a restart.
 - **A leaked secret:** rotate it at the provider or in the environment; for `ACCESS_TOKEN_SECRET`, rotating signs everyone out, which is the intended effect.
 
 ## 8. After launch (not blocking)
