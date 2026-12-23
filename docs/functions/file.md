@@ -2,9 +2,9 @@
 
 # `/api/v1/file`
 
-Route module: `src/server/modules/file/file.routes.ts` · rate limit: **60/min/IP** (`apiLimiter`)
+Route module: `src/server/modules/file/file.routes.ts` · rate limit: **60/min** (`apiLimiter`)
 
-| Method | Path                   | Guards     | Validated fields | Handler          |
-| ------ | ---------------------- | ---------- | ---------------- | ---------------- |
-| `POST` | `/api/v1/file`         | `UserAuth` | n/a              | `uploadFunction` |
-| `POST` | `/api/v1/file/destroy` | `UserAuth` | n/a              | `removeFunction` |
+| Method | Path                   | Guards                      | Validated fields | Handler          |
+| ------ | ---------------------- | --------------------------- | ---------------- | ---------------- |
+| `POST` | `/api/v1/file`         | `UserAuth`                  | n/a              | `uploadFunction` |
+| `POST` | `/api/v1/file/destroy` | `UserAuth`, `UserAgentAuth` | n/a              | `removeFunction` |

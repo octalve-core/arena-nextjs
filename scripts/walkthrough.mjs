@@ -16,6 +16,7 @@
 //   --fast        iteration loop: keep the servers up between runs and empty the tables instead of dropping the
 //                 database. NEVER used for the final run.
 import { spawn, spawnSync } from "node:child_process";
+import { X509Certificate } from "node:crypto";
 import fs from "node:fs";
 import path from "node:path";
 
@@ -184,7 +185,17 @@ if (!serversUp) {
 	await freePort(APP_PORT);
 	await freePort(MOCK_PORT);
 	await freePort(MOCK_TLS_PORT);
-	if (!fs.existsSync(path.join(CERTS, "cert.pem"))) {
+	// the stand-in's certificate lasts 30 days: make a new one when there is none, or it has run out or is about to
+	let certUsable = false;
+	try {
+		const cert = new X509Certificate(
+			fs.readFileSync(path.join(CERTS, "cert.pem"))
+		);
+		certUsable = Date.parse(cert.validTo) - Date.now() > 24 * 60 * 60 * 1000;
+	} catch {
+		// no certificate yet
+	}
+	if (!certUsable) {
 		fs.mkdirSync(CERTS, { recursive: true });
 		const made = spawnSync(
 			"openssl",

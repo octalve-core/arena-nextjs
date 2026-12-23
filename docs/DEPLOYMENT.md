@@ -105,7 +105,7 @@ Going from report-only to enforce: deploy in `report-only`, use every payment wi
 
 ## Client IP and rate limiting
 
-The API rate-limits per client IP (60/120/300 requests per minute by mount, see [functions/](functions/index.md)). The IP comes from, in order: `cf-connecting-ip` / `x-vercel-forwarded-for` (set by the edge), then the **Nth entry from the right** of `X-Forwarded-For` (`TRUSTED_PROXY_HOPS`, default 1), then `x-real-ip`. The left-most entry is client-supplied and is deliberately ignored, otherwise anyone could rotate it to dodge the limiter. If you run **two** proxies (e.g. CDN + load balancer) set `TRUSTED_PROXY_HOPS=2`.
+The API limits calls per signed-in person, and per client IP for anyone else (60/120/300 requests per minute by mount, see [functions/](functions/index.md)). The IP comes from, in order: `cf-connecting-ip` / `x-vercel-forwarded-for` (set by the edge), then the **Nth entry from the right** of `X-Forwarded-For` (`TRUSTED_PROXY_HOPS`, default 1), then `x-real-ip`. The left-most entry is client-supplied and is deliberately ignored, otherwise anyone could rotate it to dodge the limiter. If you run **two** proxies (e.g. CDN + load balancer) set `TRUSTED_PROXY_HOPS=2`.
 
 Request bodies are capped (1 MB for JSON/urlencoded, 25 MB for multipart uploads); larger requests get `413`.
 
@@ -119,4 +119,4 @@ Email templates are read from disk at runtime; `next.config.ts` (`outputFileTrac
 
 ## Security headers
 
-Pages get `X-Content-Type-Options`, `Referrer-Policy`, `X-Frame-Options: SAMEORIGIN`, `Permissions-Policy` and (production) HSTS; the API adds `no-store`, `nosniff` and permissive CORS (`*`, same as the legacy server). There is **no Content-Security-Policy** yet because the payment widgets inject scripts and frames; see open-items.
+Pages get `X-Content-Type-Options`, `Referrer-Policy`, `X-Frame-Options: SAMEORIGIN`, `Permissions-Policy` and (production) HSTS; the API adds `no-store`, `nosniff` and permissive CORS (`*`, same as the legacy server). A Content-Security-Policy is sent in report-only mode because the payment widgets inject scripts and frames; see [Content-Security-Policy](#content-security-policy).

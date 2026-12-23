@@ -2,12 +2,12 @@
 
 # `/api/v1/transactions`
 
-Route module: `src/server/modules/transactions/transactions.routes.ts` · rate limit: **120/min/IP** (`apiLimiterDouble`)
+Route module: `src/server/modules/transactions/transactions.routes.ts` · rate limit: **120/min** (`apiLimiterDouble`)
 
 | Method  | Path                                              | Guards                      | Validated fields   | Handler                      |
 | ------- | ------------------------------------------------- | --------------------------- | ------------------ | ---------------------------- |
 | `POST`  | `/api/v1/transactions`                            | `UserAuth`, `UserAgentAuth` | `user`, `category` | `addUserTransaction`         |
-| `PUT`   | `/api/v1/transactions`                            | `UserAuth`, `UserActive`    | `id`               | `deleteMultipleTransaction`  |
+| `PUT`   | `/api/v1/transactions`                            | `UserAuth`, `UserAgentAuth` | `id`               | `deleteMultipleTransaction`  |
 | `GET`   | `/api/v1/transactions`                            | `UserAuth`                  | `type`             | `getTransactions`            |
 | `PUT`   | `/api/v1/transactions/mark-delete`                | `UserAuth`, `UserAgentAuth` | `id`               | `deleteMultipleTransaction`  |
 | `PUT`   | `/api/v1/transactions/mark-success`               | `UserAuth`, `UserAgentAuth` | `id`               | `successMultipleTransaction` |
@@ -16,7 +16,7 @@ Route module: `src/server/modules/transactions/transactions.routes.ts` · rate l
 | `GET`   | `/api/v1/transactions/data`                       | `UserAuth`, `UserAgentAuth` | n/a                | `getDataTransactions`        |
 | `POST`  | `/api/v1/transactions/manage-transactions`        | `UserAuth`, `UserAgentAuth` | n/a                | `findTransactionsStat`       |
 | `GET`   | `/api/v1/transactions/manage-transactions`        | `UserAuth`, `UserAgentAuth` | n/a                | `getTransactionsStat`        |
-| `PUT`   | `/api/v1/transactions/:id`                        | `UserAuth`                  | n/a                | `deleteTransaction`          |
+| `PUT`   | `/api/v1/transactions/:id`                        | `UserAuth`, `UserAgentAuth` | n/a                | `deleteTransaction`          |
 | `POST`  | `/api/v1/transactions/manage-transaction-webhook` | public                      | n/a                | `manageTransactionWebhook`   |
 | `PUT`   | `/api/v1/transactions/:id/mark-delete`            | `UserAuth`, `UserAgentAuth` | n/a                | `deleteTransaction`          |
 | `PUT`   | `/api/v1/transactions/:id/mark-success`           | `UserAuth`, `UserAgentAuth` | n/a                | `successTransaction`         |
