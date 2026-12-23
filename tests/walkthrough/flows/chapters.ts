@@ -20,6 +20,18 @@ export async function closeSuccess(
 	return text;
 }
 
+/** A purchase nobody has confirmed yet: the app says so instead of "success"; read it, close it. */
+export async function closePending(wt: Walkthrough): Promise<void> {
+	const dialog = wt.page
+		.getByRole("dialog")
+		.filter({ hasText: /pending confirmation/i });
+	await expect(dialog).toBeVisible();
+	const text = await wt.read(dialog.locator("p").first());
+	expect(text).toMatch(/do not buy it again/i);
+	await wt.click(dialog.getByRole("button", { name: "close", exact: true }));
+	await expect(dialog).toBeHidden();
+}
+
 /** The app answers a refused action with an "Error" dialog; read it, close it. */
 export async function closeError(
 	wt: Walkthrough,
@@ -549,7 +561,7 @@ export async function userBuysTroubledAirtime(wt: Walkthrough): Promise<void> {
 							.last()
 							.getByRole("button", { name: "Go back" })
 					);
-				} else await closeSuccess(wt);
+				} else await closePending(wt); // the provider has not finished these
 				await expect(page.getByRole("dialog")).toBeHidden();
 			}
 		);

@@ -995,3 +995,96 @@ describe("the provider's late status change (webhook)", () => {
 		expect(tunde().available).toBe(10_000);
 	});
 });
+
+describe("a purchase nobody could confirm (ISS-0069, ISS-0070)", () => {
+	// paid when it was bought, pending, with the commission held back until somebody knows it was delivered
+	const unconfirmed = (properties: object = {}) =>
+		seedTransaction({
+			status: false,
+			statusText: "pending",
+			charged: true,
+			code: 400,
+			reference: "REF-U",
+			properties: {
+				resData: { code: 400 },
+				commissionDue: {
+					amount: 10,
+					usage: "airtime",
+					description: "airtime purchase",
+				},
+				...properties,
+			},
+		});
+	const act = (handler: string, id: string) =>
+		call(handler, {}, { params: { id } });
+	const commissions = () => s.histories.filter(h => h.title === "commission");
+
+	it("confirming it pays the held commission, once", async () => {
+		const t = unconfirmed();
+		expect((await act("successTransaction", t._id)).status).toBe(200);
+		await act("successTransaction", t._id);
+		expect(tunde().commission).toBe(10);
+		expect(tunde().available).toBe(10_000); // paid when bought
+		expect(commissions()).toHaveLength(1);
+		expect(commissions()[0]).toMatchObject({ amount: 10, balance: 10 });
+		expect(s.transactions[0].properties.commissionDue).toBeUndefined();
+	});
+
+	it("failing it gives the money back and pays no commission", async () => {
+		const t = unconfirmed();
+		await act("failTransaction", t._id);
+		expect(tunde().available).toBe(10_500);
+		expect(tunde().commission).toBeUndefined();
+		expect(commissions()).toHaveLength(0);
+	});
+
+	it("the provider's callback saying it was delivered pays the commission too", async () => {
+		unconfirmed();
+		const data = { reference: "REF-U", code: 200, message: "done" };
+		const raw = JSON.stringify(data);
+		await call(
+			"manageTransactionWebhook",
+			data,
+			{},
+			{
+				rawBody: raw,
+				headers: {
+					"x-webhook-signature": hmacSha512("provider-key", raw),
+				},
+			}
+		);
+		expect(tunde().commission).toBe(10);
+		expect(tunde().available).toBe(10_000);
+	});
+
+	it.each(["successTransaction", "failTransaction", "deleteTransaction"])(
+		"%s is refused while the provider is still being asked",
+		async handler => {
+			const t = unconfirmed({ inFlightUntil: Date.now() + 30_000 });
+			const r = await act(handler, t._id);
+			expect(r.status).toBe(409);
+			expect(error(r).msg).toContain("still being processed");
+			expect(tunde().available).toBe(10_000);
+			expect(s.transactions[0]).toMatchObject({ status: false, charged: true });
+		}
+	);
+
+	it("the bulk actions pass over one that is still being asked about", async () => {
+		const t = unconfirmed({ inFlightUntil: Date.now() + 30_000 });
+		for (const handler of [
+			"failedMultipleTransaction",
+			"successMultipleTransaction",
+			"deleteMultipleTransaction",
+		])
+			await call(handler, { id: [t._id] });
+		expect(s.transactions).toHaveLength(1);
+		expect(s.transactions[0]).toMatchObject({ status: false, charged: true });
+		expect(tunde().available).toBe(10_000);
+	});
+
+	it("once the mark has lapsed (the app never finished), the agent settles it", async () => {
+		const t = unconfirmed({ inFlightUntil: Date.now() - 1 });
+		expect((await act("failTransaction", t._id)).status).toBe(200);
+		expect(tunde().available).toBe(10_500);
+	});
+});

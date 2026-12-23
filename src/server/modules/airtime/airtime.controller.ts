@@ -8,6 +8,7 @@ import {
 import { validationResult } from "express-validator";
 import { numberWithCommas } from "../../lib/api-helpers";
 import { purchaseContextOf } from "../../lib/request-context";
+import { pendingMessage } from "../../services/purchase.service";
 
 import { fieldsOf } from "../../repositories/plain";
 export const buyAirtimePlan = async (req: ApiRequest, res: ApiResponse) => {
@@ -21,20 +22,22 @@ export const buyAirtimePlan = async (req: ApiRequest, res: ApiResponse) => {
 			});
 
 		const { network, amount, phone, pin, type } = req.body;
-		const { transaction, itemId, providerData } = await purchaseAirtime(
-			purchaseContextOf(req),
-			{ network, amount, phone, pin, type },
-			usecase
-		);
+		const { transaction, itemId, providerData, pending } =
+			await purchaseAirtime(
+				purchaseContextOf(req),
+				{ network, amount, phone, pin, type },
+				usecase
+			);
 
+		const bought = `Airtime purchase NGN ${numberWithCommas(
+			Number(amount).toFixed(2)
+		)} for ${phone?.split(" ")?.join("")}`;
 		res.json({
-			msg: `Airtime purchase NGN ${numberWithCommas(
-				Number(amount).toFixed(2)
-			)} for ${phone?.split(" ")?.join("")} was successful`,
+			msg: pending ? pendingMessage(bought) : `${bought} was successful`,
 			data:
 				req?.userAuth === "api"
 					? {
-							code: providerData?.data?.code ? providerData?.data?.code : 200,
+							code: pending ? 400 : providerData?.data?.code || 200,
 							reference: itemId,
 							description: transaction?.description,
 							type: transaction?.type,
@@ -60,7 +63,7 @@ export const generateAirtimePin = async (req: ApiRequest, res: ApiResponse) => {
 			});
 
 		const { name, network, amount, quantity, pin } = req?.body;
-		const { transaction, itemId, providerData, total } =
+		const { transaction, itemId, providerData, total, pending } =
 			await purchaseAirtimePin(purchaseContextOf(req), {
 				name,
 				network,
@@ -69,14 +72,15 @@ export const generateAirtimePin = async (req: ApiRequest, res: ApiResponse) => {
 				pin,
 			});
 
+		const bought = `${network} Airtime pin purchase of NGN ${numberWithCommas(
+			Number(total).toFixed(2)
+		)} for quantity: ${quantity}`;
 		res.json({
-			msg: `${network} Airtime pin purchase of NGN ${numberWithCommas(
-				Number(total).toFixed(2)
-			)} for quantity: ${quantity} successful`,
+			msg: pending ? pendingMessage(bought) : `${bought} successful`,
 			data:
 				req?.userAuth === "api"
 					? {
-							code: providerData?.data?.code || 200,
+							code: pending ? 400 : providerData?.data?.code || 200,
 							data_pin: providerData?.data_pin,
 							reference: itemId,
 							description: transaction?.description,

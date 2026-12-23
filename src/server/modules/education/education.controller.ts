@@ -2,6 +2,7 @@ import type { ApiRequest, ApiResponse } from "../../http/types";
 import { purchaseEducation } from "./education.service";
 import { requireService } from "../../services/purchase.service";
 import { purchaseContextOf } from "../../lib/request-context";
+import { pendingMessage } from "../../services/purchase.service";
 import { ServiceError, respondServiceError } from "../../lib/service-error";
 import { validationResult } from "express-validator";
 import { ErrorResponse, numberWithCommas } from "../../lib/api-helpers";
@@ -22,21 +23,22 @@ export const buyEducationPlan = async (req: ApiRequest, res: ApiResponse) => {
 			});
 
 		const { type, numberOfPin, subType, jambID, pin } = req?.body;
-		const { transaction, itemId, providerData, unitPrice } =
+		const { transaction, itemId, providerData, pending, unitPrice } =
 			await purchaseEducation(
 				purchaseContextOf(req),
 				{ type, numberOfPin, subType, jambID, pin },
 				usecase
 			);
 
+		const bought = `${type} Education purchase NGN ${numberWithCommas(
+			Number(unitPrice).toFixed(2)
+		)} for ${numberOfPin} pin(s)`;
 		res.json({
-			msg: `${type} Education purchase NGN ${numberWithCommas(
-				Number(unitPrice).toFixed(2)
-			)} for ${numberOfPin} pin(s) was successful`,
+			msg: pending ? pendingMessage(bought) : `${bought} was successful`,
 			data:
 				req?.userAuth === "api"
 					? {
-							code: providerData?.data?.code ? providerData?.data?.code : 200,
+							code: pending ? 400 : providerData?.data?.code || 200,
 							data_pin: transaction?.properties?.data_pin,
 							reference: itemId,
 							description: transaction?.description,

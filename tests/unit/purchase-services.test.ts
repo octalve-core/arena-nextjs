@@ -215,6 +215,7 @@ const refuseAtProvider = () =>
 	s.axiosPost.mockRejectedValue({
 		message: "Request failed",
 		response: {
+			status: 422,
 			data: {
 				code: 422,
 				error: [{ msg: "Number barred", param: "honourworld" }],
@@ -387,6 +388,18 @@ describe("data bundle", () => {
 			expect(s.wallets.referrer.referral).toBe(100 + 30 + 30);
 		});
 
+		it("pays nothing for a purchase nobody has confirmed, which keeps its margin", async () => {
+			s.axiosPost.mockRejectedValue({ code: "ECONNRESET" });
+			const r = await buy();
+			expect(r.status).toBe(200);
+			expect(s.wallets.referrer.referral).toBe(100);
+			expect(s.transactions[0]).toMatchObject({
+				status: false,
+				charged: true,
+				profit: 170, // price 300, the provider's 130
+			});
+		});
+
 		it("pays nothing when bonuses are off or are for wallet funding", async () => {
 			s.usecase[0].referralBonusType = "wallet";
 			await buy();
@@ -482,7 +495,10 @@ describe("electricity bill", () => {
 	});
 
 	it("a provider refusal answers with code 300 when the provider gave none", async () => {
-		s.axiosPost.mockRejectedValue({ message: "boom", response: { data: {} } });
+		s.axiosPost.mockRejectedValue({
+			message: "boom",
+			response: { status: 400, data: {} },
+		});
 		const r = await buy();
 		expect(r.status).toBe(400);
 		expect(r.body.code).toBe(300);
@@ -490,11 +506,15 @@ describe("electricity bill", () => {
 		expect(s.transactions[0]).toMatchObject({ status: false, code: 300 });
 	});
 
-	it("when the commission cannot be recorded nobody is charged: balances restored, records removed", async () => {
+	it("when the commission cannot be recorded, the delivered purchase stays pending: never refunded", async () => {
 		s.failHistorySaveAt = 2;
 		const r = await buy();
-		expect(r.status).toBe(500);
-		untouched();
+		expect(r.status).toBe(200);
+		expect(r.body.msg).toContain("is pending confirmation");
+		expect(s.wallets.u1.available).toBeLessThan(10_000);
+		expect(s.wallets.u1.commission).toBe(50);
+		expect(s.transactions).toHaveLength(1);
+		expect(s.transactions[0]).toMatchObject({ status: false, charged: true });
 	});
 });
 

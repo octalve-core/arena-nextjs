@@ -1,6 +1,7 @@
 import axios from "axios";
 import { toast } from "react-toastify";
 import { returnErrors } from "../Reducer/ErrorReducer";
+import { outcomeUnknown, purchaseAttempt } from "../../lib/purchase-attempt";
 import {
 	ADD_AIRTIME,
 	ADD_AIRTIME_CONVERTER,
@@ -344,9 +345,20 @@ export const getServicesHistory = (type?, data?) => async (dispatch?) => {
 	}
 };
 
+const UNCONFIRMED_PURCHASE =
+	"We could not confirm that purchase. Check your transaction history before buying it again.";
+
 export const buyServices = (type?, data?) => async (dispatch?) => {
+	// ISS-0071: the same key until there is a clear answer, so pressing again after a lost one is not a second purchase
+	const attempt = purchaseAttempt(type, data);
 	try {
-		let res = await axios.post(`/api/v1/${type}/buy`, { ...data });
+		let res = await axios.post(
+			`/api/v1/${type}/buy`,
+			{ ...data },
+			{ headers: { "Idempotency-Key": attempt.key } }
+		);
+		attempt.end();
+		const replayed = res?.headers?.["idempotency-replayed"] === "true";
 
 		dispatch({
 			type:
@@ -369,11 +381,20 @@ export const buyServices = (type?, data?) => async (dispatch?) => {
 		dispatch(getWalletHistory("wallet"));
 		dispatch(getWalletHistory("commission"));
 		// toast.success(res?.data?.msg);
-		dispatch({ type: SET_SUCCESS, payload: res?.data?.msg });
+		dispatch({
+			type: SET_SUCCESS,
+			payload: replayed
+				? `Already done, you were not charged again: ${res?.data?.msg}`
+				: res?.data?.msg,
+			// paid for, but nobody has confirmed it yet
+			pending: res?.data?.data?.status === false,
+		});
 	} catch (err) {
-		if (err) console.log({ err });
 		if (err) console.log(err?.response ? err?.response?.data : err?.message);
 		let error = err.response?.data?.error;
+		if (outcomeUnknown(err))
+			error = [{ msg: UNCONFIRMED_PURCHASE, param: "purchase" }];
+		else attempt.end();
 		if (error) dispatch(returnErrors({ error, status: err?.response?.status }));
 		// error.forEach(error =>
 		// 	error?.param

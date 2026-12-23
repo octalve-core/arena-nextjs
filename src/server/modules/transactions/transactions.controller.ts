@@ -1,4 +1,5 @@
-import { isCharged } from "../../lib/transaction-money";
+import { isCharged, isInFlight } from "../../lib/transaction-money";
+import { log } from "../../lib/logger";
 import type { ApiRequest, ApiResponse, NextFn } from "../../http/types";
 import {
 	applyProviderUpdate,
@@ -274,6 +275,15 @@ export const addUserTransaction = async (req: ApiRequest, res: ApiResponse) => {
 	}
 };
 
+/** A purchase the provider is still being asked about is not settled by hand. */
+const stillProcessing = (res: ApiResponse) =>
+	ErrorResponse(
+		res,
+		409,
+		"This purchase is still being processed, try again in a minute",
+		"status"
+	);
+
 export const deleteTransaction = async (req: ApiRequest, res: ApiResponse) => {
 	try {
 		if (req?.userDomain === "test")
@@ -299,6 +309,7 @@ export const deleteTransaction = async (req: ApiRequest, res: ApiResponse) => {
 		if (req?.user?.privilege !== "agent")
 			if (findTrans?.user?.toString() !== req?.user?._id?.toString())
 				return ErrorResponse(res, 404, "Transaction not found", "id");
+		if (isInFlight(findTrans)) return stillProcessing(res);
 		if (findTrans?.status) {
 			if (req?.user?.privilege !== "agent")
 				return ErrorResponse(
@@ -419,6 +430,7 @@ export const failTransaction = async (req: ApiRequest, res: ApiResponse) => {
 		if (req?.user?.privilege !== "agent")
 			if (findTrans?.user?.toString() !== req?.user?._id?.toString())
 				return ErrorResponse(res, 404, "Transaction not found", "id");
+		if (isInFlight(findTrans)) return stillProcessing(res);
 
 		if (!findTrans?.status) {
 			if (findTrans?.properties?.resData?.code === 300)
@@ -533,6 +545,7 @@ export const successTransaction = async (req: ApiRequest, res: ApiResponse) => {
 		if (req?.user?.privilege !== "agent")
 			if (findTrans?.user?.toString() !== req?.user?._id?.toString())
 				return ErrorResponse(res, 404, "Transaction not found", "id");
+		if (isInFlight(findTrans)) return stillProcessing(res);
 		if (findTrans?.status) {
 			if (findTrans?.properties?.resData?.code === 200)
 				return ErrorResponse(
@@ -967,10 +980,14 @@ export const manageTransactionWebhook = async (
 		const providerKey = process.env?.PROVIDER_API_KEY;
 		let hash = providerKey ? hmacSha512(providerKey, rawBodyOf(req)) : "";
 		let data = req?.body;
-		console.log({ data }, "webhook-transaction");
 		if (!signatureValid(hash, req.headers["x-webhook-signature"])) {
 			return ErrorResponse(res, 400, "Invalid signature");
 		}
+		// which order and how it ended, never its token or PINs (ISS-0072)
+		log("info", "provider.webhook", {
+			reference: data?.reference,
+			code: data?.code,
+		});
 		let findTrans = await transactionRepository.findByReference(
 			data?.reference
 		);
