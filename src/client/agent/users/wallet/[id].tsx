@@ -6,6 +6,7 @@ import { EmptyComponent, Loader } from "../../../utils";
 import moment from "moment";
 import { WalletDetails } from "../../../components/Wallets";
 import { MainPaginate, MainRanger } from "../../../components/Transactions";
+import { customerTitle } from "../../../lib/person";
 
 const UserWallet = () => {
 	const { users, setStateName, manageUserActiveness } = useContext(GlobalState),
@@ -13,16 +14,15 @@ const UserWallet = () => {
 		params = useParams(),
 		[getSearch] = useSearchParams();
 
+	const title = customerTitle(
+		"wallet history",
+		users?.all_users?.find(item => item?._id === params?.step),
+		getSearch?.get("name")
+	);
 	useEffect(() => {
-		setStateName(
-			`${
-				getSearch?.get("name")
-					? getSearch?.get("name")?.split("_")?.join(" ")
-					: ""
-			}'s wallet history`
-		);
+		setStateName(title);
 		// eslint-disable-next-line react-hooks/exhaustive-deps
-	}, []);
+	}, [title]);
 
 	useEffect(() => {
 		let getUserDetails = async () => {

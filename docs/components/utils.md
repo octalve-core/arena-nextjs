@@ -6,4 +6,4 @@ Shared UI helpers (buttons, loaders, image upload, OTP input).
 
 | File                         | Lines |
 | ---------------------------- | ----- |
-| `src/client/utils/index.tsx` | 211   |
+| `src/client/utils/index.tsx` | 221   |

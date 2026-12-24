@@ -3,6 +3,7 @@ import { Container } from "reactstrap";
 import { GlobalState } from "../../store/Context";
 import moment from "moment";
 import { MainPaginate, MainRanger } from "../../components/Transactions";
+import { timesLabel } from "../../lib/count";
 
 const Provider = () => {
 	let { setStateName, stat, getProviderStat } = useContext(GlobalState);
@@ -133,32 +134,28 @@ let MainProviderStatData = ({ state, factor }: any) => {
 								{nairaSign}{" "}
 								{numberWithCommas(Number(item?.monnifyTotal).toFixed(2))}
 								<span className="d-none d-md-inline ps-md-2 textTrunc">
-									({numberWithCommas(item?.monnifyCount)} time
-									{item?.monnifyCount !== 1 ? "s" : ""})
+									({timesLabel(item?.monnifyCount)})
 								</span>
 							</div>
 							<div className="col textTrunc fontReduce3 textTrunc2 my-auto">
 								{nairaSign}{" "}
 								{numberWithCommas(Number(item?.flutterTotal).toFixed(2))}
 								<span className="d-none d-md-inline ps-md-2 textTrunc">
-									({numberWithCommas(item?.flutterCount)} time
-									{item?.flutterCount !== 1 ? "s" : ""})
+									({timesLabel(item?.flutterCount)})
 								</span>
 							</div>
 							<div className="col textTrunc fontReduce3 textTrunc2 my-auto">
 								{nairaSign}{" "}
 								{numberWithCommas(Number(item?.paystackTotal).toFixed(2))}
 								<span className="d-none d-md-inline ps-md-2 textTrunc">
-									({numberWithCommas(item?.paystackCount)} time
-									{item?.paystackCount !== 1 ? "s" : ""})
+									({timesLabel(item?.paystackCount)})
 								</span>
 							</div>
 							<div className="col textTrunc fontReduce3 textTrunc2 my-auto">
 								{nairaSign}{" "}
 								{numberWithCommas(Number(item?.manualTotal).toFixed(2))}
 								<span className="d-none d-md-inline ps-md-2 textTrunc">
-									({numberWithCommas(item?.manualCount)} time
-									{item?.manualCount !== 1 ? "s" : ""})
+									({timesLabel(item?.manualCount)})
 								</span>
 							</div>
 						</div>
@@ -176,14 +173,9 @@ let MainProviderStatData = ({ state, factor }: any) => {
 						)}
 						<span className="d-none d-md-inline ps-md-2 textTrunc">
 							(
-							{numberWithCommas(
+							{timesLabel(
 								state?.reduce((ac, i) => (ac += Number(i?.monnifyCount)), 0)
-							)}{" "}
-							time
-							{state?.reduce((ac, i) => (ac += Number(i?.monnifyCount)), 0) !==
-							1
-								? "s"
-								: ""}
+							)}
 							)
 						</span>
 					</div>
@@ -196,14 +188,9 @@ let MainProviderStatData = ({ state, factor }: any) => {
 						)}
 						<span className="d-none d-md-inline ps-md-2 textTrunc">
 							(
-							{numberWithCommas(
+							{timesLabel(
 								state?.reduce((ac, i) => (ac += Number(i?.flutterCount)), 0)
-							)}{" "}
-							time
-							{state?.reduce((ac, i) => (ac += Number(i?.flutterCount)), 0) !==
-							1
-								? "s"
-								: ""}
+							)}
 							)
 						</span>
 					</div>
@@ -216,14 +203,9 @@ let MainProviderStatData = ({ state, factor }: any) => {
 						)}
 						<span className="d-none d-md-inline ps-md-2 textTrunc">
 							(
-							{numberWithCommas(
+							{timesLabel(
 								state?.reduce((ac, i) => (ac += Number(i?.paystackCount)), 0)
-							)}{" "}
-							time
-							{state?.reduce((ac, i) => (ac += Number(i?.paystackCount)), 0) !==
-							1
-								? "s"
-								: ""}
+							)}
 							)
 						</span>
 					</div>
@@ -236,13 +218,9 @@ let MainProviderStatData = ({ state, factor }: any) => {
 						)}
 						<span className="d-none d-md-inline ps-md-2 textTrunc">
 							(
-							{numberWithCommas(
+							{timesLabel(
 								state?.reduce((ac, i) => (ac += Number(i?.manualCount)), 0)
-							)}{" "}
-							time
-							{state?.reduce((ac, i) => (ac += Number(i?.manualCount)), 0) !== 1
-								? "s"
-								: ""}
+							)}
 							)
 						</span>
 					</div>

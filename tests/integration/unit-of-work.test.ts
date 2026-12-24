@@ -20,6 +20,7 @@ type Repos = {
 	walletHistoryRepository: typeof import("@/server/repositories/wallet-history.repository").walletHistoryRepository;
 	transactionRepository: typeof import("@/server/repositories/transaction.repository").transactionRepository;
 	pendingHistoryRepository: typeof import("@/server/repositories/pending-history.repository").pendingHistoryRepository;
+	airtimeConverterRepository: typeof import("@/server/repositories/airtime-converter.repository").airtimeConverterRepository;
 };
 let repos: Repos;
 let inTransaction: typeof import("@/server/lib/transaction").inTransaction;
@@ -50,6 +51,7 @@ beforeAll(async () => {
 		...(await import("@/server/repositories/wallet-history.repository")),
 		...(await import("@/server/repositories/transaction.repository")),
 		...(await import("@/server/repositories/pending-history.repository")),
+		...(await import("@/server/repositories/airtime-converter.repository")),
 	};
 	purchase = await import("@/server/services/purchase.service");
 	transactions =
@@ -419,6 +421,37 @@ describe("an airtime-to-cash conversion paid into the wallet", () => {
 		expect((await Conversion.findById(conversion._id)).status).toBe(false);
 	});
 
+	it("a declined request is not paid (ISS-0030)", async () => {
+		const conversion = await ask();
+		const id = String(conversion._id);
+		await repos.airtimeConverterRepository.decline(id, "no airtime");
+		await expect(
+			converter.completeConversion(ctx(bola, "live"), id)
+		).rejects.toThrow("Conversion already declined");
+		expect((await walletOf(ada)).available).toBe(1000);
+		expect((await counts()).histories).toBe(0);
+		expect((await Conversion.findById(id)).statusText).toBe("declined");
+	});
+
+	it("completing and declining at the same moment give one answer, and pay only if completed", async () => {
+		for (let round = 0; round < 5; round++) {
+			const before = (await walletOf(ada)).available;
+			const id = String((await ask())._id);
+			const [completing, declining] = await Promise.allSettled([
+				converter.completeConversion(ctx(bola, "live"), id),
+				repos.airtimeConverterRepository.decline(id, "no airtime"),
+			]);
+			const declined =
+				declining.status === "fulfilled" && declining.value !== null;
+			const paid = completing.status === "fulfilled";
+			expect(paid).not.toBe(declined);
+			expect((await walletOf(ada)).available).toBe(before + (paid ? 800 : 0));
+			expect((await Conversion.findById(id)).statusText).toBe(
+				paid ? "delivered" : "declined"
+			);
+		}
+	});
+
 	it("completing twice at the same moment pays once", async () => {
 		const conversion = await ask();
 		const done = await Promise.allSettled([
@@ -427,6 +460,40 @@ describe("an airtime-to-cash conversion paid into the wallet", () => {
 		]);
 		expect(done.filter(r => r.status === "fulfilled")).toHaveLength(1);
 		expect((await walletOf(ada)).available).toBe(1800);
+	});
+});
+
+describe("an exam PIN the agent records by hand (ISS-0029)", () => {
+	it("is charged at the price stored for the person's own privilege", async () => {
+		const Plan = await dataModel("education-plan");
+		const Pin = await dataModel("education-pin");
+		await Pin.deleteMany({});
+		await Plan.deleteMany({});
+		const plan = await Plan.create({
+			type: "WAEC",
+			price: "600",
+			resellerPrice: "550",
+			topuserPrice: "500",
+			domain: "live",
+			enabler: "enable",
+		});
+		await Pin.create({ type: plan._id, pin: "PIN-1", domain: "live" });
+		await User.updateOne({ _id: ada }, { privilege: "reseller" });
+
+		const agent = ctx(bola, "live");
+		await transactions.recordManualTransaction(
+			{ ...agent, user: { ...agent.user, privilege: "agent" } },
+			{
+				category: "education",
+				type: String(plan._id),
+				numberOfPin: 1,
+				user: String(ada),
+			} as any,
+			() => true
+		);
+
+		expect((await walletOf(ada)).available).toBe(450);
+		expect((await Transaction.findOne({ user: ada })).amount).toBe(550);
 	});
 });
 

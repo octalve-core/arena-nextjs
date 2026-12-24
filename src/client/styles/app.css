@@ -435,6 +435,42 @@ body {
 	-webkit-line-clamp: 5;
 }
 
+/*
+ * A table is a `.bland` header over rows of equal columns. A phone cannot hold the words of five or six of them, so
+ * the table scrolls sideways and every column keeps a readable width (90px holds a phone or meter number; longer
+ * text ends in "…"). Rows keep in line because the width comes from the number of columns, never from their text.
+ * Rows that stack on a phone (`d-block`) are left alone (ISS-0078).
+ */
+@media screen and (width <= 767.99px) {
+	@supports selector(:has(*)) {
+		:has(> .bland) {
+			overflow-x: auto;
+		}
+		.bland:has(> .col),
+		.bland ~ .row:not(.d-block):has(> .col),
+		.bland ~ .row > .row:not(.d-block):has(> .col) {
+			display: grid;
+			grid-auto-flow: column;
+			grid-auto-columns: minmax(90px, 1fr);
+			width: min-content;
+			min-width: 100%;
+		}
+		.bland > .col,
+		.bland ~ .row > .col,
+		.bland ~ .row > .row > .col {
+			padding-inline: 3px;
+		}
+		/* one line, then "…": a clamped second line would show through the cell's own padding, over the row's border.
+		   Cells made for two lines keep them. */
+		.bland ~ .row > .col.textTrunc:not(.textTrunc2, :has(*)),
+		.bland ~ .row > .row > .col.textTrunc:not(.textTrunc2, :has(*)) {
+			display: block;
+			white-space: nowrap;
+			text-overflow: ellipsis;
+		}
+	}
+}
+
 .loaded {
 	color: var(--gold);
 	background: rgba(252, 249, 187, 0.5);

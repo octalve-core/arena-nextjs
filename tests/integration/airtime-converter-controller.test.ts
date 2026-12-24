@@ -512,4 +512,23 @@ describe("declining a conversion (declinedUpdate)", () => {
 		r = await decline(declined._id);
 		expect(r.body.error[0].msg).toBe("Conversion already declined");
 	});
+
+	it("does not overwrite an answer given while it was being declined (ISS-0030)", async () => {
+		const ada = await person();
+		const done = await conversion(ada, {
+			status: true,
+			statusText: "delivered",
+		});
+		const { airtimeConverterRepository: repo } =
+			await import("@/server/repositories/airtime-converter.repository");
+		// what the handler read a moment before it was completed
+		const stale = vi
+			.spyOn(repo, "findById")
+			.mockResolvedValueOnce({ status: false, statusText: "pending" } as any);
+		const r = await decline(done._id);
+		stale.mockRestore();
+		expect(r.status).toBe(400);
+		expect(r.body.error[0].msg).toBe("Conversion already completed");
+		expect((await Conversion.findById(done._id)).statusText).toBe("delivered");
+	});
 });

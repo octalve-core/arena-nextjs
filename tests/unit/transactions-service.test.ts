@@ -391,6 +391,30 @@ describe("recording a purchase that happened outside the app", () => {
 			expect(tunde().available).toBe(3_000);
 		});
 
+		it("charges the person's own price, not the one of the agent entering it (ISS-0029)", async () => {
+			s.educationPlan = {
+				...s.educationPlan,
+				resellerPrice: "3300",
+				topuserPrice: "3200",
+			};
+			const charged = async (privilege: string) => {
+				s.users.tunde.privilege = privilege;
+				const before = tunde().available;
+				expect((await education(1)).status).toBe(200);
+				return before - tunde().available;
+			};
+			expect(await charged("reseller")).toBe(3_300);
+			expect(await charged("topuser")).toBe(3_200);
+			expect(await charged("user")).toBe(3_500);
+		});
+
+		it("falls back to the plain price when the agent set none for that privilege", async () => {
+			s.educationPlan = { ...s.educationPlan, resellerPrice: "" };
+			s.users.tunde.privilege = "reseller";
+			expect((await education(1)).status).toBe(200);
+			expect(tunde().available).toBe(6_500);
+		});
+
 		it("two requests at once for the same PINs: one gets them", async () => {
 			const results = await Promise.all([education(2), education(2)]);
 			expect(results.map(r => r.status).sort()).toEqual([200, 400]);

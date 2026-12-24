@@ -291,6 +291,13 @@ export function coreRecordsContract(world: () => CoreWorld) {
 			});
 			expect(await repo().complete(done._id)).toBeNull();
 			expect(await repo().complete(nobody)).toBeNull();
+			// an answered request takes no second answer, whichever the first was
+			expect(await repo().complete(declined._id)).toBeNull();
+			expect(await repo().decline(declined._id, "again")).toBeNull();
+			expect(await repo().decline(done._id, "too late")).toBeNull();
+			expect(await repo().findById(done._id)).toMatchObject({
+				statusText: "delivered",
+			});
 			const back = await repo().reopen(done._id, "pending");
 			expect(back).toMatchObject({ status: true, statusText: "delivered" });
 			expect(await repo().findById(done._id)).toMatchObject({
