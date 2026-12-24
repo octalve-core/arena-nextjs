@@ -48,6 +48,17 @@ test.describe("public pages (client-rendered)", () => {
 		});
 	}
 
+	test("a signed-out visitor on a members' page is asked to sign in (ISS-0074)", async ({
+		page,
+	}) => {
+		for (const path of ["/dashboard", "/transactions", "/users/profile/abc"]) {
+			await page.goto(path);
+			await expect(page, path).toHaveURL(/\/login/, { timeout: 30_000 });
+			await expect(page.locator('input[name="password"]')).toBeVisible();
+			await expect(page.getByText("Oh No!")).toBeHidden();
+		}
+	});
+
 	test("unknown page shows the 'Oh No!' error page", async ({ page }) => {
 		await page.goto("/definitely-not-a-page");
 		await expect(page.getByText("Oh No!")).toBeVisible({ timeout: 15_000 });

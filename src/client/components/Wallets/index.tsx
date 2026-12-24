@@ -1990,7 +1990,7 @@ export const BonusCommission = ({ type, general }: any) => {
 			</div>
 			<div className="bland2 row mx-0">
 				{currentItems?.length === 0 ? (
-					<EmptyComponent subtitle={`${type} list is empty`} />
+					<EmptyComponent subtitle={`${type || "commission"} list is empty`} />
 				) : (
 					currentItems?.map((item, index) => (
 						<div key={index} className="row mx-0 py-3 px-0">

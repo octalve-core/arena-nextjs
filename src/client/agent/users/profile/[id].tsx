@@ -6,6 +6,7 @@ import { GlobalState } from "../../../store/Context";
 const user = "/Assets/avatar3.png";
 import { Buttons } from "../../../utils";
 import { ModalComponents } from "../../../components";
+import { customerTitle } from "../../../lib/person";
 
 const UserProfile = () => {
 	const {
@@ -25,16 +26,15 @@ const UserProfile = () => {
 		[getSearch] = useSearchParams(),
 		[isOpen, setIsOpen] = useState<any>(false);
 
+	const title = customerTitle(
+		"profile",
+		users?.all_users?.find(item => item?._id === params?.step),
+		getSearch?.get("name")
+	);
 	useEffect(() => {
-		setStateName(
-			`${
-				getSearch?.get("name")
-					? getSearch?.get("name")?.split("_")?.join(" ")
-					: ""
-			}'s profile`
-		);
+		setStateName(title);
 		// eslint-disable-next-line react-hooks/exhaustive-deps
-	}, []);
+	}, [title]);
 
 	useEffect(() => {
 		users?.all_users?.map(item => item?._id === params?.step && setState(item));

@@ -18,6 +18,15 @@ import { historySerial } from "../wallet/wallet.service";
 const completed = () =>
 	new ServiceError(400, "Conversion already completed", "status");
 
+const declined = () =>
+	new ServiceError(400, "Conversion already declined", "status");
+
+/** Which answer got there first, for a request that could not be claimed. */
+export const alreadyAnswered = async (id: unknown) =>
+	(await airtimeConverterRepository.findById(id))?.statusText === "declined"
+		? declined()
+		: completed();
+
 export interface CompletedConversion {
 	/** what went into the wallet; 0 when the customer is paid by bank transfer */
 	credited: number;
@@ -31,6 +40,8 @@ export async function completeConversion(
 	const conversion = await airtimeConverterRepository.findById(id);
 	if (!conversion) throw new ServiceError(404, "Updated data not found", "id");
 	if (conversion.status) throw completed();
+	// the customer was told no: paying now would contradict that (ISS-0030)
+	if (conversion.statusText === "declined") throw declined();
 
 	const intoWallet = conversion.credit_mode === "wallet";
 	let amount = 0;
@@ -63,7 +74,7 @@ export async function completeConversion(
 	// all. Of two completions at the same moment only one gets the conversion back from the claim.
 	await inTransaction(async () => {
 		const claimed = await airtimeConverterRepository.complete(conversion._id);
-		if (!claimed) throw completed();
+		if (!claimed) throw await alreadyAnswered(conversion._id);
 		if (!intoWallet) return;
 		const after = await walletRepository.credit(
 			conversion.user,

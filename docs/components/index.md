@@ -4,15 +4,15 @@
 
 | Folder                        | Files | Lines | Purpose                                                                                                                                                                                       |
 | ----------------------------- | ----- | ----- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| [`agent`](agent.md)           | 42    | 5409  | Agent/admin pages (users, wallets, transactions, controls, administration).                                                                                                                   |
-| [`components`](components.md) | 45    | 17789 | Feature components used by the page folders (dashboards, products, wallets, transactions, settings) plus layout (Header, Sidebar, Footer).                                                    |
+| [`agent`](agent.md)           | 42    | 5346  | Agent/admin pages (users, wallets, transactions, controls, administration).                                                                                                                   |
+| [`components`](components.md) | 45    | 17799 | Feature components used by the page folders (dashboards, products, wallets, transactions, settings) plus layout (Header, Sidebar, Footer).                                                    |
 | [`guest`](guest.md)           | 21    | 5123  | Guest (signed-out) marketing/auth screens (landing variants `home-one`…`home-seven`, login, register, activate, contact, …).                                                                  |
-| [`lib`](lib.md)               | 8     | 288   | Framework glue: react-router compatibility layer (`router.tsx`), preloader.                                                                                                                   |
+| [`lib`](lib.md)               | 9     | 318   | Framework glue: react-router compatibility layer (`router.tsx`), preloader.                                                                                                                   |
 | [`portal`](portal.md)         | 19    | 257   | Signed-in user pages; most are one-line wrappers around `components/`.                                                                                                                        |
-| [`shell`](shell.md)           | 8     | 696   | App shell: `AppHost` (mounts the app from the root layout), `App` (providers), `Landing` (server-rendered `/`), role-based routing (`Routes`, `PageRender`) and the generated `pageRegistry`. |
+| [`shell`](shell.md)           | 9     | 724   | App shell: `AppHost` (mounts the app from the root layout), `App` (providers), `Landing` (server-rendered `/`), role-based routing (`Routes`, `PageRender`) and the generated `pageRegistry`. |
 | [`store`](store.md)           | 23    | 5688  | Redux store, reducers, action creators, `GlobalState` context (`Context.tsx`), axios `Config.ts`.                                                                                             |
-| [`styles`](styles.md)         | 3     | 988   | Global CSS (Tailwind entry `index.css`, app styles, sidebar).                                                                                                                                 |
-| [`utils`](utils.md)           | 1     | 211   | Shared UI helpers (buttons, loaders, image upload, OTP input).                                                                                                                                |
+| [`styles`](styles.md)         | 3     | 1024  | Global CSS (Tailwind entry `index.css`, app styles, sidebar).                                                                                                                                 |
+| [`utils`](utils.md)           | 1     | 221   | Shared UI helpers (buttons, loaders, image upload, OTP input).                                                                                                                                |
 
 Server-side structure: see [functions/](../functions/index.md) (routes) and
 `src/server/{modules,models,middleware,lib,http}`. Code used by both sides: `src/shared`

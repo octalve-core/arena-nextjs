@@ -750,6 +750,7 @@ const ConverterHistory = () => {
 										<button
 											type="button"
 											onClick={() => setIsUpdate(item)}
+											disabled={isAnswered(item)}
 											aria-label={`Mark conversion ${item?.item_id} as done`}
 											title="Mark as done"
 											className="btn  btn-success2 text-capitalize p-1 p-md-2 w-100 fontReduce2"
@@ -759,6 +760,7 @@ const ConverterHistory = () => {
 										<button
 											type="button"
 											onClick={() => setIsDecline(item)}
+											disabled={isAnswered(item)}
 											aria-label={`Decline conversion ${item?.item_id}`}
 											title="Decline conversion"
 											className="btn  btn-danger2 text-capitalize p-1 p-md-2 w-100 fontReduce2"
@@ -943,6 +945,10 @@ const ConverterHistory = () => {
 		</>
 	);
 };
+
+/** Completed or declined: the server takes no second answer (ISS-0030). */
+const isAnswered = (item: any) =>
+	Boolean(item?.status) || item?.statusText === "declined";
 
 let ReturnAmountView = ({ isView }: any) => {
 	let [re, setRe] = useState<any>(0),

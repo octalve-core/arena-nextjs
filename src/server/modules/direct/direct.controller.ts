@@ -5,6 +5,7 @@ import { ErrorResponse } from "../../lib/api-helpers";
 import { educationRepository } from "../../repositories/education.repository";
 
 import { fieldsOf } from "../../repositories/plain";
+import { educationPriceFor } from "../education/education.service";
 export const getEducationTypes = async (req: ApiRequest, res: ApiResponse) => {
 	try {
 		let errors = validationResult(req);
@@ -29,18 +30,10 @@ export const getEducationTypes = async (req: ApiRequest, res: ApiResponse) => {
 				};
 				returnedData?.push(datum);
 			} else {
-				let reD: any = { ...fieldsOf(totalEducation?.[d]) },
-					price = totalEducation?.[d]?.price;
-				if (!req?.user?.isAdmin) {
-					if (req?.user?.privilege === "reseller")
-						price =
-							totalEducation?.[d]?.resellerPrice || totalEducation?.[d]?.price;
-					if (req?.user?.privilege === "topuser")
-						price =
-							totalEducation?.[d]?.topuserPrice || totalEducation?.[d]?.price;
-				}
-				reD = { ...reD, price };
-				returnedData?.push(reD);
+				const price = req?.user?.isAdmin
+					? totalEducation?.[d]?.price
+					: educationPriceFor(req?.user?.privilege, totalEducation?.[d]);
+				returnedData?.push({ ...fieldsOf(totalEducation?.[d]), price });
 			}
 		}
 		if (returnedData?.length === 0)

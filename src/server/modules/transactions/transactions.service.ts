@@ -4,6 +4,7 @@ import { ServiceError } from "../../lib/service-error";
 import { configRepository } from "../../repositories/config.repository";
 import { dataPlanRepository } from "../../repositories/data-plan.repository";
 import { educationRepository } from "../../repositories/education.repository";
+import { educationPriceFor } from "../education/education.service";
 import { transactionRepository } from "../../repositories/transaction.repository";
 import { userRepository } from "../../repositories/user.repository";
 import { walletHistoryRepository } from "../../repositories/wallet-history.repository";
@@ -315,14 +316,8 @@ async function planFor(
 			"education"
 		);
 	const stock = await educationRepository.findUnsoldPins(type, ctx.domain);
-	// as before, the price follows the AGENT's privilege and the plan's `reseller_price` (the plan stores
-	// `resellerPrice`, so that branch never finds a value and the plain price applies: see ISS-0029)
-	const unit =
-		ctx.user?.privilege === "user"
-			? Number(plan?.price)
-			: plan?.reseller_price
-				? Number(plan?.reseller_price)
-				: Number(plan?.price);
+	// the price of the person being charged, not of the agent entering it (ISS-0029)
+	const unit = Number(educationPriceFor(person?.privilege, plan));
 	if (count > stock.length)
 		throw new ServiceError(400, "", undefined, [
 			{
