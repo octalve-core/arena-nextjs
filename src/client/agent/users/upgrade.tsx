@@ -5,7 +5,7 @@ const icon1 = "/Assets/Analythics.png";
 const icon2 = "/Assets/%D0%A1oding.png";
 const icon3 = "/Assets/Money.png";
 import { GlobalState } from "../../store/Context";
-import { Buttons, EmptyComponent } from "../../utils";
+import { Buttons, EmptyComponent, TableScroll } from "../../utils";
 const user = "/Assets/avatar3.png";
 import moment from "moment";
 import { BiCog } from "react-icons/bi";
@@ -18,6 +18,7 @@ const UpgradeMain = () => {
 		setStateName("upgrade list");
 		// eslint-disable-next-line react-hooks/exhaustive-deps
 	}, []);
+	// `|| 0`: the store's formatter renders nothing for zero (ISS-0077)
 	let upgradeArr = [
 		{
 			icon: icon1,
@@ -34,7 +35,7 @@ const UpgradeMain = () => {
 				? numberWithCommas(
 						upgrade?.upgrade?.filter(item => item?.statusText === "approved")
 							?.length
-					)
+					) || 0
 				: 0,
 			color: "linear-gradient(90deg, #D88ADA 16.14%, #CA64FB 101.45%)",
 		},
@@ -45,7 +46,7 @@ const UpgradeMain = () => {
 				? numberWithCommas(
 						upgrade?.upgrade?.filter(item => item?.statusText === "declined")
 							?.length
-					)
+					) || 0
 				: 0,
 			color: "linear-gradient(96.86deg, #F4EA75 18.88%, #F7BA5E 125.77%)",
 		},
@@ -114,84 +115,86 @@ export const UserListOne = () => {
 
 	return (
 		<div className="pb-5 my-5">
-			<div className="bland row mx-0 py-3 text-capitalize">
-				<div className="col textTrunc text-uppercase fontReduce fw-bold Lexend">
-					Name
+			<TableScroll label="Upgrade requests">
+				<div className="bland row mx-0 py-3 text-capitalize">
+					<div className="col textTrunc text-uppercase fontReduce fw-bold Lexend">
+						Name
+					</div>
+					<div className="col textTrunc text-uppercase fontReduce fw-bold Lexend">
+						date
+					</div>
+					<div className="col textTrunc text-uppercase fontReduce fw-bold Lexend">
+						Email
+					</div>
+					<div className="col textTrunc text-uppercase fontReduce fw-bold Lexend">
+						privilege
+					</div>
+					<div className="col textTrunc text-uppercase fontReduce fw-bold Lexend">
+						wants to be
+					</div>
+					<div className="col textTrunc text-uppercase fontReduce fw-bold Lexend">
+						status
+					</div>
+					<div className="col textTrunc text-uppercase fontReduce fw-bold Lexend text-center">
+						Action
+					</div>
 				</div>
-				<div className="col textTrunc text-uppercase fontReduce fw-bold Lexend">
-					date
-				</div>
-				<div className="col textTrunc text-uppercase fontReduce fw-bold Lexend">
-					Email
-				</div>
-				<div className="col textTrunc text-uppercase fontReduce fw-bold Lexend">
-					privilege
-				</div>
-				<div className="col textTrunc text-uppercase fontReduce fw-bold Lexend">
-					wants to be
-				</div>
-				<div className="col textTrunc text-uppercase fontReduce fw-bold Lexend">
-					status
-				</div>
-				<div className="col textTrunc text-uppercase fontReduce fw-bold Lexend text-center">
-					Action
-				</div>
-			</div>
-			<div className="bland2 row mx-0">
-				{data?.length === 0 ? (
-					<EmptyComponent subtitle={"Request list is empty"} />
-				) : (
-					data?.map((item, index) => (
-						<div key={index} className="row mx-0 p-3 border-bottom">
-							<div className="col fontReduce2 textTrunc my-auto">
-								<div className="d-flex align-items-center w-100">
-									<img
-										src={item?.user?.avatar ? item?.user?.avatar?.url : user}
-										alt="User"
-										className="img-fluid rounded-circle d-none d-md-flex imgFluid"
-										style={{
-											height: "3rem",
-											width: "3rem",
-										}}
-									/>
-									<span className="fontInherit my-0 ps-0 ps-md-1 textTrunc textTrunc2 fontReduce w-100">
-										{item?.user?.lastName} {item?.user?.firstName}
-									</span>
+				<div className="bland2 row mx-0">
+					{data?.length === 0 ? (
+						<EmptyComponent subtitle={"Request list is empty"} />
+					) : (
+						data?.map((item, index) => (
+							<div key={index} className="row mx-0 p-3 border-bottom">
+								<div className="col fontReduce2 textTrunc my-auto">
+									<div className="d-flex align-items-center w-100">
+										<img
+											src={item?.user?.avatar ? item?.user?.avatar?.url : user}
+											alt="User"
+											className="img-fluid rounded-circle d-none d-md-flex imgFluid"
+											style={{
+												height: "3rem",
+												width: "3rem",
+											}}
+										/>
+										<span className="fontInherit my-0 ps-0 ps-md-1 textTrunc textTrunc2 fontReduce w-100">
+											{item?.user?.lastName} {item?.user?.firstName}
+										</span>
+									</div>
+								</div>
+								<div className="col fontReduce2 textTrunc my-auto ">
+									{moment(item?.createdAt).format("L")}
+								</div>
+								<div className="col fontReduce2 textTrunc my-auto ">
+									{item?.user?.email}
+								</div>
+								<div className="col fontReduce2 textTrunc my-auto  text-capitalize">
+									{item?.user?.privilege}
+								</div>
+								{/* what is being asked for: the agent charges a fee by approving, so it must be on screen */}
+								<div className="col fontReduce2 textTrunc my-auto  text-capitalize">
+									{item?.privilege}
+								</div>
+								<div className="col fontReduce2 textTrunc my-auto  text-capitalize">
+									{item?.statusText}
+								</div>
+								<div className="col fontReduce2 textTrunc my-auto text-center">
+									{!item?.status && (
+										<IconButton
+											label={`Answer ${item?.user?.lastName} ${item?.user?.firstName}'s ${item?.privilege} request`}
+											onClick={() => {
+												setMainUser(item);
+												toggle();
+											}}
+										>
+											<BiCog className="iconDash" aria-hidden="true" />
+										</IconButton>
+									)}
 								</div>
 							</div>
-							<div className="col fontReduce2 textTrunc my-auto ">
-								{moment(item?.createdAt).format("L")}
-							</div>
-							<div className="col fontReduce2 textTrunc my-auto ">
-								{item?.user?.email}
-							</div>
-							<div className="col fontReduce2 textTrunc my-auto  text-capitalize">
-								{item?.user?.privilege}
-							</div>
-							{/* what is being asked for: the agent charges a fee by approving, so it must be on screen */}
-							<div className="col fontReduce2 textTrunc my-auto  text-capitalize">
-								{item?.privilege}
-							</div>
-							<div className="col fontReduce2 textTrunc my-auto  text-capitalize">
-								{item?.statusText}
-							</div>
-							<div className="col fontReduce2 textTrunc my-auto text-center">
-								{!item?.status && (
-									<IconButton
-										label={`Answer ${item?.user?.lastName} ${item?.user?.firstName}'s ${item?.privilege} request`}
-										onClick={() => {
-											setMainUser(item);
-											toggle();
-										}}
-									>
-										<BiCog className="iconDash" aria-hidden="true" />
-									</IconButton>
-								)}
-							</div>
-						</div>
-					))
-				)}
-			</div>
+						))
+					)}
+				</div>
+			</TableScroll>
 			<ModalComponents
 				title={`${mainUser?.user?.lastName} ${mainUser?.user?.firstName}'s request to become a ${mainUser?.privilege}`}
 				isOpen={isOpen}

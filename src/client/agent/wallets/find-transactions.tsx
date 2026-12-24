@@ -5,6 +5,7 @@ import moment from "moment";
 import { Buttons } from "../../utils";
 import { ModalComponents } from "../../components";
 import { MainPaginate, MainRanger } from "../../components/Transactions";
+import { timesLabel } from "../../lib/count";
 
 const FindTransactions = () => {
 	let { setStateName, stat } = useContext(GlobalState);
@@ -290,8 +291,7 @@ let MainFindTransactionsStatData = ({ state, factor }: any) => {
 								{numberWithCommas(Number(item?.dataTotal).toFixed(2))}
 							</div>
 							<div className="col textTrunc fontReduce3 textTrunc2 my-auto">
-								({numberWithCommas(item?.dataCount)} time
-								{item?.dataCount !== 1 ? "s" : ""})
+								({timesLabel(item?.dataCount)})
 							</div>
 						</div>
 					))}
@@ -308,13 +308,9 @@ let MainFindTransactionsStatData = ({ state, factor }: any) => {
 						)}
 					</div>
 					<div className="col textTrunc fontReduce fw-bold Lexend">
-						{numberWithCommas(
+						{timesLabel(
 							state?.reduce((ac, i) => (ac += Number(i?.dataCount)), 0)
-						)}{" "}
-						time
-						{state?.reduce((ac, i) => (ac += Number(i?.dataCount)), 0) !== 1
-							? "s"
-							: ""}
+						)}
 					</div>
 				</div>
 				<div className="py-3">

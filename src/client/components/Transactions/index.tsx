@@ -5,7 +5,7 @@ const icon2 = "/Assets/Finance.png";
 const icon3 = "/Assets/Support.png";
 import { ThreeBoxBar } from "../Users";
 import { GlobalState } from "../../store/Context";
-import { Buttons, EmptyComponent } from "../../utils";
+import { Buttons, EmptyComponent, TableScroll } from "../../utils";
 import LoadMore, { BottomTab } from "../LoadMore";
 import { useParams } from "@/client/lib/router";
 import { ModalComponents } from "../DefaultHeader";
@@ -999,191 +999,195 @@ export const TransactionsData = ({
 					/>
 				</div>
 			)}
-			<div className="row mx-0 py-3 bland">
-				<div className="col textTrunc my-auto text-uppercase fontReduce2 fw-bold Lexend">
-					s/n
-				</div>
-				<div className="col textTrunc my-auto text-uppercase fontReduce2 fw-bold Lexend d-none d-md-flex">
-					ID
-				</div>
-				{page === "transactions" && (
+			<TableScroll label="Transactions">
+				<div className="row mx-0 py-3 bland">
 					<div className="col textTrunc my-auto text-uppercase fontReduce2 fw-bold Lexend">
-						type
+						s/n
 					</div>
-				)}
-				<div className="col textTrunc my-auto text-uppercase fontReduce2 fw-bold Lexend">
-					usage
-				</div>
-				<div className="col textTrunc my-auto text-uppercase fontReduce2 fw-bold Lexend">
-					recipient
-				</div>
-				{["Cebizpay", "Teetop Digital"]?.includes(
-					process.env.NEXT_PUBLIC_AGENT_NAME
-				) && (
-					<>
-						{["agent", "reseller"]?.includes(auth?.user?.privilege) && (
-							<div className="col textTrunc my-auto text-uppercase fontReduce2 fw-bold Lexend">
-								channel
-							</div>
-						)}
-					</>
-				)}
-				<div className="col my-auto text-uppercase fontReduce2 fw-bold Lexend d-none d-md-flex">
-					date
-				</div>
-				<div className="col textTrunc my-auto text-uppercase fontReduce2 fw-bold Lexend">
-					amount
-				</div>
-				<div className="col textTrunc my-auto text-uppercase fontReduce2 fw-bold Lexend">
-					status
-				</div>
-			</div>
-			{state?.length === 0 ? (
-				<EmptyComponent subtitle={"User purchase history is empty"} />
-			) : (
-				state?.map((it, i) => (
-					<div
-						key={i}
-						className={`row mx-0 bland2 border-bottom myCursor ${
-							it?.isCheckedFE ? "list-group-item-secondary" : ""
-						}`}
-					>
-						<div className="col my-auto text-capitalize fontReduce3 textTrunc py-3 py-md-4 d-flex w-100 justify-content-evenly align-items-center h-100">
-							<span className="fontInherit">
-								{page !== "dashboard" && (
-									<>
-										{auth?.user?.privilege === "agent" && !it?.status && (
-											<input
-												type={"checkbox"}
-												className="form-control form-check-input myCursor"
-												checked={it?.isCheckedFE}
-												onChange={(e?) => {
-													let update: any = {
-														...it,
-														isCheckedFE: e.target.checked,
-													};
-													setState(
-														state?.map(item =>
-															item?._id === it?._id ? update : item
-														)
-													);
-												}}
-											/>
-										)}
-									</>
-								)}
-							</span>
-							<span className="fontInherit">{i + 1}</span>
+					<div className="col textTrunc my-auto text-uppercase fontReduce2 fw-bold Lexend d-none d-md-flex">
+						ID
+					</div>
+					{page === "transactions" && (
+						<div className="col textTrunc my-auto text-uppercase fontReduce2 fw-bold Lexend">
+							type
 						</div>
+					)}
+					<div className="col textTrunc my-auto text-uppercase fontReduce2 fw-bold Lexend">
+						usage
+					</div>
+					<div className="col textTrunc my-auto text-uppercase fontReduce2 fw-bold Lexend">
+						recipient
+					</div>
+					{["Cebizpay", "Teetop Digital"]?.includes(
+						process.env.NEXT_PUBLIC_AGENT_NAME
+					) && (
+						<>
+							{["agent", "reseller"]?.includes(auth?.user?.privilege) && (
+								<div className="col textTrunc my-auto text-uppercase fontReduce2 fw-bold Lexend">
+									channel
+								</div>
+							)}
+						</>
+					)}
+					<div className="col my-auto text-uppercase fontReduce2 fw-bold Lexend d-none d-md-flex">
+						date
+					</div>
+					<div className="col textTrunc my-auto text-uppercase fontReduce2 fw-bold Lexend">
+						amount
+					</div>
+					<div className="col textTrunc my-auto text-uppercase fontReduce2 fw-bold Lexend">
+						status
+					</div>
+				</div>
+				{state?.length === 0 ? (
+					<EmptyComponent subtitle={"User purchase history is empty"} />
+				) : (
+					state?.map((it, i) => (
 						<div
-							onClick={() => setThisData(it)}
-							className="col my-auto text-capitalize d-none d-md-flex fontReduce2 textTrunc py-3 py-md-4 "
+							key={i}
+							className={`row mx-0 bland2 border-bottom myCursor ${
+								it?.isCheckedFE ? "list-group-item-secondary" : ""
+							}`}
 						>
-							{it?.item_id}
-						</div>
-						{page === "transactions" && (
+							<div className="col my-auto text-capitalize fontReduce3 textTrunc py-3 py-md-4 d-flex w-100 justify-content-evenly align-items-center h-100">
+								<span className="fontInherit">
+									{page !== "dashboard" && (
+										<>
+											{auth?.user?.privilege === "agent" && !it?.status && (
+												<input
+													type={"checkbox"}
+													className="form-control form-check-input myCursor"
+													checked={it?.isCheckedFE}
+													onChange={(e?) => {
+														let update: any = {
+															...it,
+															isCheckedFE: e.target.checked,
+														};
+														setState(
+															state?.map(item =>
+																item?._id === it?._id ? update : item
+															)
+														);
+													}}
+												/>
+											)}
+										</>
+									)}
+								</span>
+								<span className="fontInherit">{i + 1}</span>
+							</div>
 							<div
 								onClick={() => setThisData(it)}
-								className="col my-auto text-capitalize fontReduce2 textTrunc py-3 py-md-4 "
+								className="col my-auto text-capitalize d-none d-md-flex fontReduce2 textTrunc py-3 py-md-4 "
 							>
-								{it?.type}
+								{it?.item_id}
 							</div>
-						)}
-						<div
-							onClick={() => setThisData(it)}
-							className="col my-auto fontReduce2 textTrunc py-3 py-md-4 "
-						>
-							{it?.type === "cables"
-								? it?.properties?.packagename
+							{page === "transactions" && (
+								<div
+									onClick={() => setThisData(it)}
+									className="col my-auto text-capitalize fontReduce2 textTrunc py-3 py-md-4 "
+								>
+									{it?.type}
+								</div>
+							)}
+							<div
+								onClick={() => setThisData(it)}
+								className="col my-auto fontReduce2 textTrunc py-3 py-md-4 "
+							>
+								{it?.type === "cables"
 									? it?.properties?.packagename
-									: it?.properties?.type
-								: it?.type === "airtime" || it?.type === "airtime_pin"
-									? it?.properties?.network
-									: it?.type === "electricity"
-										? it?.properties?.disco
-										: it?.type === "education"
-											? it?.properties?.type
-											: it?.type === "data"
-												? it?.description
-												: ""}
-						</div>
-
-						<div
-							onClick={() => setThisData(it)}
-							className="col my-auto fontReduce2 textTrunc py-3 py-md-4 "
-						>
-							{it?.type === "cables"
-								? it?.properties?.smartCardNo
-								: it?.type === "electricity"
-									? it?.properties?.meterNo
-									: it?.type === "airtime"
-										? it?.properties?.phone
-										: it?.type === "airtime_pin"
-											? it?.properties?.name_on_card
+										? it?.properties?.packagename
+										: it?.properties?.type
+									: it?.type === "airtime" || it?.type === "airtime_pin"
+										? it?.properties?.network
+										: it?.type === "electricity"
+											? it?.properties?.disco
 											: it?.type === "education"
-												? it?.properties?.numberOfPin
+												? it?.properties?.type
 												: it?.type === "data"
-													? it?.properties?.phone
+													? it?.description
 													: ""}
-						</div>
-						{["Cebizpay", "Teetop Digital"]?.includes(
-							process.env.NEXT_PUBLIC_AGENT_NAME
-						) && (
-							<>
-								{["agent", "reseller"]?.includes(auth?.user?.privilege) && (
-									<div
-										onClick={() => setThisData(it)}
-										className="col my-auto d-none d-md-flex textTrunc py-3 py-md-4 text-uppercase"
-									>
-										{it?.channel}
-									</div>
-								)}
-							</>
-						)}
-						<div
-							onClick={() => setThisData(it)}
-							className="col my-auto d-none d-md-flex textTrunc py-3 py-md-4 "
-						>
-							{moment(it?.createdAt).format("DD/MM/YYYY hh:mm A")}
-						</div>
-						<div
-							onClick={() => setThisData(it)}
-							className={`col my-auto fontReduce2 textTrunc d-flex w-100 text-dark py-3 py-md-4  ${
-								it?.status
-									? "list-group-item-success"
+							</div>
+
+							<div
+								onClick={() => setThisData(it)}
+								className="col my-auto fontReduce2 textTrunc py-3 py-md-4 "
+							>
+								{it?.type === "cables"
+									? it?.properties?.smartCardNo
+									: it?.type === "electricity"
+										? it?.properties?.meterNo
+										: it?.type === "airtime"
+											? it?.properties?.phone
+											: it?.type === "airtime_pin"
+												? it?.properties?.name_on_card
+												: it?.type === "education"
+													? it?.properties?.numberOfPin
+													: it?.type === "data"
+														? it?.properties?.phone
+														: ""}
+							</div>
+							{["Cebizpay", "Teetop Digital"]?.includes(
+								process.env.NEXT_PUBLIC_AGENT_NAME
+							) && (
+								<>
+									{["agent", "reseller"]?.includes(auth?.user?.privilege) && (
+										<div
+											onClick={() => setThisData(it)}
+											className="col my-auto d-none d-md-flex textTrunc py-3 py-md-4 text-uppercase"
+										>
+											{it?.channel}
+										</div>
+									)}
+								</>
+							)}
+							<div
+								onClick={() => setThisData(it)}
+								className="col my-auto d-none d-md-flex textTrunc py-3 py-md-4 "
+							>
+								{moment(it?.createdAt).format("DD/MM/YYYY hh:mm A")}
+							</div>
+							<div
+								onClick={() => setThisData(it)}
+								className={`col my-auto fontReduce2 textTrunc d-flex w-100 text-dark py-3 py-md-4  ${
+									it?.status
+										? "list-group-item-success"
+										: it?.properties?.resData?.code === 400
+											? "list-group-item-warning"
+											: "list-group-item-danger"
+								}`}
+							>
+								<span className="fontInherit d-none d-md-flex me-md-1">
+									{nairaSign}
+								</span>{" "}
+								<span className="fontInherit">
+									{it?.properties?.amount
+										? numberWithCommas(
+												Number(it?.properties?.amount).toFixed(2)
+											)
+										: 0}
+								</span>
+							</div>
+							<div
+								onClick={() => setThisData(it)}
+								className={`col textTrunc fontReduce3 text-uppercase my-auto ${
+									it?.status
+										? "text-success"
+										: it?.properties?.resData?.code === 400
+											? "text-warning"
+											: "text-danger"
+								}`}
+							>
+								{it?.status
+									? "successful"
 									: it?.properties?.resData?.code === 400
-										? "list-group-item-warning"
-										: "list-group-item-danger"
-							}`}
-						>
-							<span className="fontInherit d-none d-md-flex me-md-1">
-								{nairaSign}
-							</span>{" "}
-							<span className="fontInherit">
-								{it?.properties?.amount
-									? numberWithCommas(Number(it?.properties?.amount).toFixed(2))
-									: 0}
-							</span>
+										? "pending"
+										: "failed"}
+							</div>
 						</div>
-						<div
-							onClick={() => setThisData(it)}
-							className={`col textTrunc fontReduce3 text-uppercase my-auto ${
-								it?.status
-									? "text-success"
-									: it?.properties?.resData?.code === 400
-										? "text-warning"
-										: "text-danger"
-							}`}
-						>
-							{it?.status
-								? "successful"
-								: it?.properties?.resData?.code === 400
-									? "pending"
-									: "failed"}
-						</div>
-					</div>
-				))
-			)}
+					))
+				)}
+			</TableScroll>
 		</div>
 	);
 };

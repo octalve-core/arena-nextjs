@@ -4,6 +4,7 @@ import { Container } from "reactstrap";
 import { GlobalState } from "../../store/Context";
 import moment from "moment";
 import { MainPaginate, MainRanger } from "../../components/Transactions";
+import { timesLabel } from "../../lib/count";
 
 const Transactions = () => {
 	let { setStateName, stat, getProviderStat } = useContext(GlobalState);
@@ -144,32 +145,28 @@ let MainTransactionsStatData = ({ state, factor }: any) => {
 								{nairaSign}{" "}
 								{numberWithCommas(Number(item?.dataTotal).toFixed(2))}
 								<span className="d-none d-md-inline ps-md-2 textTrunc">
-									({numberWithCommas(item?.dataCount)} time
-									{item?.dataCount !== 1 ? "s" : ""})
+									({timesLabel(item?.dataCount)})
 								</span>
 							</div>
 							<div className="col textTrunc fontReduce3 textTrunc2 my-auto">
 								{nairaSign}{" "}
 								{numberWithCommas(Number(item?.airtimeTotal).toFixed(2))}
 								<span className="d-none d-md-inline ps-md-2 textTrunc">
-									({numberWithCommas(item?.airtimeCount)} time
-									{item?.airtimeCount !== 1 ? "s" : ""})
+									({timesLabel(item?.airtimeCount)})
 								</span>
 							</div>
 							<div className="col textTrunc fontReduce3 textTrunc2 my-auto">
 								{nairaSign}{" "}
 								{numberWithCommas(Number(item?.cablesTotal).toFixed(2))}
 								<span className="d-none d-md-inline ps-md-2 textTrunc">
-									({numberWithCommas(item?.cablesCount)} time
-									{item?.cablesCount !== 1 ? "s" : ""})
+									({timesLabel(item?.cablesCount)})
 								</span>
 							</div>
 							<div className="col textTrunc fontReduce3 textTrunc2 my-auto">
 								{nairaSign}{" "}
 								{numberWithCommas(Number(item?.electricityTotal).toFixed(2))}
 								<span className="d-none d-md-inline ps-md-2 textTrunc">
-									({numberWithCommas(item?.electricityCount)} time
-									{item?.electricityCount !== 1 ? "s" : ""})
+									({timesLabel(item?.electricityCount)})
 								</span>
 							</div>
 							{/* <div className="col textTrunc fontReduce3 textTrunc2 my-auto">
@@ -185,12 +182,7 @@ let MainTransactionsStatData = ({ state, factor }: any) => {
 									? numberWithCommas(Number(item?.educationTotal).toFixed(2))
 									: "0.00"}
 								<span className="d-none d-md-inline ps-md-2 textTrunc">
-									(
-									{item?.educationCount
-										? numberWithCommas(item?.educationCount)
-										: 0}{" "}
-									time
-									{item?.educationCount !== 1 ? "s" : ""})
+									({timesLabel(item?.educationCount)})
 								</span>
 							</div>
 						</div>
@@ -208,13 +200,9 @@ let MainTransactionsStatData = ({ state, factor }: any) => {
 						)}
 						<span className="d-none d-md-inline ps-md-2 textTrunc">
 							(
-							{numberWithCommas(
+							{timesLabel(
 								state?.reduce((ac, i) => (ac += Number(i?.dataCount)), 0)
-							)}{" "}
-							time
-							{state?.reduce((ac, i) => (ac += Number(i?.dataCount)), 0) !== 1
-								? "s"
-								: ""}
+							)}
 							)
 						</span>
 					</div>
@@ -227,14 +215,9 @@ let MainTransactionsStatData = ({ state, factor }: any) => {
 						)}
 						<span className="d-none d-md-inline ps-md-2 textTrunc">
 							(
-							{numberWithCommas(
+							{timesLabel(
 								state?.reduce((ac, i) => (ac += Number(i?.airtimeCount)), 0)
-							)}{" "}
-							time
-							{state?.reduce((ac, i) => (ac += Number(i?.airtimeCount)), 0) !==
-							1
-								? "s"
-								: ""}
+							)}
 							)
 						</span>
 					</div>
@@ -247,13 +230,9 @@ let MainTransactionsStatData = ({ state, factor }: any) => {
 						)}
 						<span className="d-none d-md-inline ps-md-2 textTrunc">
 							(
-							{numberWithCommas(
+							{timesLabel(
 								state?.reduce((ac, i) => (ac += Number(i?.cablesCount)), 0)
-							)}{" "}
-							time
-							{state?.reduce((ac, i) => (ac += Number(i?.cablesCount)), 0) !== 1
-								? "s"
-								: ""}
+							)}
 							)
 						</span>
 					</div>
@@ -266,16 +245,9 @@ let MainTransactionsStatData = ({ state, factor }: any) => {
 						)}
 						<span className="d-none d-md-inline ps-md-2 textTrunc">
 							(
-							{numberWithCommas(
+							{timesLabel(
 								state?.reduce((ac, i) => (ac += Number(i?.electricityCount)), 0)
-							)}{" "}
-							time
-							{state?.reduce(
-								(ac, i) => (ac += Number(i?.electricityCount)),
-								0
-							) !== 1
-								? "s"
-								: ""}
+							)}
 							)
 						</span>
 					</div>
@@ -312,21 +284,9 @@ let MainTransactionsStatData = ({ state, factor }: any) => {
 							: "0.00"}
 						<span className="d-none d-md-inline ps-md-2 textTrunc">
 							(
-							{state?.reduce((ac, i) => (ac += Number(i?.educationCount)), 0)
-								? numberWithCommas(
-										state?.reduce(
-											(ac, i) => (ac += Number(i?.educationCount)),
-											0
-										)
-									)
-								: 0}{" "}
-							time
-							{state?.reduce(
-								(ac, i) => (ac += Number(i?.educationCount)),
-								0
-							) !== 1
-								? "s"
-								: ""}
+							{timesLabel(
+								state?.reduce((ac, i) => (ac += Number(i?.educationCount)), 0)
+							)}
 							)
 						</span>
 					</div>
