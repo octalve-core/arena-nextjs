@@ -1068,7 +1068,7 @@ const TransferHistory = ({ setThisData, thisData }: any) => {
 							<div className="col textTrunc my-auto  d-none d-md-flex">
 								{moment(item?.createdAt).format("DD/MM/YYYY")}
 							</div>
-							<div className="col textTrunc my-auto  d-none d-md-flex">
+							<div className="col textTrunc my-auto  d-none d-md-block">
 								{item?.reference}
 							</div>
 							<div className="col textTrunc my-auto">

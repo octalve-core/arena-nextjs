@@ -88,7 +88,8 @@ const Wallets = () => {
 							{auth?.user?.privilege === "agent" && (
 								<div>
 									<h4 className="h6 fw-bold mb-5">
-										{process.env.NEXT_PUBLIC_PROVIDER_NAME} balance: {nairaSign}{" "}
+										{process.env.NEXT_PUBLIC_PROVIDER_NAME || "Provider"}{" "}
+										balance: {nairaSign}{" "}
 										{wallet?.provider_balance?.available
 											? numberWithCommas(
 													Number(wallet?.provider_balance?.available).toFixed(2)
@@ -1995,7 +1996,7 @@ export const BonusCommission = ({ type, general }: any) => {
 					currentItems?.map((item, index) => (
 						<div key={index} className="row mx-0 py-3 px-0">
 							<div className="col textTrunc fontReduce2 my-auto d-none d-md-flex">
-								{moment(item?.createdAt).format("L hh:mm A")}
+								{moment(item?.createdAt).format("DD/MM/YYYY hh:mm A")}
 							</div>
 							<div className="col textTrunc fontReduce2 my-auto textTrunc textTrunc3 d-none d-md-flex">
 								{item?.description}
@@ -2370,7 +2371,7 @@ export const HistoryData = ({ state, search, setSearch, setThisData }: any) => {
 						className="row mx-0 py-3 border-bottom myCursor"
 					>
 						<div className="col my-auto text-capitalize fontReduce2 textTrunc py-3 py-md-4">
-							{i + 1}
+							{itemOffset + i + 1}
 						</div>
 						<div className="col d-none d-md-flex fontReduce2">
 							<div className="d-flex">

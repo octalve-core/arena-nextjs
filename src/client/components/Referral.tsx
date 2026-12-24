@@ -5,6 +5,7 @@ import { Container } from "reactstrap";
 import moment from "moment";
 import { Buttons, EmptyComponent } from "../utils";
 import { BonusCommission } from "./Wallets";
+import { IconButton } from "./icon-button";
 import LoadMore, { BottomTab } from "./LoadMore";
 import { MainPaginate, MainRanger } from "./Transactions";
 import { toast } from "react-toastify";
@@ -12,7 +13,7 @@ import { BiCopy } from "react-icons/bi";
 import { useParams, useNavigate } from "@/client/lib/router";
 
 const MainReferral = () => {
-	let { setStateName, auth, wallet } = useContext(GlobalState),
+	let { setStateName, auth } = useContext(GlobalState),
 		[active, setActive] = useState<any>(0),
 		{ page, id } = useParams(),
 		navigate = useNavigate();
@@ -22,53 +23,34 @@ const MainReferral = () => {
 		// eslint-disable-next-line react-hooks/exhaustive-deps
 	}, []);
 
+	// the first agent has no code: a link without one would sign people up under nobody (ISS-0081)
+	const code = auth?.user?.referralCode;
+	const link = code
+		? `${window.location.origin}/register?referral=${code}`
+		: "";
+	const copyLink = () =>
+		navigator.clipboard.writeText(link).then(
+			() => toast.info("Copied", { autoClose: 2000 }),
+			err => toast.warn(`Could not copy: ${err}`, { autoClose: 2000 })
+		);
+
 	return (
 		<div className="bg-white aboutScreen">
 			<Container className="py-3 py-md-5">
 				<h3 className="h5 Lexend">Referral History</h3>
-				<small>
-					<p
-						// href={`${window?.location?.origin}/register?referral=${auth?.user?.referralCode}`}
-						// target="_blank"
-						className="text-decoration-none text-dark text-lg tw-mt-8 tw-font-bold"
-						// rel="noopener noreferrer"
-					>
-						{/* Referral Code: {auth?.user?.referralCode} */}
-						Referral link:{" "}
-						<span className="tw-text-md tw-font-semibold tw-flex tw-items-center tw-gap-4 tw-p-2 tw-border tw-rounded-md tw-w-fit tw-border-black">
-							{window?.location?.origin}/register?referral=$
-							{auth?.user?.referralCode}{" "}
-							<span
-								className="mt-auto myCursor force-d-flex tw-px-2 tw-border-l tw-border-black"
-								onClick={
-									wallet?.balance?.wallet_id
-										? () => {
-												navigator.clipboard
-													.writeText(
-														`${window?.location?.origin}/register?referral=${auth?.user?.referralCode}`
-													)
-													.then(
-														() => {
-															toast.info("Copied", { autoClose: 2000 });
-														},
-														err => {
-															toast.warn(`Could not copy: ${err}`, {
-																autoClose: 2000,
-															});
-														}
-													);
-											}
-										: null
-								}
-							>
-								<BiCopy />
-							</span>
-						</span>
-					</p>
-				</small>
+				{link && (
+					<small>
+						<p>
+							Referral link: {link}{" "}
+							<IconButton label="Copy the referral link" onClick={copyLink}>
+								<BiCopy aria-hidden="true" />
+							</IconButton>
+						</p>
+					</small>
+				)}
 				{seesAllRecords(auth?.user) && (
 					<Buttons
-						title={"All Referred User"}
+						title={"All referred users"}
 						css="btn-primary1 text-capitalize py-3 px-4 px-lg-5 my-3 ms-auto"
 						width={"w-25 w25"}
 						onClick={() => navigate(`/${page}/${id}/all-referral`)}
@@ -90,7 +72,7 @@ const MainReferral = () => {
 						} rounded-0`}
 						onClick={() => setActive(1)}
 					>
-						Refered User
+						Referred users
 					</button>
 				</div>
 				{active === 1 ? (
@@ -149,7 +131,9 @@ const ReferedUser = () => {
 		<div className="py-5">
 			<MainRanger setRange={setRange} range={range} />
 			<div className="bland row mx-0 py-3 px-0 text-capitalize">
-				<div className="col textTrunc fontReduce fw-bold Lexend">S/N</div>
+				<div className="col textTrunc fontReduce fw-bold Lexend d-none d-md-flex">
+					S/N
+				</div>
 				<div className="col textTrunc fontReduce fw-bold Lexend">date</div>
 				<div className="col textTrunc fontReduce fw-bold Lexend">User</div>
 			</div>
@@ -160,7 +144,7 @@ const ReferedUser = () => {
 					currentItems?.map((item, index) => (
 						<div key={index} className="row mx-0 py-3 px-0">
 							<div className="col textTrunc fontReduce2 my-auto textTrunc textTrunc3 d-none d-md-flex">
-								{index + 1}
+								{itemOffset + index + 1}
 							</div>
 							<div className="col textTrunc fontReduce2 my-auto">
 								{moment(item?.createdAt).format("DD/MM/YYYY hh:mm A")}

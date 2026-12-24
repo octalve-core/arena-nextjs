@@ -708,7 +708,7 @@ const ConverterHistory = () => {
 				<div className="bg-white row mx-0">
 					{currentItems?.map((item, index) => (
 						<div key={index} className="row mx-0 p-3">
-							<div className="col d-none d-md-flex textTrunc my-auto fontReduce2">
+							<div className="col d-none d-md-block textTrunc my-auto fontReduce2">
 								{item?.item_id}
 							</div>
 							<div className="col textTrunc my-auto fontReduce2">

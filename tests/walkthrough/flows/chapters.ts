@@ -1704,14 +1704,14 @@ export async function agentSeesReferrals(wt: Walkthrough): Promise<void> {
 	const { page } = wt;
 	await wt.step(
 		"Referral: everyone who was referred",
-		"On Wallet, my wallet, the agent opens Referral and then All Referred User",
+		"On Wallet, my wallet, the agent opens Referral and then All referred users",
 		async () => {
 			await wt.click(
 				page.getByRole("link", { name: "Wallet", exact: true }).first()
 			);
 			await wt.click(page.getByRole("link", { name: "my wallet" }));
 			await wt.click(page.getByRole("link", { name: /^Referral/ }));
-			await wt.click(page.getByRole("button", { name: "All Referred User" }));
+			await wt.click(page.getByRole("button", { name: "All referred users" }));
 			await expect(page).toHaveURL(/\/wallets\/referral\/all-referral/);
 			await expect(page.locator("main")).toContainText(/referral history/i);
 		}

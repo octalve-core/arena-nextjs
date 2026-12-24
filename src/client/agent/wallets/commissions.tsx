@@ -8,7 +8,7 @@ import LoadMore, { BottomTab } from "../../components/LoadMore";
 const Commissions = () => {
 	let { setStateName, auth } = useContext(GlobalState);
 	useEffect(() => {
-		setStateName("Transactions Commission");
+		setStateName("Commission history");
 		// eslint-disable-next-line react-hooks/exhaustive-deps
 	}, []);
 

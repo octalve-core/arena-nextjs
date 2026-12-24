@@ -160,7 +160,7 @@ export const FundingPreview = ({ id }: any) => {
 					{currentItems?.map((item, index) => (
 						<div key={index} className="row mx-0 py-3 px-0 border-bottom">
 							<div className="col textTrunc fontReduce2 my-auto">
-								{index + 1}
+								{itemOffset + index + 1}
 							</div>
 							<div className="col textTrunc fontReduce2 my-auto textTrunc textTrunc3 d-none d-md-flex">
 								{item?.user?.lastName} {item?.user?.firstName}

@@ -19,51 +19,47 @@ const Users = () => {
 
 export default Users;
 
-export const ThreeBoxBar = ({ list, setSubActive }: any) => {
-	let navigate = useNavigate();
-	return (
-		<>
-			<div className="row mx-0 g-2 g-md-4 py-3 py-md-5">
-				{list?.map((item, index) => (
-					<div
-						onClick={
-							setSubActive
-								? () => {
-										setSubActive(index);
-									}
-								: () => {}
-						}
-						className="col-6 col-md-4 productCard"
-						key={index}
+/**
+ * A row of coloured tiles with a number each. A tile with a `link` goes there; with `setSubActive` it is a button
+ * that picks what the list below shows. `textColor` is for the pale tiles, where white cannot be read.
+ */
+export const ThreeBoxBar = ({ list, subActive, setSubActive }: any) => (
+	<div className="row mx-0 g-2 g-md-4 py-3 py-md-5">
+		{list?.map((item, index) => {
+			const Tile: any = item?.link ? Link : setSubActive ? "button" : "div";
+			const Name: any = Tile === "button" ? "span" : "h3";
+			return (
+				<div className="col-6 col-md-4 productCard" key={index}>
+					<Tile
+						{...(Tile === Link ? { to: item.link } : {})}
+						{...(Tile === "button"
+							? {
+									type: "button",
+									"aria-pressed": subActive === index,
+									onClick: () => setSubActive(index),
+								}
+							: {})}
+						className="row mx-0 p-3 eachProduct rounded20 w-100 h-100 border-0 text-start text-decoration-none"
+						style={{
+							background: item?.color,
+							color: item?.textColor ?? "#fff",
+						}}
 					>
-						{(() => {
-							const Card: any = item?.link ? Link : "div";
-							return (
-								<Card
-									{...(item?.link ? { to: item.link } : {})}
-									className="row mx-0 p-3 eachProduct rounded20 text-white h-100 text-decoration-none"
-									style={{
-										background: item?.color,
-									}}
-								>
-									<div className="col my-auto d-none d-md-flex">
-										<img src={item?.icon} className="img-fluid" alt="Icon" />
-									</div>
-									<div className="col my-auto">
-										<p className="text2 m-0">{item?.number}</p>
-										<h3 className="h6 text-capitalize fontReduce2">
-											{item?.name}
-										</h3>
-									</div>
-								</Card>
-							);
-						})()}
-					</div>
-				))}
-			</div>
-		</>
-	);
-};
+						<span className="col my-auto d-none d-md-flex">
+							<img src={item?.icon} className="img-fluid" alt="" />
+						</span>
+						<span className="col my-auto">
+							<span className="text2 d-block">{item?.number}</span>
+							<Name className="h6 d-block text-capitalize fontReduce2">
+								{item?.name}
+							</Name>
+						</span>
+					</Tile>
+				</div>
+			);
+		})}
+	</div>
+);
 
 export const UserListOne = () => {
 	const { users, numberWithCommas, loadAllUser, getReload, nairaSign } =
@@ -345,10 +341,10 @@ export const UserListOne = () => {
 										: 0}
 								</span>
 							</div>
-							<div className="col fontReduce2 textTrunc my-auto d-none d-md-flex">
+							<div className="col fontReduce2 textTrunc my-auto d-none d-md-block">
 								{item?.email}
 							</div>
-							<div className="col fontReduce2 textTrunc my-auto d-none d-md-flex">
+							<div className="col fontReduce2 textTrunc my-auto d-none d-md-block">
 								{item?.wallet?.wallet_id}
 							</div>
 							<div className="col fontReduce2 textTrunc my-auto text-center">

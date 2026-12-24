@@ -110,7 +110,7 @@ const BonusHistory = () => {
 				currentItems?.map((it, i) => (
 					<div key={i} className="row mx-0 py-3 bland2 myCursor">
 						<div className="col my-auto text-capitalize d-none d-md-flex fontReduce2 textTrunc">
-							{i + 1}
+							{itemOffset + i + 1}
 						</div>
 						<div className="col my-auto text-capitalize textTrunc textTrunc2 fontReduce2">
 							{it?.title}
@@ -130,7 +130,7 @@ const BonusHistory = () => {
 							{it?.amount ? numberWithCommas(Number(it?.amount).toFixed(2)) : 0}
 						</div>
 						<div className="col my-auto d-none d-md-flex fontReduce2 textTrunc">
-							{moment(it?.createdAt).format("L hh:mm A")}
+							{moment(it?.createdAt).format("DD/MM/YYYY hh:mm A")}
 						</div>
 					</div>
 				))

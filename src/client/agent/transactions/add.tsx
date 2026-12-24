@@ -25,7 +25,7 @@ const AddTransaction = () => {
 						add transaction
 					</h3>
 					<small className="text-center Lexend mb-3 d-block">
-						Debit your users' by entering a transaction manually for them.
+						Debit a user by entering a transaction manually for them.
 					</small>
 					<div className="row mx-0 g-3 g-md-4">
 						{categoryArr?.map((item, i) => (

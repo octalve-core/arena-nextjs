@@ -49,6 +49,7 @@ const UsersMain = () => {
 				Number(users?.details?.wallet || users?.wallet || 0).toFixed(2)
 			)}`,
 			color: "linear-gradient(96.86deg, #F4EA75 18.88%, #F7BA5E 125.77%)",
+			textColor: "#000",
 		},
 	];
 	return (

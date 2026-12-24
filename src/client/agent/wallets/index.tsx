@@ -123,7 +123,7 @@ const ManageWallet = () => {
 										onClick={() => {
 											if (item?.link === "debit") toggle();
 										}}
-										className="w-100 d-flex align-items-center justify-content-center text2 myCursor text-decoration-none h-100 eachProduct fontReduceBig textTrunc p-2 p-md-0 py-3 py-md-0 h-100"
+										className="w-100 d-flex align-items-center justify-content-center text2 text-capitalize myCursor text-decoration-none h-100 eachProduct fontReduceBig textTrunc p-2 p-md-0 py-3 py-md-0 h-100"
 										style={{ ...style, border: 0 }}
 									>
 										{label}

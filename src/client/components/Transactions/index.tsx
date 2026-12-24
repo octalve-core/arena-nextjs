@@ -931,6 +931,7 @@ export const TransactionsData = ({
 	setState,
 	type,
 	criteria,
+	offset = 0,
 }: any) => {
 	const { numberWithCommas, manageTransaction, auth, nairaSign } =
 			useContext(GlobalState),
@@ -1075,11 +1076,11 @@ export const TransactionsData = ({
 										</>
 									)}
 								</span>
-								<span className="fontInherit">{i + 1}</span>
+								<span className="fontInherit">{offset + i + 1}</span>
 							</div>
 							<div
 								onClick={() => setThisData(it)}
-								className="col my-auto text-capitalize d-none d-md-flex fontReduce2 textTrunc py-3 py-md-4 "
+								className="col my-auto text-capitalize d-none d-md-block fontReduce2 textTrunc py-3 py-md-4 "
 							>
 								{it?.item_id}
 							</div>
@@ -1195,7 +1196,7 @@ export const TransactionsData = ({
 
 export default TransactionsFolder;
 
-export const TopFolder = ({ active = 0, setSubActive }: any) => {
+export const TopFolder = ({ active = 0, subActive, setSubActive }: any) => {
 	let { setStateName, wallet, numberWithCommas, nairaSignNeutral } =
 		useContext(GlobalState);
 	useEffect(() => {
@@ -1228,6 +1229,7 @@ export const TopFolder = ({ active = 0, setSubActive }: any) => {
 			}`,
 			color:
 				"linear-gradient(96.86deg, rgba(83, 242, 147, 0.8) 18.88%, rgba(158, 255, 0, 0.8) 125.77%)",
+			textColor: "#000",
 		},
 		{
 			icon: icon1,
@@ -1272,6 +1274,7 @@ export const TopFolder = ({ active = 0, setSubActive }: any) => {
 			}`,
 			color:
 				"linear-gradient(96.86deg, rgba(83, 242, 147, 0.8) 18.88%, rgba(158, 255, 0, 0.8) 125.77%)",
+			textColor: "#000",
 		},
 		{
 			icon: icon1,
@@ -1292,6 +1295,7 @@ export const TopFolder = ({ active = 0, setSubActive }: any) => {
 	return (
 		<ThreeBoxBar
 			list={active === 1 ? usersArr2 : usersArr}
+			subActive={subActive}
 			setSubActive={setSubActive}
 		/>
 	);
@@ -1326,6 +1330,7 @@ export let NewPaginate = ({
 				setState={setState}
 				type={type}
 				criteria={criteria}
+				offset={itemOffset}
 			/>
 			<MainPaginate handlePageClick={handlePageClick} pageCount={pageCount} />
 		</>

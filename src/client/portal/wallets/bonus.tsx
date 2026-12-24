@@ -6,7 +6,7 @@ import { BonusCommission } from "../../components/Wallets";
 const Bonus = () => {
 	let { setStateName } = useContext(GlobalState);
 	useEffect(() => {
-		setStateName("Transactions");
+		setStateName("Bonus history");
 		// eslint-disable-next-line react-hooks/exhaustive-deps
 	}, []);
 	return (

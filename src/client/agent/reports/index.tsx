@@ -141,7 +141,7 @@ const ReportDetails = ({ active }: any) => {
 							{item?.description}
 						</div>
 						<div className="col textTrunc my-auto">
-							{moment(item?.createdAt).format("L")}
+							{moment(item?.createdAt).format("DD/MM/YYYY")}
 						</div>
 						<div className="col textTrunc my-auto">{item?.amount}</div>
 						<div className="col textTrunc my-auto text-primary">
@@ -155,7 +155,7 @@ const ReportDetails = ({ active }: any) => {
 					<h4 className="h5 text-uppercase text-primary Lexend fontReduceBig">
 						{active === 2 ? "year" : active === 1 ? "month" : "date"}
 					</h4>
-					<p className="fontReduceMini">{moment().format("L")}</p>
+					<p className="fontReduceMini">{moment().format("DD/MM/YYYY")}</p>
 				</div>
 				<div className="">
 					<h4 className="h5 text-uppercase text-primary Lexend fontReduceBig">

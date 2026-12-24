@@ -102,7 +102,7 @@ export const WalletHistoryList = ({ state }: any) => {
 						className="row mx-0 py-3 bland2 myCursor border-bottom"
 						onClick={() => setThisData(it)}
 					>
-						<div className="col my-auto text-capitalize d-none d-md-flex fontReduce2 textTrunc">
+						<div className="col my-auto text-capitalize d-none d-md-block fontReduce2 textTrunc">
 							{it?.item_id}
 						</div>
 						<div className="col my-auto text-capitalize textTrunc textTrunc2 fontReduce2">
@@ -125,7 +125,7 @@ export const WalletHistoryList = ({ state }: any) => {
 								: 0}
 						</div>
 						<div className="col my-auto d-none d-md-flex fontReduce2 textTrunc">
-							{moment(it?.createdAt).format("L hh:mm A")}
+							{moment(it?.createdAt).format("DD/MM/YYYY hh:mm A")}
 						</div>
 					</div>
 				))
