@@ -1,6 +1,6 @@
 # ISS-0040 — A change to money was several writes with hand-written undo, so a crash or a failed undo could leave it half done
 
-Severity: High · Status: Fixed for the services (funding callbacks in the wallet controller still to do)
+Severity: High · Status: Fixed (the agent's bulk bonus is still undone by hand)
 Affects: purchases, the agent's transaction actions, wallet top-ups and transfers, upgrades, airtime-to-cash, referral bonuses
 Where: `src/server/lib/transaction.ts`, `src/server/repositories/*`, `src/server/services/purchase.service.ts`, `src/server/modules/{transactions,wallet,upgrade,airtime}/*.service.ts`, `src/server/services/referral.service.ts`
 
@@ -24,4 +24,4 @@ A purchase debited the wallet, wrote the transaction, wrote the history and cred
 
 ## Left
 
-The funding handlers in `wallet.controller.ts` (Paystack, Monnify, Flutterwave, card funding) and the agent's bonus to many people.
+The agent's bonus to many people. The funding handlers in `wallet.controller.ts` were finished in [ISS-0041](ISS-0041-a-payment-the-provider-reported-twice-could-be-credited-twice.md).

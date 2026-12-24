@@ -1,6 +1,6 @@
 # ISS-0030 — Approving an upgrade charges the fee twice if it runs twice, and completing an airtime-to-cash conversion pays out twice
 
-Severity: High · Status: Fixed (one behaviour needs the owner's decision, below)
+Severity: High · Status: Fixed
 Affects: `POST /upgrade/:id/approve`, `POST /upgrade/:id/decline`, `PUT /airtime/converter/:id` (mark completed)
 Where: `src/server/modules/upgrade/upgrade.controller.ts` and `src/server/modules/airtime/airtime-converter.controller.ts`, now `upgrade.service.ts`, `airtime-converter.service.ts`, `become-agent.repository.ts`, `airtime-converter.repository.ts`
 
@@ -21,9 +21,9 @@ Where: `src/server/modules/upgrade/upgrade.controller.ts` and `src/server/module
 - A missing fee or an amount that cannot be worked out is refused before anything moves (4). The notification is best effort and never fails or undoes the decision (5). The dead branch is gone (6).
 - Tests: `tests/unit/upgrade-and-converter.test.ts` (18 tests; mutation-checked: dropping a claim condition, the guarded debit, a rollback step or the amount guard each fails a test).
 
-## Needs a decision
+## Decisions
 
-1. **A declined conversion can still be completed and paid.** `declinedUpdate` leaves `status: false`, and completing only checks `status`, so a declined conversion is accepted and the customer is paid after being told it was declined. It was kept as it was. Decision needed: refuse completing a declined conversion (the claim would add `statusText: { $ne: "declined" }`), or keep it as a deliberate way to reverse a decline?
+1. **(Decided and fixed, 2026-12-23: refused.)** **A declined conversion could still be completed and paid.** `declinedUpdate` leaves `status: false`, and completing only checked `status`. Declining was also an unguarded write, so one made while the request was being completed marked a paid request "declined" (point 3 above had been fixed for upgrades only). Both now take only a request that is neither completed nor declined, the answer says which of the two got there first, and the screen disables both buttons on an answered request.
 
 ## Small changes made on the way
 

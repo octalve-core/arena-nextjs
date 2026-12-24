@@ -463,6 +463,40 @@ describe("an airtime-to-cash conversion paid into the wallet", () => {
 	});
 });
 
+describe("an exam PIN the agent records by hand (ISS-0029)", () => {
+	it("is charged at the price stored for the person's own privilege", async () => {
+		const Plan = await dataModel("education-plan");
+		const Pin = await dataModel("education-pin");
+		await Pin.deleteMany({});
+		await Plan.deleteMany({});
+		const plan = await Plan.create({
+			type: "WAEC",
+			price: "600",
+			resellerPrice: "550",
+			topuserPrice: "500",
+			domain: "live",
+			enabler: "enable",
+		});
+		await Pin.create({ type: plan._id, pin: "PIN-1", domain: "live" });
+		await User.updateOne({ _id: ada }, { privilege: "reseller" });
+
+		const agent = ctx(bola, "live");
+		await transactions.recordManualTransaction(
+			{ ...agent, user: { ...agent.user, privilege: "agent" } },
+			{
+				category: "education",
+				type: String(plan._id),
+				numberOfPin: 1,
+				user: String(ada),
+			} as any,
+			() => true
+		);
+
+		expect((await walletOf(ada)).available).toBe(450);
+		expect((await Transaction.findOne({ user: ada })).amount).toBe(550);
+	});
+});
+
 describe("money coming in from a payment provider (ISS-0041)", () => {
 	let funding: typeof import("@/server/modules/wallet/funding.service");
 	beforeAll(async () => {
