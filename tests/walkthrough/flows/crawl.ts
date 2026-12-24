@@ -81,7 +81,7 @@ export function reportUnreached(
 	targets: string[],
 	visited: Set<string>
 ): void {
-	const unreached = targets.filter(t => !visited.has(t) && !wt.opened(t));
+	const unreached = targets.filter(t => !visited.has(t) && !wt.hasOpened(t));
 	if (unreached.length)
 		wt.note(
 			"dead-end",
