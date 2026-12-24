@@ -1,4 +1,5 @@
 import { expect, test } from "@playwright/test";
+import { accessibilityFaults } from "./accessibility";
 
 /**
  * Browser walkthrough that needs no database: the server-rendered landing page,
@@ -30,11 +31,18 @@ test.describe("landing page (server-rendered)", () => {
 		});
 		await expect(page.locator("body")).toContainText(/data|airtime/i);
 		expect(errors, errors.join("\n")).toEqual([]);
+		expect(await accessibilityFaults(page)).toEqual([]);
 	});
 });
 
 test.describe("public pages (client-rendered)", () => {
-	for (const path of ["/login", "/register", "/forget-password"]) {
+	for (const path of [
+		"/login",
+		"/register",
+		"/activate",
+		"/forget-password",
+		"/contact",
+	]) {
 		test(`${path} mounts the form`, async ({ page }) => {
 			const errors: string[] = [];
 			page.on("pageerror", e => errors.push(e.message));
@@ -45,6 +53,7 @@ test.describe("public pages (client-rendered)", () => {
 			});
 			await expect(page.locator("input").first()).toBeVisible();
 			expect(errors, errors.join("\n")).toEqual([]);
+			expect(await accessibilityFaults(page)).toEqual([]);
 		});
 	}
 

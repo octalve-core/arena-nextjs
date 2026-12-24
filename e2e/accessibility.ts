@@ -1,0 +1,15 @@
+import AxeBuilder from "@axe-core/playwright";
+import type { Page } from "@playwright/test";
+
+/** What axe finds wrong with the page as it is now (ISS-0079): one line for each rule broken. */
+export const accessibilityFaults = async (page: Page): Promise<string[]> => {
+	const { violations } = await new AxeBuilder({ page })
+		.exclude("[data-dev-tools]")
+		.analyze();
+	return violations.map(
+		v =>
+			`${new URL(page.url()).pathname}: ${v.id}: ${v.nodes
+				.map(n => n.target.join(" "))
+				.join(" | ")}`
+	);
+};

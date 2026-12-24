@@ -4,6 +4,7 @@ import {
 	type APIRequestContext,
 	type Page,
 } from "@playwright/test";
+import { accessibilityFaults } from "./accessibility";
 
 /**
  * Full walkthrough with a real database. Needs the local Mongo + seeded accounts:
@@ -31,7 +32,7 @@ const login = async (page: Page, email: string) => {
 	await expect(page).toHaveURL(/\/dashboard/, { timeout: 30_000 });
 };
 
-/** Visit pages signed in; fail on uncaught exceptions or the 404 page. */
+/** Visit pages signed in; fail on uncaught exceptions, the 404 page or an accessibility fault. */
 const tour = async (page: Page, paths: string[]) => {
 	const failures: string[] = [];
 	page.on("pageerror", e => failures.push(`${page.url()}: ${e.message}`));
@@ -43,6 +44,7 @@ const tour = async (page: Page, paths: string[]) => {
 		await page.waitForLoadState("networkidle").catch(() => {});
 		if (await page.getByText("Oh No!").isVisible())
 			failures.push(`${path}: rendered the error page`);
+		failures.push(...(await accessibilityFaults(page)));
 	}
 	expect(failures, failures.join("\n")).toEqual([]);
 };
@@ -241,5 +243,60 @@ test.describe("agent screens", () => {
 		await expect
 			.poll(() => table.evaluate(el => el.scrollLeft))
 			.toBeGreaterThan(0);
+	});
+
+	test("keep the whole list when a row is ticked or the list gets shorter (ISS-0080)", async ({
+		page,
+		request,
+	}) => {
+		test.setTimeout(180_000); // room for the wait below
+		const row = (n: number) => ({
+			_id: String(n).padStart(24, "0"),
+			item_id: `T${n}`,
+			type: "airtime",
+			status: false,
+			createdAt: "2026-12-24T09:00:00.000Z",
+			properties: {
+				network: "MTN",
+				amount: 100,
+				mobile_number: `080000000${String(n).padStart(2, "0")}`,
+				resData: { code: 400 },
+			},
+		});
+		const all = Array.from({ length: 25 }, (_, i) => row(i + 1));
+		// the list is the test's own; everything else is the real API
+		await page.route(/\/api\/v1\/transactions\?type=all/, route => {
+			const data = route.request().url().includes("search=")
+				? all.slice(0, 3)
+				: all;
+			return route.fulfill({
+				json: { data, paginate: { total: data.length, limit: 100 } },
+			});
+		});
+		await waitForCallAllowance(page, (await apiSignIn(request, AGENT)).token);
+		await login(page, AGENT);
+		await open(page, "/transactions");
+
+		const rows = page.getByRole("checkbox", { name: /^Select transaction/ });
+		const pages = page.getByRole("button", { name: /^Page \d+$/ });
+		await expect(rows).toHaveCount(10);
+		await expect(pages).toHaveCount(3);
+
+		await rows.first().check();
+		await expect(
+			page.getByRole("button", { name: "fail selected" })
+		).toBeVisible();
+		await expect(pages).toHaveCount(3);
+		expect(await accessibilityFaults(page)).toEqual([]);
+
+		await page.getByRole("button", { name: "Page 3" }).click();
+		await expect(rows).toHaveCount(5);
+		await expect(
+			page.getByRole("checkbox", { name: "Select transaction T25" })
+		).toBeVisible();
+
+		await page.getByPlaceholder("Type here to search").fill("T1");
+		await expect(rows).toHaveCount(3);
+		await expect(pages).toHaveCount(1);
 	});
 });
