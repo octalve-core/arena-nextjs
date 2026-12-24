@@ -104,9 +104,9 @@ const UserProfile = () => {
 								className="rounded-circle img-fluid mx-auto d-block"
 							/>
 							<div className="my-1">
-								<h5 className="Lexend text-center">
+								<h3 className="h5 Lexend text-center">
 									{state?.firstName} {state?.lastName}
-								</h5>
+								</h3>
 							</div>
 						</div>
 					</div>

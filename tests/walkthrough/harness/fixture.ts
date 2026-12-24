@@ -400,6 +400,10 @@ export class Walkthrough {
 	tick(id: string): void {
 		if (coverage.some(i => i.id === id)) this.ticked.add(id);
 	}
+	/** Whether this role has opened the page by any means (a link, a button, a dialog). */
+	opened(route: string): boolean {
+		return this.ticked.has(`page:${this.role}:${route}`);
+	}
 	tickNav(name: string): void {
 		this.tick(`nav:${this.role}:${name}`);
 	}

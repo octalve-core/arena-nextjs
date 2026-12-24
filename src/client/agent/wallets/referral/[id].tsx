@@ -17,7 +17,7 @@ const Referral = () => {
 	return (
 		<div className="bg-white aboutScreen">
 			<Container className="py-3 py-md-5">
-				<h5 className="Lexend">Referral History</h5>
+				<h3 className="h5 Lexend">Referral History</h3>
 				<ReferedUser />{" "}
 			</Container>{" "}
 		</div>

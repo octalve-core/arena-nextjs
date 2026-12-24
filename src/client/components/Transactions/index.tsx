@@ -13,7 +13,7 @@ import { useReactToPrint } from "react-to-print";
 import { Link } from "@/client/lib/router";
 import { FindDetails } from "../../agent/wallets/find-transactions";
 import { NetworkList2 } from "../Products/airtime";
-import ReactPaginate from "react-paginate";
+import { MainPaginate } from "../Pagination";
 
 const TransactionsFolder = ({ active = 0, subActive = 0 }: any) => {
 	return (
@@ -1057,15 +1057,16 @@ export const TransactionsData = ({
 												<input
 													type={"checkbox"}
 													className="form-control form-check-input myCursor"
-													checked={it?.isCheckedFE}
+													aria-label={`Select transaction ${it?.item_id}`}
+													checked={Boolean(it?.isCheckedFE)}
 													onChange={(e?) => {
-														let update: any = {
-															...it,
-															isCheckedFE: e.target.checked,
-														};
-														setState(
-															state?.map(item =>
-																item?._id === it?._id ? update : item
+														const isCheckedFE = e.target.checked;
+														// `state` is one page; the setter holds the whole list (ISS-0080)
+														setState(all =>
+															all?.map(item =>
+																item?._id === it?._id
+																	? { ...item, isCheckedFE }
+																	: item
 															)
 														);
 													}}
@@ -1174,7 +1175,7 @@ export const TransactionsData = ({
 									it?.status
 										? "text-success"
 										: it?.properties?.resData?.code === 400
-											? "text-warning"
+											? "text-pending"
 											: "text-danger"
 								}`}
 							>
@@ -1331,22 +1332,8 @@ export let NewPaginate = ({
 	);
 };
 
-export const MainPaginate = ({ handlePageClick, pageCount }: any) => (
-	<ReactPaginate
-		breakLabel="..."
-		nextLabel=">"
-		onPageChange={handlePageClick}
-		pageRangeDisplayed={5}
-		pageCount={pageCount}
-		previousLabel="<"
-		renderOnZeroPageCount={null}
-		className="list-unstyled d-flex align-items-center justify-content-end py-3"
-		pageClassName="mx-1 p-2 border rounded tex-capitalize text-decoration-none"
-		previousClassName="text-decoration-none d-none"
-		nextClassName="text-decoration-none d-none"
-		activeClassName="list-group-item-primary"
-	/>
-);
+// where the other lists import it from
+export { MainPaginate };
 
 export const MainRanger = ({ range, setRange }: any) => {
 	let rangeArr = [10, 50, 100, 200, 500, 1000];

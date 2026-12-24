@@ -55,7 +55,7 @@ const Activate = () => {
 	return (
 		<DefaultAuthComponent nozoom>
 			<>
-				<h3 className="text-capitalize">OTP</h3>
+				<h2 className="h3 text-capitalize">OTP</h2>
 				<form>
 					<VerifyMail
 						code={code}

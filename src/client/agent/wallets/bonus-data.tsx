@@ -29,7 +29,7 @@ const BonusData = () => {
 	return (
 		<div className="bg-white aboutScreen">
 			<Container className="py-3 py-md-5">
-				<h5 className="Lexend text-capitalize">Data {tabControl[active]}</h5>
+				<h3 className="h5 Lexend text-capitalize">Data {tabControl[active]}</h3>
 				<div className="btn-group w-100 py-3">
 					{tabControl?.map((item, i) => (
 						<button

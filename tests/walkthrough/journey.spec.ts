@@ -365,13 +365,15 @@ test("Data Arena: full walkthrough", async ({ wt }) => {
 			await signIn(wt, OWNER.email, agentPassword);
 		}
 	);
-	{
-		const targets = pagesFor("agent");
-		const visited = new Set<string>();
-		for (const entry of menuFor("agent"))
-			await crawl(wt, { from: entry, targets, avoid: /logout/, visited });
-		reportUnreached(wt, targets, visited);
-	}
+	const agentPages = pagesFor("agent");
+	const agentVisited = new Set<string>();
+	for (const entry of menuFor("agent"))
+		await crawl(wt, {
+			from: entry,
+			targets: agentPages,
+			avoid: /logout/,
+			visited: agentVisited,
+		});
 	await agentFundsCustomer(wt);
 	await wt.step(
 		"Sign out: the agent leaves again",
@@ -556,6 +558,7 @@ test("Data Arena: full walkthrough", async ({ wt }) => {
 	await agentFindsTransactions(wt);
 	await agentManualBank(wt);
 	await agentEditsAndRemovesUser(wt);
+	reportUnreached(wt, agentPages, agentVisited);
 	await wt.step(
 		"Sign out: the agent leaves for the last time",
 		"The agent logs out",

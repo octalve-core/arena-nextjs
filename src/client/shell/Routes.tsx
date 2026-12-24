@@ -98,9 +98,9 @@ const Routers = () => {
 				isHomePath ? (
 					<></>
 				) : (
-					<div className="container py-3">
+					<header className="container py-3">
 						<AppLogo height="30px" />
-					</div>
+					</header>
 				)
 			) : (
 				<Header />

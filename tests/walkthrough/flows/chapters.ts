@@ -541,6 +541,7 @@ export async function userBuysTroubledAirtime(wt: Walkthrough): Promise<void> {
 			`Airtime: N100 to ${phone}, ${label}`,
 			`The customer buys N100 of MTN airtime for ${phone}; ${label}`,
 			async () => {
+				if (refusal) wt.expectFailure(/\/airtime\/buy/, label);
 				await wt.click(page.getByRole("button", { name: "buy airtime" }));
 				const dialog = page.getByRole("dialog");
 				await expect(dialog).toBeVisible();

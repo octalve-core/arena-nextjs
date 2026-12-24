@@ -157,6 +157,11 @@ body {
 	color: #1f7690 !important;
 }
 
+/* the word "pending" in a list: Bootstrap's yellow is 1.5:1 on a row, this is 6.5:1 (5.4:1 on a ticked row) */
+.text-pending {
+	color: #7a5200 !important;
+}
+
 .btn-primary1 {
 	background: var(--main-gradient) !important;
 	color: #fff !important;
@@ -460,14 +465,19 @@ body {
 		.bland ~ .row > .row > .col {
 			padding-inline: 3px;
 		}
-		/* one line, then "…": a clamped second line would show through the cell's own padding, over the row's border.
-		   Cells made for two lines keep them. */
-		.bland ~ .row > .col.textTrunc:not(.textTrunc2, :has(*)),
-		.bland ~ .row > .row > .col.textTrunc:not(.textTrunc2, :has(*)) {
-			display: block;
-			white-space: nowrap;
-			text-overflow: ellipsis;
-		}
+	}
+}
+
+/*
+ * A cell that holds only text is one line that ends in "…". `.textTrunc` alone leaves the next line showing in the
+ * cell's padding (ISS-0078). Cells made for two lines keep them; "…" does not work in a flex cell.
+ */
+@supports selector(:has(*)) {
+	:is(.bland ~ .row, .bland ~ .row > .row)
+		> .col.textTrunc:not(.textTrunc2, .d-flex, .d-md-flex, :has(*)) {
+		display: block;
+		white-space: nowrap;
+		text-overflow: ellipsis;
 	}
 }
 
@@ -672,7 +682,7 @@ body {
 		font-size: 25px;
 	}
 	.textMini2 {
-		font-size: 16px;
+		font-size: 16px !important;
 	}
 	.iconDash {
 		font-size: 20px;

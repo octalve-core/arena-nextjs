@@ -199,7 +199,7 @@ const TVSub = () => {
 					<>
 						{cables?.cable_direct?.[0]?.image ? (
 							<>
-								<h5 className="Lexend mb-3 fontReduceBig">Cable List</h5>
+								<h3 className="h5 Lexend mb-3 fontReduceBig">Cable List</h3>
 								<div className="row mx-0 p-3 bland">
 									<div className="col my-auto textTrunc fontReduce fw-bold Lexend">
 										S/N
@@ -235,7 +235,7 @@ const TVSub = () => {
 							</>
 						) : (
 							<>
-								<h5 className="Lexend mb-3 fontReduceBig">Cable List</h5>
+								<h3 className="h5 Lexend mb-3 fontReduceBig">Cable List</h3>
 								<div className="row mx-0 p-3 bland">
 									<div className="col my-auto textTrunc fontReduce fw-bold Lexend">
 										S/N
@@ -256,7 +256,7 @@ const TVSub = () => {
 								))}
 							</>
 						)}
-						<h5 className="Lexend my-3 fontReduceBig">DStv List</h5>
+						<h3 className="h5 Lexend my-3 fontReduceBig">DStv List</h3>
 						<div className="row mx-0 p-3 bland">
 							<div className="col my-auto textTrunc fontReduce fw-bold Lexend">
 								S/N
@@ -285,7 +285,7 @@ const TVSub = () => {
 								</div>
 							</div>
 						))}
-						<h5 className="Lexend my-3 fontReduceBig">GOtv List</h5>
+						<h3 className="h5 Lexend my-3 fontReduceBig">GOtv List</h3>
 						<div className="row mx-0 p-3 bland">
 							<div className="col my-auto textTrunc fontReduce fw-bold Lexend">
 								S/N
@@ -314,7 +314,7 @@ const TVSub = () => {
 								</div>
 							</div>
 						))}
-						<h5 className="Lexend my-3 fontReduceBig">Startimes List</h5>
+						<h3 className="h5 Lexend my-3 fontReduceBig">Startimes List</h3>
 						<div className="row mx-0 p-3 bland">
 							<div className="col my-auto textTrunc fontReduce fw-bold Lexend">
 								S/N

@@ -27,9 +27,9 @@ const Reports = () => {
 						</div>
 					))}
 				</div>
-				<h4 className="text-capitalize my-3 Lexend">
+				<h3 className="h4 text-capitalize my-3 Lexend">
 					{reportTab[active]} report
-				</h4>
+				</h3>
 				<DailyReport active={active} />
 				<ReportDetails active={active} />
 			</Container>
@@ -152,15 +152,15 @@ const ReportDetails = ({ active }: any) => {
 			</div>
 			<div className="d-inline-flex">
 				<div className="me-3 me-lg-5">
-					<h5 className="text-uppercase text-primary Lexend fontReduceBig">
+					<h4 className="h5 text-uppercase text-primary Lexend fontReduceBig">
 						{active === 2 ? "year" : active === 1 ? "month" : "date"}
-					</h5>
+					</h4>
 					<p className="fontReduceMini">{moment().format("L")}</p>
 				</div>
 				<div className="">
-					<h5 className="text-uppercase text-primary Lexend fontReduceBig">
+					<h4 className="h5 text-uppercase text-primary Lexend fontReduceBig">
 						sales
-					</h5>
+					</h4>
 					<p className="fontReduceMini">NGN 200, 000</p>
 				</div>
 			</div>

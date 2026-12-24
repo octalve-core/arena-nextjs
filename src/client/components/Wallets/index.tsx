@@ -73,7 +73,7 @@ const Wallets = () => {
 					<div className="d-md-flex align-items-center h-100">
 						<div className="px-3 text-dark h-100 py-3 py-md-5 mx-auto">
 							<h3 className="fontReduceBig">Wallet balance</h3>
-							<h1
+							<h4
 								className={`fw-bold text5 textMini ${
 									auth?.user?.privilege === "agent" ? "" : "mb-5"
 								}`}
@@ -84,17 +84,17 @@ const Wallets = () => {
 											Number(wallet?.balance?.available).toFixed(2)
 										)
 									: 0}
-							</h1>
+							</h4>
 							{auth?.user?.privilege === "agent" && (
 								<div>
-									<h6 className="fw-bold mb-5">
+									<h4 className="h6 fw-bold mb-5">
 										{process.env.NEXT_PUBLIC_PROVIDER_NAME} balance: {nairaSign}{" "}
 										{wallet?.provider_balance?.available
 											? numberWithCommas(
 													Number(wallet?.provider_balance?.available).toFixed(2)
 												)
 											: 0}
-									</h6>
+									</h4>
 								</div>
 							)}
 							<div className="row mx-0 w-100 mb-5">
@@ -102,53 +102,53 @@ const Wallets = () => {
 									className="col text-center myCursor"
 									onClick={() => setMoveType("commission")}
 								>
-									<h5 className="fw-bold">
+									<h4 className="h5 fw-bold">
 										{nairaSign}
 										{wallet?.balance?.commission
 											? numberWithCommas(
 													Number(wallet?.balance?.commission).toFixed(2)
 												)
 											: 0}
-									</h5>
+									</h4>
 									<small>Commission</small>
 								</div>
 								<div
 									className="col text-center myCursor"
 									onClick={() => setMoveType("bonus")}
 								>
-									<h5 className="fw-bold">
+									<h4 className="h5 fw-bold">
 										{nairaSign}
 										{wallet?.balance?.bonus
 											? numberWithCommas(
 													Number(wallet?.balance?.bonus).toFixed(2)
 												)
 											: 0}
-									</h5>
+									</h4>
 									<small>Bonus</small>
 								</div>
 								<div
 									className="col text-center myCursor"
 									onClick={() => setMoveType("referral")}
 								>
-									<h5 className="fw-bold">
+									<h4 className="h5 fw-bold">
 										{nairaSign}
 										{wallet?.balance?.referral
 											? numberWithCommas(
 													Number(wallet?.balance?.referral).toFixed(2)
 												)
 											: 0}
-									</h5>
+									</h4>
 									<small>Referral</small>
 								</div>
 								<div className="col text-center">
-									<h5 className="fw-bold">
+									<h4 className="h5 fw-bold">
 										{nairaSign}
 										{wallet?.wallet_details?.purchase
 											? numberWithCommas(
 													Number(wallet?.wallet_details?.purchase).toFixed(2)
 												)
 											: 0}
-									</h5>
+									</h4>
 									<small>Purchase</small>
 								</div>
 							</div>
@@ -231,15 +231,15 @@ const Wallets = () => {
 						className="rounded20 shadow2 p-md-5 p-4 mx-2 mx-md-3 eachProduct myCursor text-dark text-decoration-none text-center"
 					>
 						<div>
-							<h6>Commission</h6>
-							<h5 className="textMini2">
+							<h3 className="h6">Commission</h3>
+							<h4 className="h5 textMini2">
 								{nairaSign}{" "}
 								{wallet?.balance?.commission
 									? numberWithCommas(
 											Number(wallet?.balance?.commission).toFixed(2)
 										)
 									: 0}
-							</h5>
+							</h4>
 						</div>
 					</Link>
 					<Link
@@ -247,13 +247,13 @@ const Wallets = () => {
 						className="rounded20 shadow2 p-md-5 p-4 mx-2 mx-md-3 eachProduct myCursor text-dark text-decoration-none text-center"
 					>
 						<div>
-							<h6>Bonus</h6>
-							<h5 className="textMini2">
+							<h3 className="h6">Bonus</h3>
+							<h4 className="h5 textMini2">
 								{nairaSign}{" "}
 								{wallet?.balance?.bonus
 									? numberWithCommas(Number(wallet?.balance?.bonus).toFixed(2))
 									: 0}
-							</h5>
+							</h4>
 						</div>
 					</Link>
 					<Link
@@ -261,15 +261,15 @@ const Wallets = () => {
 						className="rounded20 shadow2 p-md-5 p-4 mx-2 mx-md-3 eachProduct myCursor text-dark text-decoration-none text-center"
 					>
 						<div>
-							<h6>Referral</h6>
-							<h5 className="textMini2">
+							<h3 className="h6">Referral</h3>
+							<h4 className="h5 textMini2">
 								{nairaSign}{" "}
 								{wallet?.balance?.referral
 									? numberWithCommas(
 											Number(wallet?.balance?.referral).toFixed(2)
 										)
 									: 0}
-							</h5>
+							</h4>
 						</div>
 					</Link>
 				</div>

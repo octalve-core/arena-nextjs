@@ -161,9 +161,9 @@ export const FourBoxBar = ({ list }: any) => {
 									</div>
 									<div className="col-md my-auto text-center">
 										<p className="text2 text2Big m-0">{item?.number}</p>
-										<h6 className="text-capitalize fontReduceBig">
+										<h3 className="h6 text-capitalize fontReduceBig">
 											{item?.name}
-										</h6>
+										</h3>
 									</div>
 									{item.name === "wallet balance" && (
 										<p className="col-12 tw-font-bold m-0">Fund Wallet</p>
@@ -200,9 +200,9 @@ export const ProductList = () => {
 						>
 							<div className="d-flex w-100 flex-column align-items-center justify-content-center">
 								<div className="mb-3">{item?.icon}</div>
-								<h6 className="Lexend textTrunc textTrunc2 fontReduce2">
+								<h3 className="h6 Lexend textTrunc textTrunc2 fontReduce2">
 									{item?.name}
-								</h6>
+								</h3>
 							</div>
 						</Link>
 					</div>

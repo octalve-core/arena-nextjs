@@ -19,7 +19,7 @@ const Employees = () => {
 	return (
 		<div className="bg-white aboutScreen">
 			<Container className="py-5">
-				<h4>Employees</h4>{" "}
+				<h3 className="h4">Employees</h3>{" "}
 				<div className="btn-group">
 					<Buttons
 						title={"create new"}

@@ -75,17 +75,17 @@ export async function crawl(
 	await explore(0);
 }
 
-/** After all sections: pages nobody could reach by clicking are findings. */
+/** At the role's last visit: pages it could not reach by clicking, a link or a button, are findings. */
 export function reportUnreached(
 	wt: Walkthrough,
 	targets: string[],
 	visited: Set<string>
 ): void {
-	const unreached = targets.filter(t => !visited.has(t));
+	const unreached = targets.filter(t => !visited.has(t) && !wt.opened(t));
 	if (unreached.length)
 		wt.note(
 			"dead-end",
 			"Medium",
-			`No visible link leads to: ${unreached.join(", ")} (as ${wt.role})`
+			`Nothing on screen leads to: ${unreached.join(", ")} (as ${wt.role})`
 		);
 }

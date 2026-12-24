@@ -25,7 +25,7 @@ const MainReferral = () => {
 	return (
 		<div className="bg-white aboutScreen">
 			<Container className="py-3 py-md-5">
-				<h5 className="Lexend">Referral History</h5>
+				<h3 className="h5 Lexend">Referral History</h3>
 				<small>
 					<p
 						// href={`${window?.location?.origin}/register?referral=${auth?.user?.referralCode}`}

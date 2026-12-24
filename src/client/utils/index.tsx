@@ -185,7 +185,7 @@ export const EmptyComponent = ({ subtitle }: any) => {
 	return (
 		<div className="d-flex flex-column justify-content-center align-items-center">
 			<img src={empty} alt="EmptyComponent" className="emptyData img-fluid" />
-			<h1 className="text-center text-uppercase Lexend fw-bold">Nothing</h1>
+			<p className="h1 text-center text-uppercase Lexend fw-bold">Nothing</p>
 			<p className="Lexend fontReduce">
 				{subtitle ? subtitle : `Your collection list is empty`}
 			</p>

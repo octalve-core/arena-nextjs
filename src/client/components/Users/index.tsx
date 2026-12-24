@@ -51,9 +51,9 @@ export const ThreeBoxBar = ({ list, setSubActive }: any) => {
 									</div>
 									<div className="col my-auto">
 										<p className="text2 m-0">{item?.number}</p>
-										<h6 className="text-capitalize fontReduce2">
+										<h3 className="h6 text-capitalize fontReduce2">
 											{item?.name}
-										</h6>
+										</h3>
 									</div>
 								</Card>
 							);

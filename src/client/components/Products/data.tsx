@@ -145,13 +145,13 @@ const Data = () => {
 						</button>
 					)}
 				</div>
-				<h4 className="text-capitalize my-3 Lexend">
+				<h3 className="h4 text-capitalize my-3 Lexend">
 					{active === 2
 						? `main data List`
 						: active === 1
 							? "data list"
 							: "data history"}
-				</h4>
+				</h3>
 				{active === 2 ? (
 					<MainDataList setIsMake={setIsMake} />
 				) : active === 1 ? (
@@ -1260,10 +1260,10 @@ const DataList = ({ setIsEdit, setIsBuy, setIsDelete }: any) => {
 					<div className="col textTrunc fontReduce fw-bold Lexend">Actions</div>
 				)}
 			</div>
-			<h5 className="text-capitalize my-3 Lexend">MTN</h5>
+			<h4 className="h5 text-capitalize my-3 Lexend">MTN</h4>
 			<div className="bland2 row mx-0">
 				{stateMTNSME?.length > 0 && (
-					<h6 className="text-capitalize my-3 Lexend">MTN SME</h6>
+					<h5 className="h6 text-capitalize my-3 Lexend">MTN SME</h5>
 				)}
 				{stateMTNSME
 					?.sort((a, b) => a?.price - b?.price)
@@ -1278,7 +1278,7 @@ const DataList = ({ setIsEdit, setIsBuy, setIsDelete }: any) => {
 						/>
 					))}
 				{stateMTNSME2?.length > 0 && (
-					<h6 className="text-capitalize my-3 Lexend">MTN SME 2</h6>
+					<h5 className="h6 text-capitalize my-3 Lexend">MTN SME 2</h5>
 				)}
 				{stateMTNSME2
 					?.sort((a, b) => a?.price - b?.price)
@@ -1293,7 +1293,7 @@ const DataList = ({ setIsEdit, setIsBuy, setIsDelete }: any) => {
 						/>
 					))}
 				{stateMTNCG?.length > 0 && (
-					<h6 className="text-capitalize my-3 Lexend">MTN CG</h6>
+					<h5 className="h6 text-capitalize my-3 Lexend">MTN CG</h5>
 				)}
 				{stateMTNCG
 					?.sort((a, b) => a?.price - b?.price)
@@ -1308,7 +1308,7 @@ const DataList = ({ setIsEdit, setIsBuy, setIsDelete }: any) => {
 						/>
 					))}
 				{stateMTNDG?.length > 0 && (
-					<h6 className="text-capitalize my-3 Lexend">MTN DG</h6>
+					<h5 className="h6 text-capitalize my-3 Lexend">MTN DG</h5>
 				)}
 				{stateMTNDG
 					?.sort((a, b) => a?.price - b?.price)
@@ -1323,10 +1323,10 @@ const DataList = ({ setIsEdit, setIsBuy, setIsDelete }: any) => {
 						/>
 					))}
 			</div>
-			<h5 className="text-capitalize my-3 Lexend">GLO</h5>
+			<h4 className="h5 text-capitalize my-3 Lexend">GLO</h4>
 			<div className="bland2 row mx-0">
 				{stateGLO?.length > 0 && (
-					<h6 className="text-capitalize my-3 Lexend">GLO</h6>
+					<h5 className="h6 text-capitalize my-3 Lexend">GLO</h5>
 				)}
 				{stateGLO
 					?.sort((a, b) => a?.price - b?.price)
@@ -1341,7 +1341,7 @@ const DataList = ({ setIsEdit, setIsBuy, setIsDelete }: any) => {
 						/>
 					))}
 				{stateGLOSME?.length > 0 && (
-					<h6 className="text-capitalize my-3 Lexend">GLO SME</h6>
+					<h5 className="h6 text-capitalize my-3 Lexend">GLO SME</h5>
 				)}
 				{stateGLOSME
 					?.sort((a, b) => a?.price - b?.price)
@@ -1356,7 +1356,7 @@ const DataList = ({ setIsEdit, setIsBuy, setIsDelete }: any) => {
 						/>
 					))}
 				{stateGLOCG?.length > 0 && (
-					<h6 className="text-capitalize my-3 Lexend">GLO CG</h6>
+					<h5 className="h6 text-capitalize my-3 Lexend">GLO CG</h5>
 				)}
 				{stateGLOCG
 					?.sort((a, b) => a?.price - b?.price)
@@ -1371,7 +1371,7 @@ const DataList = ({ setIsEdit, setIsBuy, setIsDelete }: any) => {
 						/>
 					))}
 				{stateGLODG?.length > 0 && (
-					<h6 className="text-capitalize my-3 Lexend">GLO DG</h6>
+					<h5 className="h6 text-capitalize my-3 Lexend">GLO DG</h5>
 				)}
 				{stateGLODG
 					?.sort((a, b) => a?.price - b?.price)
@@ -1386,10 +1386,10 @@ const DataList = ({ setIsEdit, setIsBuy, setIsDelete }: any) => {
 						/>
 					))}
 			</div>
-			<h5 className="text-capitalize my-3 Lexend">AIRTEL</h5>
+			<h4 className="h5 text-capitalize my-3 Lexend">AIRTEL</h4>
 			<div className="bland2 row mx-0">
 				{stateAIRTELSME?.length > 0 && (
-					<h6 className="text-capitalize my-3 Lexend">AIRTEL SME</h6>
+					<h5 className="h6 text-capitalize my-3 Lexend">AIRTEL SME</h5>
 				)}
 				{stateAIRTELSME
 					?.sort((a, b) => a?.price - b?.price)
@@ -1404,7 +1404,7 @@ const DataList = ({ setIsEdit, setIsBuy, setIsDelete }: any) => {
 						/>
 					))}
 				{stateAIRTELCG?.length > 0 && (
-					<h6 className="text-capitalize my-3 Lexend">AIRTEL CG</h6>
+					<h5 className="h6 text-capitalize my-3 Lexend">AIRTEL CG</h5>
 				)}
 				{stateAIRTELCG
 					?.sort((a, b) => a?.price - b?.price)
@@ -1419,7 +1419,7 @@ const DataList = ({ setIsEdit, setIsBuy, setIsDelete }: any) => {
 						/>
 					))}
 				{stateAIRTELDG?.length > 0 && (
-					<h6 className="text-capitalize my-3 Lexend">AIRTEL DG</h6>
+					<h5 className="h6 text-capitalize my-3 Lexend">AIRTEL DG</h5>
 				)}
 				{stateAIRTELDG
 					?.sort((a, b) => a?.price - b?.price)
@@ -1434,10 +1434,10 @@ const DataList = ({ setIsEdit, setIsBuy, setIsDelete }: any) => {
 						/>
 					))}
 			</div>
-			<h5 className="text-capitalize my-3 Lexend">9MOBILE</h5>
+			<h4 className="h5 text-capitalize my-3 Lexend">9MOBILE</h4>
 			<div className="bland2 row mx-0">
 				{state9MOBILE?.length > 0 && (
-					<h6 className="text-capitalize my-3 Lexend">9MOBILE</h6>
+					<h5 className="h6 text-capitalize my-3 Lexend">9MOBILE</h5>
 				)}
 				{state9MOBILE
 					?.sort((a, b) => a?.price - b?.price)
@@ -1454,7 +1454,7 @@ const DataList = ({ setIsEdit, setIsBuy, setIsDelete }: any) => {
 			</div>
 			<div className="bland2 row mx-0">
 				{state9MOBILESME?.length > 0 && (
-					<h6 className="text-capitalize my-3 Lexend">9MOBILE SME</h6>
+					<h5 className="h6 text-capitalize my-3 Lexend">9MOBILE SME</h5>
 				)}
 				{state9MOBILESME
 					?.sort((a, b) => a?.price - b?.price)
@@ -1471,7 +1471,7 @@ const DataList = ({ setIsEdit, setIsBuy, setIsDelete }: any) => {
 			</div>
 			<div className="bland2 row mx-0">
 				{state9MOBILECG?.length > 0 && (
-					<h6 className="text-capitalize my-3 Lexend">9MOBILE CG</h6>
+					<h5 className="h6 text-capitalize my-3 Lexend">9MOBILE CG</h5>
 				)}
 				{state9MOBILECG
 					?.sort((a, b) => a?.price - b?.price)
@@ -1488,7 +1488,7 @@ const DataList = ({ setIsEdit, setIsBuy, setIsDelete }: any) => {
 			</div>
 			<div className="bland2 row mx-0">
 				{state9MOBILEDG?.length > 0 && (
-					<h6 className="text-capitalize my-3 Lexend">9MOBILE DG</h6>
+					<h5 className="h6 text-capitalize my-3 Lexend">9MOBILE DG</h5>
 				)}
 				{state9MOBILEDG
 					?.sort((a, b) => a?.price - b?.price)
@@ -1834,10 +1834,10 @@ const MainDataList = ({ setIsMake }: any) => {
 					/>
 				))}
 			</div> */}
-			<h5 className="text-capitalize my-3 Lexend">MTN</h5>
+			<h4 className="h5 text-capitalize my-3 Lexend">MTN</h4>
 			<div className="bland2 row mx-0">
 				{stateMTNSME?.length > 0 && (
-					<h6 className="text-capitalize my-3 Lexend">MTN SME</h6>
+					<h5 className="h6 text-capitalize my-3 Lexend">MTN SME</h5>
 				)}
 				{stateMTNSME
 					?.sort((a, b) => a?.price - b?.price)
@@ -1850,7 +1850,7 @@ const MainDataList = ({ setIsMake }: any) => {
 						/>
 					))}
 				{stateMTNSME2?.length > 0 && (
-					<h6 className="text-capitalize my-3 Lexend">MTN SME 2</h6>
+					<h5 className="h6 text-capitalize my-3 Lexend">MTN SME 2</h5>
 				)}
 				{stateMTNSME2
 					?.sort((a, b) => a?.price - b?.price)
@@ -1863,7 +1863,7 @@ const MainDataList = ({ setIsMake }: any) => {
 						/>
 					))}
 				{stateMTNCG?.length > 0 && (
-					<h6 className="text-capitalize my-3 Lexend">MTN CG</h6>
+					<h5 className="h6 text-capitalize my-3 Lexend">MTN CG</h5>
 				)}
 				{stateMTNCG
 					?.sort((a, b) => a?.price - b?.price)
@@ -1876,7 +1876,7 @@ const MainDataList = ({ setIsMake }: any) => {
 						/>
 					))}
 				{stateMTNDG?.length > 0 && (
-					<h6 className="text-capitalize my-3 Lexend">MTN DG</h6>
+					<h5 className="h6 text-capitalize my-3 Lexend">MTN DG</h5>
 				)}
 				{stateMTNDG
 					?.sort((a, b) => a?.price - b?.price)
@@ -1889,10 +1889,10 @@ const MainDataList = ({ setIsMake }: any) => {
 						/>
 					))}
 			</div>
-			<h5 className="text-capitalize my-3 Lexend">GLO</h5>
+			<h4 className="h5 text-capitalize my-3 Lexend">GLO</h4>
 			<div className="bland2 row mx-0">
 				{stateGLO?.length > 0 && (
-					<h6 className="text-capitalize my-3 Lexend">GLO</h6>
+					<h5 className="h6 text-capitalize my-3 Lexend">GLO</h5>
 				)}
 				{stateGLO
 					?.sort((a, b) => a?.price - b?.price)
@@ -1905,7 +1905,7 @@ const MainDataList = ({ setIsMake }: any) => {
 						/>
 					))}
 				{stateGLOSME?.length > 0 && (
-					<h6 className="text-capitalize my-3 Lexend">GLO SME</h6>
+					<h5 className="h6 text-capitalize my-3 Lexend">GLO SME</h5>
 				)}
 				{stateGLOSME
 					?.sort((a, b) => a?.price - b?.price)
@@ -1918,7 +1918,7 @@ const MainDataList = ({ setIsMake }: any) => {
 						/>
 					))}
 				{stateGLOCG?.length > 0 && (
-					<h6 className="text-capitalize my-3 Lexend">GLO CG</h6>
+					<h5 className="h6 text-capitalize my-3 Lexend">GLO CG</h5>
 				)}
 				{stateGLOCG
 					?.sort((a, b) => a?.price - b?.price)
@@ -1931,7 +1931,7 @@ const MainDataList = ({ setIsMake }: any) => {
 						/>
 					))}
 				{stateGLODG?.length > 0 && (
-					<h6 className="text-capitalize my-3 Lexend">GLO DG</h6>
+					<h5 className="h6 text-capitalize my-3 Lexend">GLO DG</h5>
 				)}
 				{stateGLODG
 					?.sort((a, b) => a?.price - b?.price)
@@ -1944,10 +1944,10 @@ const MainDataList = ({ setIsMake }: any) => {
 						/>
 					))}
 			</div>
-			<h5 className="text-capitalize my-3 Lexend">AIRTEL</h5>
+			<h4 className="h5 text-capitalize my-3 Lexend">AIRTEL</h4>
 			<div className="bland2 row mx-0">
 				{stateAIRTELSME?.length > 0 && (
-					<h6 className="text-capitalize my-3 Lexend">AIRTEL SME</h6>
+					<h5 className="h6 text-capitalize my-3 Lexend">AIRTEL SME</h5>
 				)}
 				{stateAIRTELSME
 					?.sort((a, b) => a?.price - b?.price)
@@ -1960,7 +1960,7 @@ const MainDataList = ({ setIsMake }: any) => {
 						/>
 					))}
 				{stateAIRTELCG?.length > 0 && (
-					<h6 className="text-capitalize my-3 Lexend">AIRTEL CG</h6>
+					<h5 className="h6 text-capitalize my-3 Lexend">AIRTEL CG</h5>
 				)}
 				{stateAIRTELCG
 					?.sort((a, b) => a?.price - b?.price)
@@ -1973,7 +1973,7 @@ const MainDataList = ({ setIsMake }: any) => {
 						/>
 					))}
 				{stateAIRTELDG?.length > 0 && (
-					<h6 className="text-capitalize my-3 Lexend">AIRTEL DG</h6>
+					<h5 className="h6 text-capitalize my-3 Lexend">AIRTEL DG</h5>
 				)}
 				{stateAIRTELDG
 					?.sort((a, b) => a?.price - b?.price)
@@ -1986,10 +1986,10 @@ const MainDataList = ({ setIsMake }: any) => {
 						/>
 					))}
 			</div>
-			<h5 className="text-capitalize my-3 Lexend">9MOBILE</h5>
+			<h4 className="h5 text-capitalize my-3 Lexend">9MOBILE</h4>
 			<div className="bland2 row mx-0">
 				{state9MOBILE?.length > 0 && (
-					<h6 className="text-capitalize my-3 Lexend">9MOBILE</h6>
+					<h5 className="h6 text-capitalize my-3 Lexend">9MOBILE</h5>
 				)}
 				{state9MOBILE
 					?.sort((a, b) => a?.price - b?.price)
@@ -2002,7 +2002,7 @@ const MainDataList = ({ setIsMake }: any) => {
 						/>
 					))}
 				{state9MOBILESME?.length > 0 && (
-					<h6 className="text-capitalize my-3 Lexend">9MOBILE SME</h6>
+					<h5 className="h6 text-capitalize my-3 Lexend">9MOBILE SME</h5>
 				)}
 				{state9MOBILESME
 					?.sort((a, b) => a?.price - b?.price)
@@ -2015,7 +2015,7 @@ const MainDataList = ({ setIsMake }: any) => {
 						/>
 					))}
 				{state9MOBILECG?.length > 0 && (
-					<h6 className="text-capitalize my-3 Lexend">9MOBILE CG</h6>
+					<h5 className="h6 text-capitalize my-3 Lexend">9MOBILE CG</h5>
 				)}
 				{state9MOBILECG
 					?.sort((a, b) => a?.price - b?.price)
@@ -2028,7 +2028,7 @@ const MainDataList = ({ setIsMake }: any) => {
 						/>
 					))}
 				{state9MOBILEDG?.length > 0 && (
-					<h6 className="text-capitalize my-3 Lexend">9MOBILE DG</h6>
+					<h5 className="h6 text-capitalize my-3 Lexend">9MOBILE DG</h5>
 				)}
 				{state9MOBILEDG
 					?.sort((a, b) => a?.price - b?.price)

@@ -13,7 +13,7 @@ const MainPage = () => {
 	return (
 		<div className="bg-white aboutScreen">
 			<Container className="py-3 py-md-5">
-				<h5 className="Lexend text-capitalize"> {step}</h5>
+				<h3 className="h5 Lexend text-capitalize"> {step}</h3>
 
 				<FundingPreview id={step} />
 			</Container>

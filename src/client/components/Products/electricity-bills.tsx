@@ -189,7 +189,9 @@ const ElectricityBill = () => {
 														width: "auto",
 													}}
 												/>
-												<h5 className="pt-3 Lexend fw-bold">{item?.disco}</h5>
+												<h3 className="h5 pt-3 Lexend fw-bold">
+													{item?.disco}
+												</h3>
 											</div>
 										</div>
 									))}

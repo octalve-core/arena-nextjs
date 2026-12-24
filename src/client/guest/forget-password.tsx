@@ -122,7 +122,9 @@ const ForgetPassword = () => {
 	return (
 		<DefaultAuthComponent>
 			<>
-				<h3 className="textColor2 text-capitalize fw-600">{series[active]}</h3>
+				<h2 className="h3 textColor2 text-capitalize fw-600">
+					{series[active]}
+				</h2>
 				{active === 0 ? (
 					<PasswordBox
 						handleSubmit={handleSubmit}

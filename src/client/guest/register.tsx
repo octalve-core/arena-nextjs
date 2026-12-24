@@ -87,7 +87,7 @@ const Register = () => {
 	return (
 		<DefaultAuthComponent nozoom>
 			<>
-				<h3 className="text-capitalize text-center">Create account</h3>
+				<h2 className="h3 text-capitalize text-center">Create account</h2>
 				<small className="mb-4 d-block text-center">
 					Enjoy the things that you love!
 				</small>
@@ -224,12 +224,12 @@ const Register = () => {
 							className="form-check-input form-check form-check-inline"
 							value={terms}
 							onChange={e => setTerms(e.target.checked)}
-							id=""
+							id="accept-terms"
 						/>{" "}
-						<span>
+						<label htmlFor="accept-terms">
 							By continuing you accept our standard terms and conditions and our
 							privacy policy.
-						</span>
+						</label>
 					</p>
 					<Buttons
 						type="submit"
@@ -240,10 +240,7 @@ const Register = () => {
 					/>
 					<p className="text-center">
 						Already have an account?
-						<Link
-							to={`/login`}
-							className="textColor ps-1 text-decoration-none fw-600"
-						>
+						<Link to={`/login`} className="textColor ps-1 fw-600">
 							Log in
 						</Link>{" "}
 					</p>

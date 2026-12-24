@@ -203,7 +203,7 @@ const Education = () => {
 													width: "auto",
 												}}
 											/>
-											<h5 className="pt-3 Lexend fw-bold">{item?.type}</h5>
+											<h3 className="h5 pt-3 Lexend fw-bold">{item?.type}</h3>
 										</div>
 									</div>
 								))}
