@@ -7,6 +7,7 @@ import {
 	NewPaginate,
 } from "../../../components/Transactions";
 import { Loader } from "../../../utils";
+import { customerTitle } from "../../../lib/person";
 
 const UserPurchase = () => {
 	const { users, setStateName, manageUserActiveness } = useContext(GlobalState),
@@ -15,16 +16,15 @@ const UserPurchase = () => {
 		[getSearch] = useSearchParams(),
 		[thisData, setThisData] = useState<any>(null);
 
+	const title = customerTitle(
+		"purchase history",
+		users?.all_users?.find(item => item?._id === params?.step),
+		getSearch?.get("name")
+	);
 	useEffect(() => {
-		setStateName(
-			`${
-				getSearch?.get("name")
-					? getSearch?.get("name")?.split("_")?.join(" ")
-					: ""
-			}'s purchase history`
-		);
+		setStateName(title);
 		// eslint-disable-next-line react-hooks/exhaustive-deps
-	}, []);
+	}, [title]);
 	useEffect(() => {
 		let getUserDetails = async () => {
 			await manageUserActiveness(params?.step, "purchase", "", "get");

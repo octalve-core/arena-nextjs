@@ -1,4 +1,9 @@
-import { expect, test, type Page } from "@playwright/test";
+import {
+	expect,
+	test,
+	type APIRequestContext,
+	type Page,
+} from "@playwright/test";
 
 /**
  * Full walkthrough with a real database. Needs the local Mongo + seeded accounts:
@@ -123,5 +128,118 @@ test.describe("agent", () => {
 			"/notifications",
 			"/settings",
 		]);
+	});
+});
+
+/** Table cells cut off with nothing to say so, and any cut-off number: a phone number must be whole. */
+const clippedCells = (page: Page) =>
+	page.evaluate(() =>
+		[
+			...document.querySelectorAll<HTMLElement>(
+				".bland > .col, .bland ~ .row .col"
+			),
+		]
+			.filter(
+				el =>
+					el.offsetParent &&
+					el.scrollWidth > el.clientWidth + 1 &&
+					(getComputedStyle(el).textOverflow !== "ellipsis" ||
+						/^\d+$/.test(el.innerText.trim()))
+			)
+			.map(el => el.innerText.trim().slice(0, 40))
+	);
+
+const open = async (page: Page, path: string) => {
+	await page.goto(path);
+	await expect(page.locator("#app-preloader")).toBeHidden({ timeout: 30_000 });
+	await page.waitForLoadState("networkidle").catch(() => {});
+};
+
+const apiSignIn = async (request: APIRequestContext, email: string) => {
+	const res = await request.post("/api/v1/user/login", {
+		headers: { "frontend-source": "mobile" },
+		data: { email, password: PASSWORD },
+	});
+	return (await res.json()) as { token: string; data: { _id: string } };
+};
+
+/**
+ * The API counts each person's calls by the minute (ISS-0038), a page load here makes about twenty, and the agent's
+ * tour above has just made many: wait for a new minute unless most of this one is left.
+ */
+const waitForCallAllowance = async (page: Page, token: string) => {
+	const headers = (
+		await page.request.get("/api/v1/wallet/manage-wallet-balance", {
+			headers: { Authorization: token },
+		})
+	).headers();
+	if (Number(headers["ratelimit-remaining"]) < 100)
+		await page.waitForTimeout((Number(headers["ratelimit-reset"]) + 1) * 1000);
+};
+
+test.describe("agent screens", () => {
+	test("say whose page it is, write zero out, and fit a phone", async ({
+		page,
+		request,
+	}) => {
+		test.setTimeout(180_000); // room for the wait below
+		const userId = (await apiSignIn(request, USER)).data._id;
+		// before the browser signs in: a newer sign-in replaces the older session
+		await waitForCallAllowance(page, (await apiSignIn(request, AGENT)).token);
+		await login(page, AGENT);
+
+		// ISS-0075: the address carries no name
+		await open(page, `/users/purchase/${userId}`);
+		await expect(
+			page.getByText("User Walkthrough's purchase history")
+		).toBeVisible();
+
+		// ISS-0076
+		await open(page, "/wallets/commissions");
+		await expect(page.getByText("commission list is empty")).toBeVisible();
+		await expect(page.getByText("undefined")).toHaveCount(0);
+
+		// ISS-0077
+		await open(page, "/wallets/manage-transactions");
+		await expect(page.getByText("(0 times)").first()).toBeVisible();
+		await expect(page.getByText("( times)")).toHaveCount(0);
+
+		// ISS-0078
+		await page.setViewportSize({ width: 390, height: 844 });
+		await open(page, "/wallets");
+		const tiles = await page
+			.locator(".productCard > *")
+			.evaluateAll(els =>
+				els.map(el => Math.round(el.getBoundingClientRect().width))
+			);
+		expect(tiles.length).toBeGreaterThan(5);
+		expect(new Set(tiles).size, `tile widths ${tiles}`).toBe(1);
+		for (const path of [
+			"/transactions",
+			"/users",
+			"/wallets/manage-transactions",
+		]) {
+			await open(page, path);
+			await expect(page.locator(".bland > .col").first()).toBeVisible();
+			expect(await clippedCells(page), path).toEqual([]);
+			// the table scrolls, the page does not
+			expect(
+				await page.evaluate(
+					() =>
+						document.documentElement.scrollWidth -
+						document.documentElement.clientWidth
+				),
+				path
+			).toBeLessThanOrEqual(0);
+		}
+
+		// and the keyboard can scroll it
+		await open(page, "/transactions");
+		const table = page.getByRole("region", { name: "Transactions" });
+		await table.focus();
+		await page.keyboard.press("ArrowRight");
+		await expect
+			.poll(() => table.evaluate(el => el.scrollLeft))
+			.toBeGreaterThan(0);
 	});
 });

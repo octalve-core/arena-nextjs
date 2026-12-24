@@ -12,8 +12,10 @@ export interface AirtimeConverterRepository {
 		criteria: { user?: unknown },
 		requestQuery: Record<string, unknown> | undefined
 	): PromiseLike<{ data: any[]; total: number }>;
+	/** null when it was already completed or declined */
 	decline(id: unknown, reason: unknown): PromiseLike<any>;
 	findDetailed(id: unknown): PromiseLike<any>;
+	/** the request as it was, or null when it was already completed or declined */
 	complete(id: unknown): PromiseLike<any>;
 	reopen(id: unknown, statusText: string): PromiseLike<any>;
 }

@@ -13,7 +13,10 @@ import { configRepository } from "../../repositories/config.repository";
 import { userRepository } from "../../repositories/user.repository";
 import { ServiceError, respondServiceError } from "../../lib/service-error";
 import { purchaseContextOf } from "../../lib/request-context";
-import { completeConversion } from "./airtime-converter.service";
+import {
+	alreadyAnswered,
+	completeConversion,
+} from "./airtime-converter.service";
 import { notifyAgents } from "../notification/notify-agents";
 import moment from "moment";
 import { paystackBaseUrl } from "../../lib/paystack";
@@ -533,7 +536,9 @@ export const declinedUpdate = async (req: ApiRequest, res: ApiResponse) => {
 		if (findId?.statusText === "declined")
 			return ErrorResponse(res, 400, "Conversion already declined", "status");
 
-		await airtimeConverterRepository.decline(id, reason);
+		// it may have been answered since it was read above
+		if (!(await airtimeConverterRepository.decline(id, reason)))
+			return respondServiceError(res, await alreadyAnswered(id));
 
 		let sendData = await airtimeConverterRepository.findDetailed(id);
 
