@@ -18,10 +18,6 @@ A browser without CSS `:has()` (released before 2023) keeps the old layout.
 
 `e2e/authenticated.spec.ts` checks at 390 px that no number is cut off and nothing is cut off without a "…", that the page itself does not scroll sideways, that the arrow keys scroll the table, and that the tiles are one width.
 
-## Left
-
-On a wide screen a long description still shows part of a second line under its "…", as it did before.
-
 ## How it was found
 
 The gap check of 2026-12-23.
