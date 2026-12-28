@@ -116,6 +116,55 @@ test.describe("portal user", () => {
 	});
 });
 
+test.describe("customer screens", () => {
+	test("never call an unconfirmed purchase a success, not even while the dialog closes (ISS-0089)", async ({
+		page,
+	}) => {
+		// the provider's part is the test's own; everything else is the real API
+		await page.route(/\/direct\/network$/, route =>
+			route.fulfill({ json: { data: ["MTN"] } })
+		);
+		await page.route(/\/airtime\/buy/, route =>
+			route.fulfill({
+				json: {
+					msg: "MTN airtime is pending confirmation.",
+					data: { _id: "1", status: false },
+				},
+			})
+		);
+		await login(page, USER);
+		await open(page, "/products/airtime");
+		await page.getByRole("button", { name: "buy airtime" }).click();
+		await page.locator("#network").selectOption("MTN");
+		await page.getByPlaceholder("500").fill("100");
+		await page.getByPlaceholder("08012345678").fill("08031112222");
+		await page.getByRole("button", { name: "proceed" }).click();
+		await page.getByRole("button", { name: "buy", exact: true }).click();
+
+		const dialog = page
+			.getByRole("dialog")
+			.filter({ has: page.getByRole("heading", { name: "Pending" }) });
+		await expect(dialog).toContainText("pending confirmation");
+		// everything the dialog says from the click until it is gone
+		const said = dialog.evaluate(
+			el =>
+				new Promise<string[]>(done => {
+					const texts = new Set<string>();
+					const look = () => {
+						if (!el.isConnected) return done([...texts]);
+						texts.add(el.textContent ?? "");
+						requestAnimationFrame(look);
+					};
+					look();
+				})
+		);
+		await dialog.getByRole("button", { name: "close", exact: true }).click();
+		expect(await said).toEqual([
+			"PendingMTN airtime is pending confirmation.close",
+		]);
+	});
+});
+
 test.describe("agent", () => {
 	test("logs in through the UI and tours the admin views", async ({ page }) => {
 		test.setTimeout(180_000); // many pages

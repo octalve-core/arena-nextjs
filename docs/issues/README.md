@@ -94,5 +94,7 @@ Severity is a first estimate from reading the code. Items found by static analys
 | [ISS-0086](ISS-0086-an-action-on-several-transactions-always-claimed-success.md)                          | Low      | An action on several transactions always claimed success                                                          | Fixed                                    |
 | [ISS-0087](ISS-0087-there-are-no-terms-and-no-privacy-policy-to-read.md)                                  | Medium   | There are no terms and no privacy policy to read                                                                  | Open                                     |
 | [ISS-0088](ISS-0088-every-page-waited-for-googles-font-server.md)                                         | Medium   | Every page waited for Google's font server                                                                        | Fixed                                    |
+| [ISS-0089](ISS-0089-a-pending-purchase-said-success-while-its-dialog-closed.md)                           | Low      | A pending purchase said "Success" while its dialog closed                                                         | Fixed                                    |
+| [ISS-0090](ISS-0090-labels-in-forms-point-at-no-box.md)                                                   | Low      | Labels in forms point at no box                                                                                   | Open                                     |
 
 New issue: copy [`template.md`](template.md).

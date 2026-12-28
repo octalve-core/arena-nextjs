@@ -1,4 +1,4 @@
-import { useContext, useEffect, useState } from "react";
+import { memo, useContext, useEffect, useState } from "react";
 import { IconButton } from "./icon-button";
 import { BiArrowBack } from "react-icons/bi";
 import { Link, useLocation, useNavigate, useParams } from "@/client/lib/router";
@@ -98,6 +98,16 @@ export const TabHeader = ({ title, subtitle }: any) => {
 	);
 };
 
+/**
+ * A dialog's data is cleared the moment it is closed, but it takes a while to fade out. Until it is gone it goes
+ * on saying what it said: "Pending" used to turn into "Success" (ISS-0089).
+ */
+const UntilGone = memo(
+	({ children }: { isOpen: boolean; children: React.ReactNode }) => children,
+	(_, next) => !next.isOpen
+);
+UntilGone.displayName = "UntilGone";
+
 export const ModalComponents = ({
 	isOpen,
 	toggle,
@@ -125,24 +135,26 @@ export const ModalComponents = ({
 			size={size}
 			className={notHeader ? "p-0 overflow-hidden" : ""}
 		>
-			{!notHeader && (
-				<ModalHeader
-					toggle={toggle}
-					className={`${borderNone ? borderNone : ""} ${
-						success ? success : ""
-					} text-capitalize Lexend textColor2`}
-				>
-					{back && (
-						<IconButton label="Go back" onClick={back} className="me-3">
-							<BiArrowBack aria-hidden="true" />
-						</IconButton>
-					)}
-					{title}
-				</ModalHeader>
-			)}
-			<ModalBody className={notHeader ? "p-0 overflow-hidden" : ""}>
-				{children}
-			</ModalBody>
+			<UntilGone isOpen={Boolean(isOpen)}>
+				{!notHeader && (
+					<ModalHeader
+						toggle={toggle}
+						className={`${borderNone ? borderNone : ""} ${
+							success ? success : ""
+						} text-capitalize Lexend textColor2`}
+					>
+						{back && (
+							<IconButton label="Go back" onClick={back} className="me-3">
+								<BiArrowBack aria-hidden="true" />
+							</IconButton>
+						)}
+						{title}
+					</ModalHeader>
+				)}
+				<ModalBody className={notHeader ? "p-0 overflow-hidden" : ""}>
+					{children}
+				</ModalBody>
+			</UntilGone>
 		</Modal>
 	);
 };
