@@ -556,7 +556,7 @@ body {
 .react-calendar .react-calendar__month-view__weekdays__weekday {
 	padding-inline: 0;
 }
-@media screen and (min-width: 768px) and (max-width: 991.98px) {
+@media screen and (min-width: 768px) and (max-width: 1199.98px) {
 	.react-calendar .react-calendar__month-view__weekdays__weekday abbr {
 		font-size: 10px;
 	}
