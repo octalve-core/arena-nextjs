@@ -83,6 +83,9 @@ button::-moz-focus-inner {
 	display: flex !important;
 	align-items: center !important;
 }
+.modal-title {
+	font-size: 1.25rem;
+}
 
 summary::-webkit-details-marker {
 	display: none;
