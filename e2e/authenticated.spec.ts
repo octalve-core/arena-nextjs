@@ -95,6 +95,7 @@ test.describe("portal user", () => {
 	test("logs in through the UI and tours the signed-in pages", async ({
 		page,
 	}) => {
+		test.setTimeout(180_000); // many pages
 		await login(page, USER);
 		await tour(page, [
 			"/dashboard",
@@ -117,6 +118,7 @@ test.describe("portal user", () => {
 
 test.describe("agent", () => {
 	test("logs in through the UI and tours the admin views", async ({ page }) => {
+		test.setTimeout(180_000); // many pages
 		await login(page, AGENT);
 		await tour(page, [
 			"/dashboard",

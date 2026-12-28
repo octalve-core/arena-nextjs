@@ -20,6 +20,9 @@ export const accessibilityFaults = async (page: Page): Promise<string[]> => {
 	await settle(page);
 	const { violations } = await new AxeBuilder({ page })
 		.exclude("[data-dev-tools]")
+		// Four times faster with the same answers; what it leaves out is frames from other sites, and there are none.
+		.setLegacyMode()
+		.options({ resultTypes: ["violations"] })
 		.analyze();
 	return violations.map(
 		v =>

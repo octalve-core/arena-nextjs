@@ -123,7 +123,7 @@ header.close .image-text .header-text {
 .sidebar li .menuBtn:hover,
 .sidebar li a:hover {
 	border-radius: 6px;
-	background: var(--blue);
+	background: #177ba4; /* white text needs a darker blue than --blue */
 }
 .sidebar li.headerActive .icon,
 .sidebar li.headerActive .text,
@@ -136,7 +136,7 @@ header.close .image-text .header-text {
 
 .sidebar li.headerActive:hover a,
 .sidebar li.headerActive:hover {
-	background: var(--light-blue);
+	background: #136a8d;
 }
 
 .sidebar .menu-bar {
