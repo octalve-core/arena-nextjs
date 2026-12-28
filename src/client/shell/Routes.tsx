@@ -15,10 +15,9 @@ import { GlobalState } from "../store/Context";
 import { priorityNotices } from "../lib/notices";
 import PageRender from "./PageRender";
 const gif = "/Assets/59945-success-confetti.gif";
-const gif2 = "/Assets/icons8-cancel.gif";
 import moment from "moment";
 import { Fragment } from "react";
-import { FaWhatsapp } from "react-icons/fa";
+import { FaTimesCircle, FaWhatsapp } from "react-icons/fa";
 import { HiOutlineEnvelope } from "react-icons/hi2";
 import { BsInstagram, BsTwitter } from "react-icons/bs";
 import { FaFacebookF } from "react-icons/fa";
@@ -142,7 +141,7 @@ const Routers = () => {
 				<div className="downH2 d-flex flex-column">
 					{!success?.pending && (
 						<div className="mx-auto">
-							<img src={gif} alt="Gif" className="img-fluid" />
+							<img src={gif} alt="" className="img-fluid" />
 						</div>
 					)}
 					<p className="fw-bold Lexend text-center w-100">{success?.msg}</p>
@@ -164,7 +163,7 @@ const Routers = () => {
 			>
 				<div className="downH2 d-flex flex-column">
 					<div className="mx-auto mb-3">
-						<img src={gif2} alt="Gif" className="img-fluid" />
+						<FaTimesCircle size={48} color="#f44336" aria-hidden="true" />
 					</div>
 					{errors?.error?.error?.map((item, i) => (
 						<p key={i} className="fw-bold Lexend text-center w-100">
