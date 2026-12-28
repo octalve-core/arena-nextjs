@@ -10,7 +10,7 @@ overrides:
   effect: ^3.22.1
   cross-spawn@>=7.0.0 <7.1.1: ^7.1.1
   mysql2@<3.25.0: ^3.25.0
-  node-forge@<1.4.4: ^1.4.4
+  node-forge@<1.5.0: ^1.5.0
   jest-environment-jsdom: '-'
   vitest>jsdom: '-'
 
@@ -2887,8 +2887,8 @@ packages:
     resolution: {integrity: sha512-kXs9Go0cah0qHVV2v389IXQLdLCeE1xfFtjOAF+iobu0OIoG1pje8At2vMHyaPMiPMnG/LWP50twML21eMcAag==}
     engines: {node: '>= 0.4'}
 
-  node-forge@1.4.5:
-    resolution: {integrity: sha512-z5BfO63F15VDXH2JaidFCClCyILPNIKoy1IewBTLXecAmQGNsSGbepQR+jOpam3QXvs94vj1VP6j6i4QtOojmA==}
+  node-forge@1.5.0:
+    resolution: {integrity: sha512-tgu4P1sZf7VLoFb6MYApMTG1R2wEItBN7GFtY180fgwO7ePGH7yIzRK97YsRiRJJZZTwEFOHnz+naCvz8DJgMQ==}
     engines: {node: '>= 6.13.0'}
 
   node-releases@2.0.64:
@@ -5947,7 +5947,7 @@ snapshots:
       eslint-config-prettier: 8.10.2(eslint@9.39.5(jiti@1.21.7))
       joi: 17.13.9
       md5: 2.3.0
-      node-forge: 1.4.5
+      node-forge: 1.5.0
       q: 1.5.1
       winston: 3.19.0
     transitivePeerDependencies:
@@ -6605,7 +6605,7 @@ snapshots:
       object.entries: 1.1.9
       semver: 6.3.2
 
-  node-forge@1.4.5: {}
+  node-forge@1.5.0: {}
 
   node-releases@2.0.64: {}
 
