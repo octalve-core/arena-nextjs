@@ -10,6 +10,8 @@ import { TransactionDetails, NewPaginate } from "../Transactions";
 import { BiEditAlt, BiTrashAlt } from "react-icons/bi";
 import { DataNetworkList } from "./airtime";
 import { TransactionPinBox } from "./AirtimePin";
+import { pressable, rowPress } from "@/client/lib/pressable";
+import { RowButton } from "../row-button";
 
 const Data = () => {
 	// let dataSortTab = [
@@ -1517,7 +1519,7 @@ let UserDataRecurrence = ({
 		useContext(GlobalState);
 
 	let [mainPrice, setMainPrice] = useState<any>(0);
-	// what the plan is called on the provider's list ("500MB"), for the names of the row's edit and delete buttons
+	// what the plan is called on the provider's list ("500MB"), for the names of the row's buttons
 	const planLabel =
 		data?.data_direct?.find(
 			list =>
@@ -1535,54 +1537,42 @@ let UserDataRecurrence = ({
 		setMainPrice(price);
 	}, [item?.price, auth?.user, item?.reseller_price, item?.topuser_price]);
 
+	const canBuy = usecase?.usecase?.data === "enable",
+		buy = () => setIsBuy(item);
+
 	return (
 		<div
 			key={index}
+			{...(canBuy ? rowPress(buy) : {})}
 			className="d-block d-md-flex row mx-0  py-3 border-bottom px-0"
 		>
-			<div
-				onClick={
-					usecase?.usecase?.data === "enable" ? () => setIsBuy(item) : () => {}
-				}
-				className="col textTrunc my-auto d-flex fontReduceMini myCursor align-items-center justify-content-between py-1 py-md-0"
-			>
+			<div className="col textTrunc my-auto d-flex fontReduceMini myCursor align-items-center justify-content-between py-1 py-md-0">
 				<span className="fontReduce d-md-none Lexend">S/N:</span>
 
-				{index + 1}
+				{canBuy ? (
+					<RowButton
+						number={index + 1}
+						label={`buy ${item?.network} ${planLabel}`}
+						onClick={buy}
+					/>
+				) : (
+					index + 1
+				)}
 			</div>
 			{auth?.user?.privilege === "agent" && (
-				<div
-					onClick={
-						usecase?.usecase?.data === "enable"
-							? () => setIsBuy(item)
-							: () => {}
-					}
-					className="col textTrunc my-auto d-flex fontReduceMini myCursor align-items-center justify-content-between py-1 py-md-0"
-				>
+				<div className="col textTrunc my-auto d-flex fontReduceMini myCursor align-items-center justify-content-between py-1 py-md-0">
 					<span className="fontReduce d-md-none Lexend">Date:</span>
 
 					{moment(item?.createdAt).format("DD/MM/YYYY")}
 				</div>
 			)}
-			<div
-				onClick={
-					usecase?.usecase?.data === "enable" ? () => setIsBuy(item) : () => {}
-				}
-				className="col textTrunc my-auto d-flex fontReduceMini myCursor align-items-center justify-content-between py-1 py-md-0"
-			>
+			<div className="col textTrunc my-auto d-flex fontReduceMini myCursor align-items-center justify-content-between py-1 py-md-0">
 				<span className="fontReduce d-md-none Lexend">Network:</span>
 
 				{item?.network}
 			</div>
 			{auth?.user?.privilege === "agent" && (
-				<div
-					onClick={
-						usecase?.usecase?.data === "enable"
-							? () => setIsBuy(item)
-							: () => {}
-					}
-					className="col textTrunc my-auto d-flex fontReduceMini myCursor align-items-center justify-content-between py-1 py-md-0"
-				>
+				<div className="col textTrunc my-auto d-flex fontReduceMini myCursor align-items-center justify-content-between py-1 py-md-0">
 					<span className="fontReduce d-md-none Lexend">Amount:</span>
 					<span>
 						{nairaSign}{" "}
@@ -1606,12 +1596,7 @@ let UserDataRecurrence = ({
 					</span>
 				</div>
 			)}
-			<div
-				onClick={
-					usecase?.usecase?.data === "enable" ? () => setIsBuy(item) : () => {}
-				}
-				className="col textTrunc my-auto d-flex fontReduceMini myCursor align-items-center justify-content-between py-1 py-md-0"
-			>
+			<div className="col textTrunc my-auto d-flex fontReduceMini myCursor align-items-center justify-content-between py-1 py-md-0">
 				<span className="fontReduce d-md-none Lexend">Price:</span>
 				<span>
 					{nairaSign} {numberWithCommas(Number(mainPrice).toFixed(2))}
@@ -1619,14 +1604,7 @@ let UserDataRecurrence = ({
 			</div>
 			{auth?.user?.privilege === "agent" && (
 				<>
-					<div
-						onClick={
-							usecase?.usecase?.data === "enable"
-								? () => setIsBuy(item)
-								: () => {}
-						}
-						className="col textTrunc my-auto d-flex fontReduceMini myCursor align-items-center justify-content-between py-1 py-md-0"
-					>
+					<div className="col textTrunc my-auto d-flex fontReduceMini myCursor align-items-center justify-content-between py-1 py-md-0">
 						<span className="fontReduce d-md-none Lexend">Reseller:</span>
 						<span>
 							{nairaSign}{" "}
@@ -1635,14 +1613,7 @@ let UserDataRecurrence = ({
 								: 0}
 						</span>
 					</div>
-					<div
-						onClick={
-							usecase?.usecase?.data === "enable"
-								? () => setIsBuy(item)
-								: () => {}
-						}
-						className="col textTrunc my-auto d-flex fontReduceMini myCursor align-items-center justify-content-between py-1 py-md-0"
-					>
+					<div className="col textTrunc my-auto d-flex fontReduceMini myCursor align-items-center justify-content-between py-1 py-md-0">
 						<span className="fontReduce d-md-none Lexend">Topuser:</span>
 						<span>
 							{nairaSign}{" "}
@@ -1653,12 +1624,7 @@ let UserDataRecurrence = ({
 					</div>
 				</>
 			)}
-			<div
-				onClick={
-					usecase?.usecase?.data === "enable" ? () => setIsBuy(item) : () => {}
-				}
-				className="col textTrunc my-auto d-flex fontReduceMini myCursor align-items-center justify-content-between py-1 py-md-0"
-			>
+			<div className="col textTrunc my-auto d-flex fontReduceMini myCursor align-items-center justify-content-between py-1 py-md-0">
 				<span className="fontReduce d-md-none Lexend">Validity:</span>
 
 				{
@@ -1669,12 +1635,7 @@ let UserDataRecurrence = ({
 					)?.validity
 				}
 			</div>
-			<div
-				onClick={
-					usecase?.usecase?.data === "enable" ? () => setIsBuy(item) : () => {}
-				}
-				className="col textTrunc my-auto d-flex fontReduceMini myCursor align-items-center justify-content-between py-1 py-md-0 textrTrunc2"
-			>
+			<div className="col textTrunc my-auto d-flex fontReduceMini myCursor align-items-center justify-content-between py-1 py-md-0 textrTrunc2">
 				<span className="fontReduce d-md-none Lexend">Allowance:</span>
 
 				{
@@ -1686,7 +1647,10 @@ let UserDataRecurrence = ({
 				}
 			</div>
 			{auth?.user?.privilege === "agent" && (
-				<div className="col textTrunc my-auto myCursor fontReduce2 text-uppercase text-primary1 btn-group w-100">
+				<div
+					data-no-press
+					className="col textTrunc my-auto myCursor fontReduce2 text-uppercase text-primary1 btn-group w-100"
+				>
 					<button
 						type="button"
 						aria-label={`Edit ${item?.network} ${planLabel} plan`}
@@ -2048,7 +2012,7 @@ let DataRecurrence = ({ item, index, setIsMake }: any) => {
 	const { numberWithCommas, nairaSign } = useContext(GlobalState);
 	return (
 		<div
-			onClick={() => setIsMake(item)}
+			{...pressable(() => setIsMake(item))}
 			key={index}
 			className="row mx-0 py-3 px-0 myCursor border-bottom"
 		>

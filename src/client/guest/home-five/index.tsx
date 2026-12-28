@@ -5,7 +5,7 @@ const HomefiveHerroImg = "/Assets/HomefiveHerroImg.png";
 // import Aos from "aos";
 import "aos/dist/aos.css";
 import "./Homefive.css";
-import { Link } from "react-scroll";
+import { Link } from "@/client/components/scroll-link";
 
 const Icon1 = "/Assets/Icon1.png";
 const HomefiveLine = "/Assets/HomefiveLine.png";

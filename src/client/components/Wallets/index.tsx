@@ -10,6 +10,9 @@ import { Link } from "@/client/lib/router";
 import { RoundCharts } from "../Charts";
 import { toast } from "react-toastify";
 import { ModalComponents } from "../DefaultHeader";
+import { IconButton } from "../icon-button";
+import { copy } from "@/client/lib/copy";
+import { pressable } from "@/client/lib/pressable";
 import { FaCcMastercard, FaCcVisa } from "react-icons/fa";
 import { WalletForm } from "../../agent/controls";
 import LoadMore, { BottomTab } from "../LoadMore";
@@ -102,7 +105,7 @@ const Wallets = () => {
 							<div className="row mx-0 w-100 mb-5">
 								<div
 									className="col text-center myCursor"
-									onClick={() => setMoveType("commission")}
+									{...pressable(() => setMoveType("commission"))}
 								>
 									<h4 className="h5 fw-bold">
 										{nairaSign}
@@ -116,7 +119,7 @@ const Wallets = () => {
 								</div>
 								<div
 									className="col text-center myCursor"
-									onClick={() => setMoveType("bonus")}
+									{...pressable(() => setMoveType("bonus"))}
 								>
 									<h4 className="h5 fw-bold">
 										{nairaSign}
@@ -130,7 +133,7 @@ const Wallets = () => {
 								</div>
 								<div
 									className="col text-center myCursor"
-									onClick={() => setMoveType("referral")}
+									{...pressable(() => setMoveType("referral"))}
 								>
 									<h4 className="h5 fw-bold">
 										{nairaSign}
@@ -174,29 +177,15 @@ const Wallets = () => {
 							<div className="col darkBg h-100 rounded10 p-3 py-md-5 genWalletWidth d-flex flex-column">
 								<p className="text2 text-center fw-bold">Wallet ID</p>
 								<p className="text-center">{wallet?.balance?.wallet_id}</p>
-								<p
-									className="mt-auto myCursor force-d-flex"
-									onClick={
-										wallet?.balance?.wallet_id
-											? () => {
-													navigator.clipboard
-														.writeText(wallet?.balance?.wallet_id)
-														.then(
-															() => {
-																toast.info("Copied", { autoClose: 2000 });
-															},
-															err => {
-																toast.warn(`Could not copy: ${err}`, {
-																	autoClose: 2000,
-																});
-															}
-														);
-												}
-											: null
-									}
+								<button
+									type="button"
+									className="btn p-0 border-0 text-white mt-auto align-self-start force-d-flex"
+									aria-label="Copy wallet ID"
+									disabled={!wallet?.balance?.wallet_id}
+									onClick={() => copy(wallet?.balance?.wallet_id)}
 								>
-									Copy <BiCopy />{" "}
-								</p>
+									Copy <BiCopy className="ms-1" aria-hidden="true" />
+								</button>
 							</div>
 							<div className="col lilacBg h-100 rounded10 p-3 py-md-5 genWalletWidth mx-md-4 mx-md-3 my-3 my-md-0">
 								<p className="text2 mb-5 text-dark fw-bold">Fund Wallet</p>
@@ -482,7 +471,8 @@ const MakeCardType = ({ isOpen, back, setIsCard }: any) => {
 						{process.env.NEXT_PUBLIC_PAYSTACK_PUBLIC_KEY &&
 							usecase?.usecase?.fundWalletPaystack === "enable" && (
 								<div
-									onClick={() => setDetails("paystack")}
+									{...pressable(() => setDetails("paystack"))}
+									aria-pressed={details === "paystack"}
 									className={`my-3 border-bottom d-flex align-items-center rounded10 myCursor flex-column p-3 ${
 										details === "paystack" ? "list-group-item-info" : ""
 									}`}
@@ -514,7 +504,8 @@ const MakeCardType = ({ isOpen, back, setIsCard }: any) => {
 						{process.env.NEXT_PUBLIC_FLUTTERWAVE_PUBLIC_KEY &&
 							usecase?.usecase?.fundWalletFlutterwave === "enable" && (
 								<div
-									onClick={() => setDetails("flutterwave")}
+									{...pressable(() => setDetails("flutterwave"))}
+									aria-pressed={details === "flutterwave"}
 									className={`my-3 border-bottom d-flex align-items-center rounded10 myCursor flex-column p-3 ${
 										details === "flutterwave" ? "list-group-item-info" : ""
 									}`}
@@ -547,7 +538,8 @@ const MakeCardType = ({ isOpen, back, setIsCard }: any) => {
 							process.env.NEXT_PUBLIC_MONNIFY_CONTRACT_CODE &&
 							usecase?.usecase?.fundWalletMonnifyCard === "enable" && (
 								<div
-									onClick={() => setDetails("monnify")}
+									{...pressable(() => setDetails("monnify"))}
+									aria-pressed={details === "monnify"}
 									className={`my-3 border-bottom d-flex align-items-center rounded10 myCursor flex-column p-3 ${
 										details === "monnify" ? "list-group-item-info" : ""
 									}`}
@@ -1470,24 +1462,13 @@ const MakeVirtual = ({ isOpen, back }: any) => {
 												<h6 className="fw-bold text-muted">{it?.bankName}</h6>
 												<h6 className="fw-bold force-d-flex">
 													{it?.accountNumber}{" "}
-													<BiCopy
-														size={20}
-														className="ms-3 myCursor"
-														onClick={() => {
-															navigator.clipboard
-																.writeText(it?.accountNumber)
-																.then(
-																	() => {
-																		toast.info("Copied", { autoClose: 2000 });
-																	},
-																	err => {
-																		toast.warn(`Could not copy: ${err}`, {
-																			autoClose: 2000,
-																		});
-																	}
-																);
-														}}
-													/>{" "}
+													<IconButton
+														label={`Copy account number ${it?.accountNumber}`}
+														className="ms-3"
+														onClick={() => copy(it?.accountNumber)}
+													>
+														<BiCopy size={20} aria-hidden="true" />
+													</IconButton>{" "}
 												</h6>
 											</div>
 										</div>
@@ -1537,26 +1518,15 @@ const MakeVirtual = ({ isOpen, back }: any) => {
 												<h6 className="fw-bold text-muted">WEMA BANK</h6>
 												<h6 className="fw-bold">
 													{wallet?.wallet_details?.cebiz?.account_id}{" "}
-													<BiCopy
-														size={20}
-														className="ms-3 myCursor"
-														onClick={() => {
-															navigator.clipboard
-																.writeText(
-																	wallet?.wallet_details?.cebiz?.account_id
-																)
-																.then(
-																	() => {
-																		toast.info("Copied", { autoClose: 2000 });
-																	},
-																	err => {
-																		toast.warn(`Could not copy: ${err}`, {
-																			autoClose: 2000,
-																		});
-																	}
-																);
-														}}
-													/>{" "}
+													<IconButton
+														label={`Copy account number ${wallet?.wallet_details?.cebiz?.account_id}`}
+														className="ms-3"
+														onClick={() =>
+															copy(wallet?.wallet_details?.cebiz?.account_id)
+														}
+													>
+														<BiCopy size={20} aria-hidden="true" />
+													</IconButton>{" "}
 												</h6>
 											</div>
 										</div>
@@ -1697,20 +1667,7 @@ const ManualAccounts = ({ isOpen, back }: any) => {
 												type="button"
 												className="btn p-0 border-0 bg-transparent ms-3"
 												aria-label={`Copy account number ${it?.account_number}`}
-												onClick={() => {
-													navigator.clipboard
-														.writeText(it?.account_number)
-														.then(
-															() => {
-																toast.info("Copied", { autoClose: 2000 });
-															},
-															err => {
-																toast.warn(`Could not copy: ${err}`, {
-																	autoClose: 2000,
-																});
-															}
-														);
-												}}
+												onClick={() => copy(it?.account_number)}
 											>
 												<BiCopy size={20} aria-hidden />
 											</button>{" "}
@@ -2142,7 +2099,7 @@ let CardList = ({ bg, details, selectBg }: any) => {
 				{state?.map((it, i) => (
 					<div
 						key={i}
-						onClick={details ? () => details(it) : () => {}}
+						{...(details ? pressable(() => details(it)) : {})}
 						className={`my-3 d-flex align-items-center rounded10 myCursor ${
 							bg ? "" : "bg-light"
 						}p-3 ${selectBg === it?.card_number ? "list-group-item-info" : ""}`}
@@ -2351,15 +2308,7 @@ export const HistoryData = ({ state, search, setSearch, setThisData }: any) => {
 			) : (
 				currentItems?.map((it, i) => (
 					<div
-						onClick={() => setThisData(it)}
-						onKeyDown={e => {
-							if (e.key === "Enter" || e.key === " ") {
-								e.preventDefault();
-								setThisData(it);
-							}
-						}}
-						role="button"
-						tabIndex={0}
+						{...pressable(() => setThisData(it))}
 						key={i}
 						className="row mx-0 py-3 border-bottom myCursor"
 					>
@@ -2797,15 +2746,7 @@ export const PendingHistoryData = ({
 			) : (
 				currentItems?.map((it, i) => (
 					<div
-						onClick={() => setThisData(it)}
-						onKeyDown={e => {
-							if (e.key === "Enter" || e.key === " ") {
-								e.preventDefault();
-								setThisData(it);
-							}
-						}}
-						role="button"
-						tabIndex={0}
+						{...pressable(() => setThisData(it))}
 						key={i}
 						className="row mx-0 py-3 border-bottom myCursor"
 					>

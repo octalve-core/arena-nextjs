@@ -52,10 +52,9 @@ const Sidebar = () => {
 	let menuList = (item?, index?) => (
 		<li
 			title={item?.name}
-			onClick={toggleClose}
 			className={`nav-link position-relative ${
 				location.pathname.includes(item.url) ? "headerActive" : ""
-			} ${item?.type === "button" ? "button" : ""}`}
+			}`}
 			key={index}
 		>
 			{item?.counter > 0 && (
@@ -64,44 +63,10 @@ const Sidebar = () => {
 					style={{ top: "10px", right: "7px" }}
 				/>
 			)}
-			{item?.type === "button" ? (
-				<>
-					<span className="myCursor nav-item dropdown post-options menuBtn">
-						<span
-							id="moreLink"
-							data-bs-toggle="dropdown"
-							className="menuBtn myCursor"
-						>
-							{item.icon}
-							<span className="text nav-text text-capitalize">{item.name}</span>
-						</span>
-						<span className="dropdown-menu" aria-labelledby="moreLink">
-							{item?.listArr?.map((list, i) => (
-								<div
-									key={i}
-									className="dropdown-item d-flex align-items-center text-[#FFC107] my-1 myCursor text-capitalize text-center d-flex justify-content-center"
-								>
-									{list.type === "button" ? (
-										item.name
-									) : (
-										<Link
-											to={list?.url}
-											className="text-decoration-none text-dark"
-										>
-											{list?.name}
-										</Link>
-									)}
-								</div>
-							))}
-						</span>
-					</span>
-				</>
-			) : (
-				<Link to={item?.url}>
-					{item?.icon}
-					<span className="text nav-text text-capitalize">{item?.name}</span>
-				</Link>
-			)}
+			<Link to={item?.url} onClick={toggleClose}>
+				{item?.icon}
+				<span className="text nav-text text-capitalize">{item?.name}</span>
+			</Link>
 		</li>
 	);
 
@@ -179,7 +144,6 @@ const Sidebar = () => {
 									{["agent", "reseller"]?.includes(auth?.user?.privilege) && (
 										<li
 											title={"Documentation"}
-											onClick={toggleClose}
 											className={`nav-link position-relative ${
 												location.pathname.includes("/documentation")
 													? "headerActive"
@@ -187,6 +151,7 @@ const Sidebar = () => {
 											}`}
 										>
 											<a
+												onClick={toggleClose}
 												target={"_blank"}
 												rel="noreferrer"
 												href="https://documenter.getpostman.com/view/13400807/2s93CLtDqa"
@@ -225,15 +190,14 @@ const Sidebar = () => {
 								<span className="text nav-text">Settings</span>
 							</Link>
 						</li>
-						<li
-							className=""
-							title="Logout"
-							onClick={() => {
-								toggle();
-								toggleClose();
-							}}
-						>
-							<Link to="#">
+						<li title="Logout">
+							<Link
+								to="#"
+								onClick={() => {
+									toggle();
+									toggleClose();
+								}}
+							>
 								<BiLogIn className="icon" size={24} />
 								<span className="text nav-text">Logout</span>
 							</Link>

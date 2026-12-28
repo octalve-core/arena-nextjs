@@ -29,10 +29,13 @@ const DefaultHeader = () => {
 					{param.pathname === "/dashboard" ? (
 						<></>
 					) : (
-						<BiArrowBack
-							className="ms-2 ms-md-5 myCursor"
+						<IconButton
+							label="Previous page"
+							className="ms-2 ms-md-5"
 							onClick={() => navigate(-1)}
-						/>
+						>
+							<BiArrowBack aria-hidden="true" />
+						</IconButton>
 					)}
 					<div className="">
 						{param.pathname === "/dashboard" ? (

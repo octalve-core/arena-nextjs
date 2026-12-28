@@ -333,7 +333,7 @@ body {
 	margin: 0 0.5rem;
 }
 
-.show-hide span {
+.show-hide .eyeToggle {
 	position: absolute;
 	right: 1rem;
 	top: 50%;
@@ -342,7 +342,7 @@ body {
 	cursor: pointer;
 }
 
-.show-hide2 span {
+.show-hide2 .eyeToggle {
 	top: 66%;
 }
 .myCursor {
