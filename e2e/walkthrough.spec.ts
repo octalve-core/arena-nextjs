@@ -1,4 +1,5 @@
 import { expect, test } from "@playwright/test";
+import { accessibilityFaults } from "./accessibility";
 
 /**
  * Browser walkthrough that needs no database: the server-rendered landing page,
@@ -20,21 +21,47 @@ test.describe("landing page (server-rendered)", () => {
 
 	test("renders, drops the preloader and links into the app", async ({
 		page,
+		baseURL,
 	}) => {
 		const errors: string[] = [];
 		page.on("pageerror", e => errors.push(e.message));
+		// ISS-0088: a slow font server elsewhere must not hold the page up
+		page.on("request", r => {
+			if (
+				["font", "stylesheet"].includes(r.resourceType()) &&
+				!r.url().startsWith(String(baseURL))
+			)
+				errors.push(`asks another server for ${r.url()}`);
+		});
 
 		await page.goto("/");
 		await expect(page.locator("#app-preloader")).toBeHidden({
 			timeout: 10_000,
 		});
 		await expect(page.locator("body")).toContainText(/data|airtime/i);
+		await expect
+			.poll(() =>
+				page.evaluate(() =>
+					[...document.fonts].some(
+						f =>
+							f.family.replaceAll('"', "") === "Nunito" && f.status === "loaded"
+					)
+				)
+			)
+			.toBe(true);
 		expect(errors, errors.join("\n")).toEqual([]);
+		expect(await accessibilityFaults(page)).toEqual([]);
 	});
 });
 
 test.describe("public pages (client-rendered)", () => {
-	for (const path of ["/login", "/register", "/forget-password"]) {
+	for (const path of [
+		"/login",
+		"/register",
+		"/activate",
+		"/forget-password",
+		"/contact",
+	]) {
 		test(`${path} mounts the form`, async ({ page }) => {
 			const errors: string[] = [];
 			page.on("pageerror", e => errors.push(e.message));
@@ -45,6 +72,7 @@ test.describe("public pages (client-rendered)", () => {
 			});
 			await expect(page.locator("input").first()).toBeVisible();
 			expect(errors, errors.join("\n")).toEqual([]);
+			expect(await accessibilityFaults(page)).toEqual([]);
 		});
 	}
 

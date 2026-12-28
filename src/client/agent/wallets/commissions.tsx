@@ -1,6 +1,7 @@
 import React, { useContext, useEffect, useState } from "react";
 import { GlobalState } from "../../store/Context";
 import { Container } from "reactstrap";
+import { EmptyComponent } from "../../utils";
 import { BonusCommission } from "../../components/Wallets";
 import moment from "moment";
 import LoadMore, { BottomTab } from "../../components/LoadMore";
@@ -8,7 +9,7 @@ import LoadMore, { BottomTab } from "../../components/LoadMore";
 const Commissions = () => {
 	let { setStateName, auth } = useContext(GlobalState);
 	useEffect(() => {
-		setStateName("Transactions Commission");
+		setStateName("Commission history");
 		// eslint-disable-next-line react-hooks/exhaustive-deps
 	}, []);
 
@@ -17,7 +18,7 @@ const Commissions = () => {
 	return (
 		<div className="bg-white aboutScreen">
 			<Container className="py-3 py-md-5">
-				<h5 className="Lexend">Commission History</h5>
+				<h3 className="h5 Lexend">Commission History</h3>
 				{auth?.user?.privilege === "agent" && (
 					<div className="btn-group w-100 py-3">
 						<button
@@ -89,6 +90,9 @@ export const DataCommission = () => {
 				<div className="col textTrunc fontReduce fw-bold Lexend">Profit</div>
 			</div>
 			<div className="bland2 row mx-0">
+				{state.length === 0 && (
+					<EmptyComponent subtitle={"Commission history is empty"} />
+				)}
 				{state?.map((item, index) => (
 					<div key={index} className="row mx-0 py-3 px-0">
 						<div className="col textTrunc fontReduce2 my-auto">{index + 1}</div>

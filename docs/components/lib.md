@@ -9,9 +9,11 @@ Framework glue: react-router compatibility layer (`router.tsx`), preloader.
 | `src/client/lib/count.ts`            | 11    |
 | `src/client/lib/networks.ts`         | 21    |
 | `src/client/lib/notices.ts`          | 15    |
+| `src/client/lib/pages.ts`            | 26    |
 | `src/client/lib/person.ts`           | 25    |
 | `src/client/lib/preloader.ts`        | 11    |
 | `src/client/lib/purchase-attempt.ts` | 89    |
 | `src/client/lib/router.tsx`          | 91    |
 | `src/client/lib/transfer.ts`         | 28    |
+| `src/client/lib/useSearch.ts`        | 27    |
 | `src/client/lib/useSetupStatus.ts`   | 27    |

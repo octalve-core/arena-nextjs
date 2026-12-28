@@ -10,7 +10,7 @@ const ErrorPage = () => {
 			<Container className="py-3 py-md-5">
 				<div className="row mx-0 g-4 g-md-5">
 					<div className="col-md-6 order-2 order-md-1 my-auto">
-						<h3 className="Lexend fw-bold text5 text-danger2">Oh No!</h3>
+						<h2 className="Lexend fw-bold text5 text-danger2">Oh No!</h2>
 						<p className="text2 Lexend text-primary1">
 							Something is gone missing.
 						</p>

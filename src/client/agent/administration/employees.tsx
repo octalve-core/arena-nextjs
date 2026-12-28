@@ -19,7 +19,7 @@ const Employees = () => {
 	return (
 		<div className="bg-white aboutScreen">
 			<Container className="py-5">
-				<h4>Employees</h4>{" "}
+				<h3 className="h4">Employees</h3>{" "}
 				<div className="btn-group">
 					<Buttons
 						title={"create new"}
@@ -108,9 +108,9 @@ const EmployeeDetails = ({ toggle }: any) => {
 							</div>
 							<div className="col textTrunc my-auto">{item?.fullname}</div>
 							<div className="col d-none d-md-flex textTrunc my-auto">
-								{moment(item?.createdAt).format("L")}
+								{moment(item?.createdAt).format("DD/MM/YYYY")}
 							</div>
-							<div className="col d-none d-md-flex textTrunc my-auto">
+							<div className="col d-none d-md-block textTrunc my-auto">
 								{item?.email}
 							</div>
 							<div className="col textTrunc my-auto">{item?.role}</div>

@@ -42,19 +42,19 @@ const DefaultHeader = () => {
 									: auth?.user?.privilege}
 							</small>
 						) : (
-							<h3 className="ms-2 text-capitalize my-0 fontReduceBig Lexend">
+							<h2 className="h3 ms-2 text-capitalize my-0 fontReduceBig Lexend">
 								{stateName || param.pathname.split("/")[1]}
-							</h3>
+							</h2>
 						)}
 
 						{param.pathname === "/dashboard" && (
-							<h3 className="ms-2 fs-5 fw-bold text-capitalize my-0">
+							<h2 className="h3 ms-2 fs-5 fw-bold text-capitalize my-0">
 								{salutation +
 									", " +
 									auth?.user?.firstName +
 									" " +
 									auth?.user?.lastName}
-							</h3>
+							</h2>
 						)}
 					</div>
 				</div>

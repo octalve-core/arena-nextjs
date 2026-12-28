@@ -4,7 +4,7 @@ import { useNavigate, Link, useSearchParams } from "@/client/lib/router";
 import { Container } from "reactstrap";
 import { Buttons, EyeToggle } from "../utils";
 import { toast } from "react-toastify";
-import { passwordProblem } from "../../shared/password";
+import { PASSWORD_RULE, passwordProblem } from "../../shared/password";
 
 const Register = () => {
 	const { registerUser, auth } = useContext(GlobalState);
@@ -87,7 +87,7 @@ const Register = () => {
 	return (
 		<DefaultAuthComponent nozoom>
 			<>
-				<h3 className="text-capitalize text-center">Create account</h3>
+				<h2 className="h3 text-capitalize text-center">Create account</h2>
 				<small className="mb-4 d-block text-center">
 					Enjoy the things that you love!
 				</small>
@@ -184,10 +184,7 @@ const Register = () => {
 							onChange={textChange("password")}
 						/>
 						<EyeToggle typePass={typePass} setTypePass={setTypePass} />
-						<small>
-							Must contain atleast a capital letter, small letter, number and
-							puntuation mark
-						</small>
+						<small>{PASSWORD_RULE}.</small>
 					</div>
 					<div className="mb-5 show-hide2 show-hide position-relative">
 						<label htmlFor="ConfirmPassword">Confirm Password</label>
@@ -224,12 +221,12 @@ const Register = () => {
 							className="form-check-input form-check form-check-inline"
 							value={terms}
 							onChange={e => setTerms(e.target.checked)}
-							id=""
+							id="accept-terms"
 						/>{" "}
-						<span>
+						<label htmlFor="accept-terms">
 							By continuing you accept our standard terms and conditions and our
 							privacy policy.
-						</span>
+						</label>
 					</p>
 					<Buttons
 						type="submit"
@@ -240,10 +237,7 @@ const Register = () => {
 					/>
 					<p className="text-center">
 						Already have an account?
-						<Link
-							to={`/login`}
-							className="textColor ps-1 text-decoration-none fw-600"
-						>
+						<Link to={`/login`} className="textColor ps-1 fw-600">
 							Log in
 						</Link>{" "}
 					</p>

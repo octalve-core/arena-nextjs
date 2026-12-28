@@ -43,7 +43,7 @@ const HomeThree = () => {
 					</div>
 				</div>
 			</header>
-			<main>
+			<div>
 				<section id="services" className="py-10 bg-[#ECEBF9]">
 					<div className="container mx-auto">
 						<p
@@ -344,7 +344,7 @@ const HomeThree = () => {
 						</div>
 					</div>
 				</section>
-			</main>
+			</div>
 			<footer className="bg-[#F8FAFC] px-6 py-14 text-slate-900">
 				<div className="container mx-auto">
 					<div className="flex flex-col gap-8 md:flex-row md:items-start md:justify-between">

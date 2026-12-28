@@ -269,7 +269,9 @@ let MainFindTransactionsStatData = ({ state, factor }: any) => {
 			<MainRanger setRange={setRange} range={range} />
 			<div className="py-5">
 				<div className="bland row mx-0 py-3 px-0 text-capitalize">
-					<div className="col textTrunc fontReduce fw-bold Lexend">S/N</div>
+					<div className="col textTrunc fontReduce fw-bold Lexend">
+						{factor}
+					</div>
 					<div className="col textTrunc fontReduce fw-bold Lexend">Value</div>
 					<div className="col textTrunc fontReduce fw-bold Lexend">Count</div>
 				</div>

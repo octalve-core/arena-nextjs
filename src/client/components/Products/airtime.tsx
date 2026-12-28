@@ -2,6 +2,7 @@ import React, { useState, useContext, useEffect } from "react";
 import { Container } from "reactstrap";
 import { Buttons } from "../../utils";
 import { ModalComponents } from "..";
+import { useSearch } from "@/client/lib/useSearch";
 import { GlobalState } from "../../store/Context";
 import LoadMore, { BottomTab } from "../LoadMore";
 import { TransactionDetails, NewPaginate } from "../Transactions";
@@ -311,22 +312,11 @@ const AirtimeHistory = ({ setThisData, thisData }: any) => {
 		// eslint-disable-next-line react-hooks/exhaustive-deps
 	}, []);
 
-	useEffect(() => {
-		if (search) {
-			document.getElementById("Search").addEventListener("search", () => {
-				getReload();
-			});
-			let handleSubmit = async () => {
-				if (!search) return;
-
-				await getServicesHistory("airtime", {
-					search,
-				});
-			};
-			handleSubmit();
-		}
-		// eslint-disable-next-line react-hooks/exhaustive-deps
-	}, [search]);
+	useSearch(search, () =>
+		getServicesHistory("airtime", {
+			search,
+		})
+	);
 
 	useEffect(() => {
 		if (airtimes.isFound) {
@@ -376,21 +366,13 @@ const AirtimeHistory = ({ setThisData, thisData }: any) => {
 				setState={setData}
 				setThisData={setThisData}
 				type={"airtime"}
-				criteria={
-					{
-						// id: params?.step,
-					}
-				}
+				criteria={{ search }}
 			/>
 			<TransactionDetails
 				thisData={thisData}
 				setThisData={setThisData}
 				type={"airtime"}
-				criteria={
-					{
-						// id: params?.step,
-					}
-				}
+				criteria={{ search }}
 			/>
 			<BottomTab
 				state={data}

@@ -65,7 +65,7 @@ const Setup = () => {
 	return (
 		<DefaultAuthComponent nozoom>
 			<>
-				<h3 className="text-capitalize text-center">Set up your site</h3>
+				<h2 className="h3 text-capitalize text-center">Set up your site</h2>
 
 				{!status && <p className="text-center mt-4">Checking this site...</p>}
 

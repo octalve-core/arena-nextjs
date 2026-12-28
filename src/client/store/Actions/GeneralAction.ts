@@ -31,7 +31,6 @@ import {
 	DELETE_DATA,
 	DELETE_FAQS,
 	DELETE_MANUAL_BANKS,
-	DELETE_MULTIPLE_TRANSACTION,
 	DELETE_TRANSACTION,
 	DELETE_TRANSACTION_FAIL,
 	FIND_TRANSACTIONS_STAT,
@@ -169,8 +168,6 @@ import {
 	UPDATE_CONVERTER_NUMBER_FAIL,
 	UPDATE_DATA,
 	UPDATE_FAQS,
-	UPDATE_MULTIPLE_TRANSACTION,
-	UPDATE_TRANSACTION,
 	UPDATE_TRANSACTION_FAIL,
 	UPDATE_WALLET,
 	UPDATE_WALLET_FAIL,
@@ -1012,7 +1009,11 @@ export const getReload = () => async (dispatch?) => {
 	dispatch({ type: SEARCH_RELOAD });
 };
 
-/** Marks a transaction (or several) deleted, failed or successful. Resolves true when it worked, false when it was refused. */
+/**
+ * Marks a transaction (or several) deleted, failed or successful. `type` and `criteria` say which list is on screen:
+ * the kind of purchase, "all", "purchase" (one person's) or "" (the agent's own), and how it was asked for. Resolves
+ * true when it worked, false when it was refused.
+ */
 export const manageTransaction =
 	(data?, type?, criteria?, multiple?, route?) => async (dispatch?) => {
 		try {
@@ -1026,27 +1027,19 @@ export const manageTransaction =
 			} else
 				res = await axios.put(`/api/v1/transactions/${data?._id}/${route}`);
 
-			dispatch({
-				type:
-					route === "mark-delete"
-						? multiple
-							? DELETE_MULTIPLE_TRANSACTION
-							: DELETE_TRANSACTION
-						: multiple
-							? UPDATE_MULTIPLE_TRANSACTION
-							: UPDATE_TRANSACTION,
-				payload: data,
-			});
-			if (type === "all") {
-				dispatch(
-					getServicesHistory("all", {
-						limit: criteria?.limit,
-						search: criteria?.search,
-					})
-				);
-			} else if (type === "purchase") {
-				manageUserActiveness(criteria?.id, "purchase", "", "get");
-			}
+			if (route === "mark-delete")
+				for (const row of multiple ? data : [data])
+					dispatch({ type: DELETE_TRANSACTION, payload: row });
+			// The server decides what each row says now and leaves alone the ones it may not change, so the list on
+			// screen is asked for again, with what it was asked for before; the totals above it change too (ISS-0082).
+			dispatch(
+				type === "purchase"
+					? manageUserActiveness(criteria?.id, "purchase", "", "get")
+					: type
+						? getServicesHistory(type, criteria)
+						: getDataHistory(criteria, "all")
+			);
+			dispatch(getWalletBalance());
 
 			dispatch({ type: SET_SUCCESS, payload: res?.data?.msg });
 			return true;
@@ -1080,6 +1073,7 @@ export const manualTransactions = (data?) => async (dispatch?) => {
 		});
 		dispatch(loadFullUser());
 		dispatch(loadAllUser());
+		dispatch(getWalletBalance());
 		dispatch({ type: SET_SUCCESS, payload: res?.data?.msg });
 	} catch (err) {
 		if (err) console.log({ err });

@@ -32,7 +32,11 @@ const MainTransactions = () => {
 						</button>
 					</div>
 				)}
-				<TopFolder active={active} setSubActive={setSubActive} />
+				<TopFolder
+					active={active}
+					subActive={subActive}
+					setSubActive={setSubActive}
+				/>
 				<TransactionsFolder active={active} subActive={subActive} />
 			</Container>
 		</div>

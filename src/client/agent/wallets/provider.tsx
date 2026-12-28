@@ -9,7 +9,7 @@ const Provider = () => {
 	let { setStateName, stat, getProviderStat } = useContext(GlobalState);
 	useEffect(() => {
 		setStateName("Provider Wallet Stat");
-		getProviderStat({ route: "/manage-transactions" }); // eslint-disable-next-line react-hooks/exhaustive-deps
+		getProviderStat({ route: "/manage-wallet-provider" }); // eslint-disable-next-line react-hooks/exhaustive-deps
 	}, []);
 
 	let [active, setActive] = useState<any>(0),
@@ -105,7 +105,9 @@ let MainProviderStatData = ({ state, factor }: any) => {
 			<div className="py-5">
 				<MainRanger setRange={setRange} range={range} />
 				<div className="bland row mx-0 py-3 px-0 text-capitalize">
-					<div className="col textTrunc fontReduce fw-bold Lexend">S/N</div>
+					<div className="col textTrunc fontReduce fw-bold Lexend">
+						{factor}
+					</div>
 					<div className="col textTrunc fontReduce fw-bold Lexend">Monnify</div>
 					<div className="col textTrunc fontReduce fw-bold Lexend">
 						Flutterwave

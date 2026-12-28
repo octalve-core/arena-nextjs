@@ -2,6 +2,7 @@ import React, { useContext, useEffect, useState } from "react";
 import { Container } from "reactstrap";
 import { Buttons } from "../../utils";
 import { ModalComponents } from "..";
+import { useSearch } from "@/client/lib/useSearch";
 import { GlobalState } from "../../store/Context";
 import { useValidation } from "../../store/useFetch";
 import LoadMore, { BottomTab } from "../LoadMore";
@@ -199,7 +200,7 @@ const TVSub = () => {
 					<>
 						{cables?.cable_direct?.[0]?.image ? (
 							<>
-								<h5 className="Lexend mb-3 fontReduceBig">Cable List</h5>
+								<h3 className="h5 Lexend mb-3 fontReduceBig">Cable List</h3>
 								<div className="row mx-0 p-3 bland">
 									<div className="col my-auto textTrunc fontReduce fw-bold Lexend">
 										S/N
@@ -235,7 +236,7 @@ const TVSub = () => {
 							</>
 						) : (
 							<>
-								<h5 className="Lexend mb-3 fontReduceBig">Cable List</h5>
+								<h3 className="h5 Lexend mb-3 fontReduceBig">Cable List</h3>
 								<div className="row mx-0 p-3 bland">
 									<div className="col my-auto textTrunc fontReduce fw-bold Lexend">
 										S/N
@@ -256,7 +257,7 @@ const TVSub = () => {
 								))}
 							</>
 						)}
-						<h5 className="Lexend my-3 fontReduceBig">DStv List</h5>
+						<h3 className="h5 Lexend my-3 fontReduceBig">DStv List</h3>
 						<div className="row mx-0 p-3 bland">
 							<div className="col my-auto textTrunc fontReduce fw-bold Lexend">
 								S/N
@@ -285,7 +286,7 @@ const TVSub = () => {
 								</div>
 							</div>
 						))}
-						<h5 className="Lexend my-3 fontReduceBig">GOtv List</h5>
+						<h3 className="h5 Lexend my-3 fontReduceBig">GOtv List</h3>
 						<div className="row mx-0 p-3 bland">
 							<div className="col my-auto textTrunc fontReduce fw-bold Lexend">
 								S/N
@@ -314,7 +315,7 @@ const TVSub = () => {
 								</div>
 							</div>
 						))}
-						<h5 className="Lexend my-3 fontReduceBig">Startimes List</h5>
+						<h3 className="h5 Lexend my-3 fontReduceBig">Startimes List</h3>
 						<div className="row mx-0 p-3 bland">
 							<div className="col my-auto textTrunc fontReduce fw-bold Lexend">
 								S/N
@@ -600,22 +601,11 @@ const TVSubHistory = ({ setThisData, thisData }: any) => {
 		// eslint-disable-next-line react-hooks/exhaustive-deps
 	}, []);
 
-	useEffect(() => {
-		if (search) {
-			document.getElementById("Search").addEventListener("search", () => {
-				getReload();
-			});
-			let handleSubmit = async () => {
-				if (!search) return;
-
-				await getServicesHistory("cables", {
-					search,
-				});
-			};
-			handleSubmit();
-		}
-		// eslint-disable-next-line react-hooks/exhaustive-deps
-	}, [search]);
+	useSearch(search, () =>
+		getServicesHistory("cables", {
+			search,
+		})
+	);
 
 	useEffect(() => {
 		if (cables.isFound) {
@@ -712,21 +702,13 @@ const TVSubHistory = ({ setThisData, thisData }: any) => {
 				setState={setState}
 				setThisData={setThisData}
 				type={"cables"}
-				criteria={
-					{
-						// id: params?.step,
-					}
-				}
+				criteria={{ search }}
 			/>
 			<TransactionDetails
 				thisData={thisData}
 				setThisData={setThisData}
 				type={"cables"}
-				criteria={
-					{
-						// id: params?.step,
-					}
-				}
+				criteria={{ search }}
 			/>
 			<BottomTab
 				state={state}

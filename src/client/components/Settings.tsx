@@ -78,7 +78,9 @@ const MainSettings = () => {
 			<Container className="py-5">
 				<div className="d-flex justify-content-between align-items-center mb-3 px-md-4 px-2">
 					<div>
-						<h4 className="Lexend fw-600 fontReduceBig">My Account settings</h4>
+						<h3 className="h4 Lexend fw-600 fontReduceBig">
+							My Account settings
+						</h3>
 						<div>
 							<button
 								onClick={() => setActive(0)}
@@ -126,9 +128,9 @@ const MainSettings = () => {
 							className="rounded-circle img-fluid mx-3"
 						/>
 						<div className="d-none d-md-block">
-							<h5 className="Lexend">
+							<h4 className="h5 Lexend">
 								{auth?.user?.firstName} {auth?.user?.lastName}
-							</h5>
+							</h4>
 							<small className="text-uppercase">
 								{auth?.user?.privilege === "agent"
 									? "admin"
@@ -184,9 +186,9 @@ const ProfileSetup = ({
 	return (
 		<>
 			<div className="px-md-4 px-2 mb-5">
-				<h5 className="Lexend fw-600 fontReduceBig">Profile</h5>
+				<h4 className="h5 Lexend fw-600 fontReduceBig">Profile</h4>
 				<p className="fontReduce2">Upload phone and personal details here</p>
-				<h5 className="mt-3 Lexend fw-600 fontReduceBig">Photos</h5>
+				<h4 className="h5 mt-3 Lexend fw-600 fontReduceBig">Photos</h4>
 				<div className="d-flex align-items-center">
 					<img
 						src={state?.avatar?.url || user}
@@ -591,7 +593,7 @@ const GeneralSettings = () => {
 	return (
 		<Container className="px-lg-5  pt-3 pt-lg-0">
 			<div className="mb-5">
-				<h5 className="Lexend fw-600 fontReduceBig">General settings</h5>
+				<h4 className="h5 Lexend fw-600 fontReduceBig">General settings</h4>
 			</div>
 			<div>
 				<p className="fontReduce">
@@ -1195,7 +1197,7 @@ export const EnablerSettings = () => {
 	return (
 		<Container className="px-lg-5  pt-3 pt-lg-0">
 			<div className="mb-5">
-				<h5 className="Lexend fw-600 fontReduceBig">General Usecase</h5>
+				<h4 className="h5 Lexend fw-600 fontReduceBig">General Usecase</h4>
 			</div>
 			{stateData && (
 				<div className="row mx-0">
@@ -2112,9 +2114,9 @@ export const BVNAddForm = () => {
 
 	return (
 		<div className="py-4 py-md-5">
-			<h6 className="Lexend fw-600 fontReduceBig text-uppercase mt-3 mt-md-5">
+			<h4 className="h6 Lexend fw-600 fontReduceBig text-uppercase mt-3 mt-md-5">
 				Update BVN
-			</h6>
+			</h4>
 			<small className="mt-3 mt-md-5">
 				As required by CBN for account verification, ensure all details are
 				correctly filled and corresponds with your BVN registration details for
@@ -2229,9 +2231,9 @@ export const PasswordBox = () => {
 
 	return (
 		<div className="py-4 py-md-5">
-			<h6 className="Lexend fw-600 fontReduceBig text-uppercase mt-3 mt-md-5">
+			<h4 className="h6 Lexend fw-600 fontReduceBig text-uppercase mt-3 mt-md-5">
 				change password
-			</h6>
+			</h4>
 			<small className="">
 				Please enter your current password to change your password.
 			</small>
@@ -2326,9 +2328,9 @@ export const WalletPinBox = () => {
 			onSubmit={handleSubmit}
 			className="py-4 py-md-5 border-top border-bottom"
 		>
-			<h6 className="Lexend fw-600 fontReduceBig text-uppercase mt-3 mt-md-5">
+			<h4 className="h6 Lexend fw-600 fontReduceBig text-uppercase mt-3 mt-md-5">
 				manage transaction pin
-			</h6>
+			</h4>
 			<small className="">
 				{wallet?.balance?.wallet_pin
 					? `Please enter your current pin to change your pin.`

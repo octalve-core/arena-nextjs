@@ -48,7 +48,7 @@ const Login = () => {
 	return (
 		<DefaultAuthComponent nozoom>
 			<>
-				<h3 className="text-capitalize text-center">Login</h3>
+				<h2 className="h3 text-capitalize text-center">Login</h2>
 				<small className="mb-4 d-block text-center">
 					Enjoy the things that you love!
 				</small>
@@ -108,10 +108,7 @@ const Login = () => {
 					{setupStatus?.needed && (
 						<p className="text-center">
 							First time here?{" "}
-							<Link
-								to={`/setup`}
-								className="textColor text-decoration-none fw-600"
-							>
+							<Link to={`/setup`} className="textColor fw-600">
 								Set up this site
 							</Link>
 						</p>

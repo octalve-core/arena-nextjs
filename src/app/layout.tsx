@@ -3,6 +3,9 @@ import AppHost from "@/client/shell/AppHost";
 import DevEmailInbox from "@/client/components/dev/DevEmailInbox";
 import { devToolsEnabled } from "@/shared/dev-tools";
 
+// The fonts come with the app: from another server they held up the whole page when it was slow (ISS-0088).
+import "@fontsource/nunito/400.css";
+import "@fontsource/lexend/400.css";
 // Global styles, in the same order the legacy app loaded them.
 import "@/client/styles/index.css";
 import "@/client/styles/app.css";
@@ -42,12 +45,6 @@ export const viewport: Viewport = {
 	themeColor: "#01579b",
 };
 
-const fonts = [
-	"https://fonts.googleapis.com/css2?family=Inter:wght@200;300;400;500&family=Roboto+Condensed:ital,wght@0,300;0,400;0,700;1,300;1,400;1,700&display=swap",
-	"https://fonts.googleapis.com/css2?family=KoHo:ital,wght@0,400;0,500;0,600;0,700;1,400;1,500;1,600;1,700&family=Roboto+Condensed:ital,wght@0,300;0,400;0,700;1,300;1,400;1,700&display=swap",
-	"https://fonts.googleapis.com/css2?family=Barlow+Condensed:ital,wght@0,100;0,200;0,300;0,400;0,500;0,600;0,700;0,800;0,900;1,100;1,200;1,300;1,400;1,500;1,600;1,700;1,800;1,900&display=swap",
-];
-
 export default function RootLayout({
 	children,
 }: {
@@ -55,11 +52,6 @@ export default function RootLayout({
 }) {
 	return (
 		<html lang="en">
-			<head>
-				{fonts.map(href => (
-					<link key={href} rel="stylesheet" href={href} />
-				))}
-			</head>
 			<body>
 				<div id="app-preloader" className="preloader">
 					<div className="lds-ellipsis centered">
