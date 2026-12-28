@@ -1,8 +1,3 @@
-@import url(https://fonts.googleapis.com/css?family=Lexend);
-@import url(https://fonts.googleapis.com/css?family=Lora);
-@import url(https://fonts.googleapis.com/css?family=Nunito);
-@import url(https://fonts.googleapis.com/css?family=Inter);
-
 :root {
 	--light-blue: #3199b7;
 	--dark-blue: #01579b;
@@ -66,6 +61,17 @@ input:focus,
 	outline: none !important;
 	box-shadow: none !important;
 }
+/* Where the Tab key is. Text boxes show a caret instead; a mouse click shows nothing. */
+a:focus-visible,
+button:focus-visible,
+select:focus-visible,
+input[type="checkbox"]:focus-visible,
+input[type="radio"]:focus-visible,
+[role="button"]:focus-visible,
+[tabindex="0"]:focus-visible {
+	outline: 2px solid #fff !important;
+	box-shadow: 0 0 0 4px var(--dark-blue) !important;
+}
 input::-moz-focus-inner,
 button::-moz-focus-inner {
 	border: 0 !important;
@@ -116,7 +122,7 @@ details {
 * {
 	margin: 0;
 	padding: 0;
-	font-family: "Nunito";
+	font-family: "Nunito", sans-serif;
 	box-sizing: border-box;
 	font-size: 14px;
 }
@@ -135,7 +141,7 @@ body {
 	font-family: "Bebas Neue" !important;
 }
 .Lexend {
-	font-family: "Lexend" !important;
+	font-family: "Lexend", sans-serif !important;
 }
 .Lato {
 	font-family: "Lato" !important;
@@ -155,6 +161,11 @@ body {
 /* #3199b7 on white is about 3.4:1; links and text need 4.5:1 (WCAG AA). #1f7690 is 5.2:1 and the same hue. */
 .textColor {
 	color: #1f7690 !important;
+}
+
+/* the word "pending" in a list: Bootstrap's yellow is 1.5:1 on a row, this is 6.5:1 (5.4:1 on a ticked row) */
+.text-pending {
+	color: #7a5200 !important;
 }
 
 .btn-primary1 {
@@ -460,14 +471,19 @@ body {
 		.bland ~ .row > .row > .col {
 			padding-inline: 3px;
 		}
-		/* one line, then "…": a clamped second line would show through the cell's own padding, over the row's border.
-		   Cells made for two lines keep them. */
-		.bland ~ .row > .col.textTrunc:not(.textTrunc2, :has(*)),
-		.bland ~ .row > .row > .col.textTrunc:not(.textTrunc2, :has(*)) {
-			display: block;
-			white-space: nowrap;
-			text-overflow: ellipsis;
-		}
+	}
+}
+
+/*
+ * A cell that holds only text is one line that ends in "…". `.textTrunc` alone leaves the next line showing in the
+ * cell's padding (ISS-0078). Cells made for two lines keep them; "…" does not work in a flex cell.
+ */
+@supports selector(:has(*)) {
+	:is(.bland ~ .row, .bland ~ .row > .row)
+		> .col.textTrunc:not(.textTrunc2, .d-flex, .d-md-flex, :has(*)) {
+		display: block;
+		white-space: nowrap;
+		text-overflow: ellipsis;
 	}
 }
 
@@ -528,6 +544,18 @@ body {
 	> button.react-calendar__month-view__days__day--weekend {
 	color: var(--blue) !important;
 }
+/* The days take the room the week numbers leave, instead of running out of the panel. */
+.react-calendar__month-view > div > div:last-child {
+	min-width: 0;
+}
+.react-calendar .react-calendar__month-view__weekdays__weekday {
+	padding-inline: 0;
+}
+@media screen and (min-width: 768px) and (max-width: 1199.98px) {
+	.react-calendar .react-calendar__month-view__weekdays__weekday abbr {
+		font-size: 10px;
+	}
+}
 .react-calendar button:hover,
 .react-calendar__tile--now,
 .react-calendar__month-view__weekNumbers .react-calendar__tile {
@@ -565,25 +593,25 @@ body {
 }
 .btn-danger2 {
 	transition: var(--trans-04) !important;
-	background: #ff476b !important;
+	background: #d42349 !important;
 	color: #fff !important;
 }
 .text-danger2 {
-	color: #ff476b !important;
+	color: #d42349 !important;
 }
 .btn-danger2:hover {
 	transition: var(--trans-04) !important;
-	background: #f9345b !important;
+	background: #b91c3e !important;
 }
 .btn-success2 {
-	background: #0bce83 !important;
+	background: #08804f !important;
 	color: #fff !important;
 }
 .btn-outline-success2 {
-	border-color: #0bce83 !important;
+	border-color: #08804f !important;
 }
 .text-succcess2 {
-	color: #0bce83 !important;
+	color: #08804f !important;
 }
 .sidehead {
 	min-height: 60px;
@@ -672,7 +700,7 @@ body {
 		font-size: 25px;
 	}
 	.textMini2 {
-		font-size: 16px;
+		font-size: 16px !important;
 	}
 	.iconDash {
 		font-size: 20px;

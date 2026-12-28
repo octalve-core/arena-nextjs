@@ -97,7 +97,7 @@ const EducationReducer = (state = initialState, action?) => {
 			return {
 				...state,
 				isDeletedCreated: true,
-				educationTeducationToBuy: DeleteData(state?.educationToBuy, data),
+				educationToBuy: DeleteData(state?.educationToBuy, data),
 			};
 		case ADD_EDUCATION_BUNDLE_FAIL:
 			return {

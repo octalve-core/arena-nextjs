@@ -74,7 +74,12 @@ export const UpgradeReducer = (state = initialState2, action?) => {
 		case UPDATE_UPGRADE:
 			return {
 				...state,
-				upgrade: EditData(state.upgrade, payload),
+				// an approval changes the person, so their other requests show it too (ISS-0082)
+				upgrade: EditData(state.upgrade, payload).map(item =>
+					item?.user?._id && item.user._id === payload?.user?._id
+						? { ...item, user: payload.user }
+						: item
+				),
 				isUpdated: true,
 			};
 		case ADD_UPGRADE:

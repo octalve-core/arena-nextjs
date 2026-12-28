@@ -1,10 +1,12 @@
 import React, { useContext, useEffect, useState } from "react";
+import { useSearch } from "@/client/lib/useSearch";
 import { GlobalState } from "../../../store/Context";
 import { MainPaginate, MainRanger } from "../../../components/Transactions";
 import LoadMore, { BottomTab } from "../../../components/LoadMore";
 import moment from "moment";
 import { useParams } from "@/client/lib/router";
 import { Container } from "reactstrap";
+import { EmptyComponent } from "../../../utils";
 
 const MainPage = () => {
 	let { step } = useParams();
@@ -13,7 +15,7 @@ const MainPage = () => {
 	return (
 		<div className="bg-white aboutScreen">
 			<Container className="py-3 py-md-5">
-				<h5 className="Lexend text-capitalize"> {step}</h5>
+				<h3 className="h5 Lexend text-capitalize"> {step}</h3>
 
 				<FundingPreview id={step} />
 			</Container>
@@ -40,23 +42,12 @@ export const FundingPreview = ({ id }: any) => {
 		// eslint-disable-next-line react-hooks/exhaustive-deps
 	}, [id]);
 
-	useEffect(() => {
-		if (search) {
-			document.getElementById("Search").addEventListener("search", () => {
-				getReload();
-			});
-			let handleSubmit = async () => {
-				if (!search) return;
-
-				await findProviderFunding({
-					search,
-					provider: id,
-				});
-			};
-			handleSubmit();
-		}
-		// eslint-disable-next-line react-hooks/exhaustive-deps
-	}, [search]);
+	useSearch(search, () =>
+		findProviderFunding({
+			search,
+			provider: id,
+		})
+	);
 
 	useEffect(() => {
 		getReload();
@@ -157,10 +148,13 @@ export const FundingPreview = ({ id }: any) => {
 					</div>
 				</div>
 				<div className="bland2 row mx-0">
+					{state.length === 0 && (
+						<EmptyComponent subtitle={"Funding history is empty"} />
+					)}
 					{currentItems?.map((item, index) => (
 						<div key={index} className="row mx-0 py-3 px-0 border-bottom">
 							<div className="col textTrunc fontReduce2 my-auto">
-								{index + 1}
+								{itemOffset + index + 1}
 							</div>
 							<div className="col textTrunc fontReduce2 my-auto textTrunc textTrunc3 d-none d-md-flex">
 								{item?.user?.lastName} {item?.user?.firstName}

@@ -7,7 +7,7 @@ const MainTransactions = () => {
 	return (
 		<div className="bg-white">
 			<Container>
-				<TopFolder setSubActive={setSubActive} />
+				<TopFolder subActive={subActive} setSubActive={setSubActive} />
 				<TransactionsFolder subActive={subActive} />
 			</Container>
 		</div>

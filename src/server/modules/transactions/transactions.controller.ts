@@ -349,6 +349,33 @@ export const deleteTransaction = async (req: ApiRequest, res: ApiResponse) => {
 	}
 };
 
+/**
+ * What to say after doing something to several transactions. Those that are settled, gone or still with the provider
+ * are left alone, so say how many were done, and refuse when none was (ISS-0086).
+ */
+const respondForSeveral = (
+	res: ApiResponse,
+	done: number,
+	asked: number,
+	verb: string,
+	allDone: string
+) => {
+	const why = "already settled, no longer there or still with the provider";
+	if (done === 0)
+		return ErrorResponse(
+			res,
+			400,
+			`No transaction was ${verb}: they are ${why}`,
+			"id"
+		);
+	res.json({
+		msg:
+			done === asked
+				? allDone
+				: `${done} of ${asked} transactions ${verb}. The others are ${why}`,
+	});
+};
+
 export const deleteMultipleTransaction = async (
 	req: ApiRequest,
 	res: ApiResponse
@@ -371,6 +398,7 @@ export const deleteMultipleTransaction = async (
 			return ErrorResponse(res, 404, "Transaction id(s) not found", "id");
 		if (id?.length === 0)
 			return ErrorResponse(res, 404, "Transaction id(s) not found", "id");
+		let done = 0;
 		for (let i = 0; i < id.length; i++) {
 			if (!isValidObjectId(id?.[i])) continue;
 			const findTrans = await transactionRepository.findById(id?.[i]);
@@ -385,11 +413,16 @@ export const deleteMultipleTransaction = async (
 			if (resData && resData?.code === 200) continue;
 			const refund =
 				isCharged(findTrans) && (!resData || resData?.code === 400);
-			await removeTransaction(purchaseContextOf(req), findTrans, refund);
+			if (await removeTransaction(purchaseContextOf(req), findTrans, refund))
+				done++;
 		}
-		res.json({
-			msg: `Transaction deleted successfully`,
-		});
+		respondForSeveral(
+			res,
+			done,
+			id.length,
+			"deleted",
+			"Transaction deleted successfully"
+		);
 	} catch (error) {
 		if (error instanceof ServiceError) return respondServiceError(res, error);
 		console.log(error.message);
@@ -497,20 +530,28 @@ export const failedMultipleTransaction = async (
 		if (id?.length === 0)
 			return ErrorResponse(res, 404, "Transaction id(s) not found", "id");
 
+		let done = 0;
 		for (let i = 0; i < id.length; i++) {
 			let checkId = isValidObjectId(id?.[i]);
 
 			if (checkId) {
 				let findTrans = await transactionRepository.findById(id?.[i]);
 
-				if (findTrans?.properties?.resData?.code === 400)
-					await failPending(findTrans);
+				if (
+					findTrans?.properties?.resData?.code === 400 &&
+					(await failPending(findTrans))
+				)
+					done++;
 			}
 		}
 
-		res.json({
-			msg: `Transaction(s) failed successfully`,
-		});
+		respondForSeveral(
+			res,
+			done,
+			id.length,
+			"failed",
+			"Transaction(s) failed successfully"
+		);
 	} catch (error) {
 		if (error instanceof ServiceError) return respondServiceError(res, error);
 		console.log(error.message);
@@ -600,15 +641,23 @@ export const successMultipleTransaction = async (
 			return ErrorResponse(res, 404, "Transaction id(s) not found", "id");
 		if (id?.length === 0)
 			return ErrorResponse(res, 404, "Transaction id(s) not found", "id");
+		let done = 0;
 		for (let i = 0; i < id.length; i++) {
 			if (!isValidObjectId(id?.[i])) continue;
 			const findTrans = await transactionRepository.findById(id?.[i]);
-			if (findTrans && findTrans?.properties?.resData?.code === 400)
-				await confirmPending(findTrans);
+			if (
+				findTrans?.properties?.resData?.code === 400 &&
+				(await confirmPending(findTrans))
+			)
+				done++;
 		}
-		res.json({
-			msg: `Transaction(s) validated successfully`,
-		});
+		respondForSeveral(
+			res,
+			done,
+			id.length,
+			"validated",
+			"Transaction(s) validated successfully"
+		);
 	} catch (error) {
 		if (error instanceof ServiceError) return respondServiceError(res, error);
 		console.log(error.message);

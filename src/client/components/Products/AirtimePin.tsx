@@ -352,14 +352,14 @@ const AirtimePinHistory = () => {
 				) : (
 					data?.map((item, index) => (
 						<div key={index} className="row mx-0 py-3 border-bottom">
-							<div className="col textTrunc fontReduce2 my-auto d-none d-md-flex">
+							<div className="col textTrunc fontReduce2 my-auto d-none d-md-block">
 								{item?.item_id}
 							</div>
 							<div className="col textTrunc fontReduce2 my-auto">
 								{item?.properties?.network}
 							</div>
 							<div className="col textTrunc fontReduce2 my-auto d-none d-md-flex">
-								{moment(item?.createdAt).format("L")}
+								{moment(item?.createdAt).format("DD/MM/YYYY")}
 							</div>
 							<div className="col textTrunc fontReduce2 my-auto">
 								{item?.properties?.phone}
@@ -382,21 +382,11 @@ const AirtimePinHistory = () => {
 				setState={setData}
 				setThisData={setThisData}
 				type={"airtime_pin"}
-				criteria={
-					{
-						// id: params?.step,
-					}
-				}
 			/>
 			<TransactionDetails
 				thisData={thisData}
 				setThisData={setThisData}
 				type={"airtime_pin"}
-				criteria={
-					{
-						// id: params?.step,
-					}
-				}
 			/>
 			<BottomTab state={data} paginate={airtimes_pin?.paginate} />
 			<LoadMore

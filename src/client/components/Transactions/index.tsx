@@ -4,6 +4,7 @@ const icon1 = "/Assets/Fresh%20Folk%20Teamwork.png";
 const icon2 = "/Assets/Finance.png";
 const icon3 = "/Assets/Support.png";
 import { ThreeBoxBar } from "../Users";
+import { useSearch } from "@/client/lib/useSearch";
 import { GlobalState } from "../../store/Context";
 import { Buttons, EmptyComponent, TableScroll } from "../../utils";
 import LoadMore, { BottomTab } from "../LoadMore";
@@ -13,7 +14,7 @@ import { useReactToPrint } from "react-to-print";
 import { Link } from "@/client/lib/router";
 import { FindDetails } from "../../agent/wallets/find-transactions";
 import { NetworkList2 } from "../Products/airtime";
-import ReactPaginate from "react-paginate";
+import { MainPaginate } from "../Pagination";
 
 const TransactionsFolder = ({ active = 0, subActive = 0 }: any) => {
 	return (
@@ -34,6 +35,8 @@ export const SubTransactionsFolder = ({ subActive = 0, active = 0 }: any) => {
 	let [loading, setLoading] = useState<any>(false),
 		{ page } = useParams(),
 		[search, setSearch] = useState<any>(""),
+		// what the filter dialog last asked for; it counts only while its answer is on screen
+		[filter, setFilter] = useState<any>(""),
 		[streamline, setStreamline] = useState<any>(""),
 		[state, setState] = useState<any>(null),
 		[thisData, setThisData] = useState<any>(null);
@@ -43,23 +46,10 @@ export const SubTransactionsFolder = ({ subActive = 0, active = 0 }: any) => {
 		// eslint-disable-next-line react-hooks/exhaustive-deps
 	}, [streamline]);
 
-	useEffect(() => {
-		if (search) {
-			document.getElementById("Search").addEventListener("search", () => {
-				getReload();
-			});
-			let handleSubmit = async () => {
-				if (!search) return;
-
-				await getServicesHistory("all", {
-					search,
-					streamline,
-				});
-			};
-			handleSubmit();
-		}
-		// eslint-disable-next-line react-hooks/exhaustive-deps
-	}, [search]);
+	useSearch(search, () => {
+		setFilter("");
+		return getServicesHistory("all", { search, streamline });
+	});
 
 	useEffect(() => {
 		if (general?.isFound) {
@@ -141,15 +131,13 @@ export const SubTransactionsFolder = ({ subActive = 0, active = 0 }: any) => {
 			},
 		handleFind = async () => {
 			setLoadingFilter(true);
-			await getServicesHistory("all", {
-				search,
-				streamline,
-				filter: `${
-					stateFilter?.category ? `&category=${stateFilter?.category}` : ""
-				}${stateFilter?.network ? `&network=${stateFilter?.network}` : ""}${
-					stateFilter?.status ? `&status=${stateFilter?.status}` : ""
-				}${stateFilter?.type ? `&caseType=${stateFilter?.type}` : ""}`,
-			});
+			const filter = `${
+				stateFilter?.category ? `&category=${stateFilter?.category}` : ""
+			}${stateFilter?.network ? `&network=${stateFilter?.network}` : ""}${
+				stateFilter?.status ? `&status=${stateFilter?.status}` : ""
+			}${stateFilter?.type ? `&caseType=${stateFilter?.type}` : ""}`;
+			await getServicesHistory("all", { search, streamline, filter });
+			setFilter(filter);
 			setLoadingFilter(false);
 			setSubmit(true);
 		};
@@ -215,6 +203,7 @@ export const SubTransactionsFolder = ({ subActive = 0, active = 0 }: any) => {
 								: general?.paginate?.limit,
 					search: search ? search : "",
 					streamline,
+					filter: general?.isFound ? filter : "",
 				}}
 			/>
 
@@ -260,6 +249,7 @@ export const SubTransactionsFolder = ({ subActive = 0, active = 0 }: any) => {
 								: general?.paginate?.limit,
 					search: search ? search : "",
 					streamline,
+					filter: general?.isFound ? filter : "",
 				}}
 				thisData={thisData}
 				setThisData={setThisData}
@@ -292,25 +282,9 @@ export const SubMyTransactionsFolder = ({ subActive = 0 }: any) => {
 		// eslint-disable-next-line react-hooks/exhaustive-deps
 	}, [streamline]);
 
-	useEffect(() => {
-		if (search2) {
-			document.getElementById("Search").addEventListener("search", () => {
-				getReload();
-			});
-			let handleSubmit = async () => {
-				if (!search2) return;
-
-				await getDataHistory(
-					{
-						search: search2,
-					},
-					"all"
-				);
-			};
-			handleSubmit();
-		}
-		// eslint-disable-next-line react-hooks/exhaustive-deps
-	}, [search2]);
+	useSearch(search2, () =>
+		getDataHistory({ search: search2, streamline }, "all")
+	);
 
 	useEffect(() => {
 		if (general?.my_isFound) setState2(general?.my_mainSearch);
@@ -328,7 +302,7 @@ export const SubMyTransactionsFolder = ({ subActive = 0 }: any) => {
 		if (subActive === 0) {
 			setStreamline("day");
 		}
-		if (subActive === 1) {
+		if (subActive === 2) {
 			setStreamline("");
 		}
 	}, [
@@ -592,7 +566,7 @@ const PDFMode = ({ thisData, setThisData }: any) => {
 							</h3>
 							<p className="my-0 Lexend">{thisData?.type?.toUpperCase()}</p>
 							<p className="mt-0 text2Print">
-								Reciept:{" "}
+								Receipt:{" "}
 								<span className="fontInherit Lexend">
 									{thisData?.item_id}
 								</span>{" "}
@@ -931,6 +905,7 @@ export const TransactionsData = ({
 	setState,
 	type,
 	criteria,
+	offset = 0,
 }: any) => {
 	const { numberWithCommas, manageTransaction, auth, nairaSign } =
 			useContext(GlobalState),
@@ -1057,15 +1032,16 @@ export const TransactionsData = ({
 												<input
 													type={"checkbox"}
 													className="form-control form-check-input myCursor"
-													checked={it?.isCheckedFE}
+													aria-label={`Select transaction ${it?.item_id}`}
+													checked={Boolean(it?.isCheckedFE)}
 													onChange={(e?) => {
-														let update: any = {
-															...it,
-															isCheckedFE: e.target.checked,
-														};
-														setState(
-															state?.map(item =>
-																item?._id === it?._id ? update : item
+														const isCheckedFE = e.target.checked;
+														// `state` is one page; the setter holds the whole list (ISS-0080)
+														setState(all =>
+															all?.map(item =>
+																item?._id === it?._id
+																	? { ...item, isCheckedFE }
+																	: item
 															)
 														);
 													}}
@@ -1074,11 +1050,11 @@ export const TransactionsData = ({
 										</>
 									)}
 								</span>
-								<span className="fontInherit">{i + 1}</span>
+								<span className="fontInherit">{offset + i + 1}</span>
 							</div>
 							<div
 								onClick={() => setThisData(it)}
-								className="col my-auto text-capitalize d-none d-md-flex fontReduce2 textTrunc py-3 py-md-4 "
+								className="col my-auto text-capitalize d-none d-md-block fontReduce2 textTrunc py-3 py-md-4 "
 							>
 								{it?.item_id}
 							</div>
@@ -1174,7 +1150,7 @@ export const TransactionsData = ({
 									it?.status
 										? "text-success"
 										: it?.properties?.resData?.code === 400
-											? "text-warning"
+											? "text-pending"
 											: "text-danger"
 								}`}
 							>
@@ -1194,11 +1170,19 @@ export const TransactionsData = ({
 
 export default TransactionsFolder;
 
-export const TopFolder = ({ active = 0, setSubActive }: any) => {
-	let { setStateName, wallet, numberWithCommas, nairaSignNeutral } =
-		useContext(GlobalState);
+export const TopFolder = ({ active = 0, subActive, setSubActive }: any) => {
+	let {
+		setStateName,
+		wallet,
+		numberWithCommas,
+		nairaSignNeutral,
+		getWalletBalance,
+	} = useContext(GlobalState);
 	useEffect(() => {
 		setStateName("Transactions history");
+		// The totals are loaded once, when the person signs in; the list below is asked for each time. Ask for both,
+		// so that they agree (ISS-0082).
+		if (wallet?.wallet_details) getWalletBalance();
 		// eslint-disable-next-line react-hooks/exhaustive-deps
 	}, []);
 	let usersArr = [
@@ -1227,6 +1211,7 @@ export const TopFolder = ({ active = 0, setSubActive }: any) => {
 			}`,
 			color:
 				"linear-gradient(96.86deg, rgba(83, 242, 147, 0.8) 18.88%, rgba(158, 255, 0, 0.8) 125.77%)",
+			textColor: "#000",
 		},
 		{
 			icon: icon1,
@@ -1271,6 +1256,7 @@ export const TopFolder = ({ active = 0, setSubActive }: any) => {
 			}`,
 			color:
 				"linear-gradient(96.86deg, rgba(83, 242, 147, 0.8) 18.88%, rgba(158, 255, 0, 0.8) 125.77%)",
+			textColor: "#000",
 		},
 		{
 			icon: icon1,
@@ -1291,6 +1277,7 @@ export const TopFolder = ({ active = 0, setSubActive }: any) => {
 	return (
 		<ThreeBoxBar
 			list={active === 1 ? usersArr2 : usersArr}
+			subActive={subActive}
 			setSubActive={setSubActive}
 		/>
 	);
@@ -1325,28 +1312,15 @@ export let NewPaginate = ({
 				setState={setState}
 				type={type}
 				criteria={criteria}
+				offset={itemOffset}
 			/>
 			<MainPaginate handlePageClick={handlePageClick} pageCount={pageCount} />
 		</>
 	);
 };
 
-export const MainPaginate = ({ handlePageClick, pageCount }: any) => (
-	<ReactPaginate
-		breakLabel="..."
-		nextLabel=">"
-		onPageChange={handlePageClick}
-		pageRangeDisplayed={5}
-		pageCount={pageCount}
-		previousLabel="<"
-		renderOnZeroPageCount={null}
-		className="list-unstyled d-flex align-items-center justify-content-end py-3"
-		pageClassName="mx-1 p-2 border rounded tex-capitalize text-decoration-none"
-		previousClassName="text-decoration-none d-none"
-		nextClassName="text-decoration-none d-none"
-		activeClassName="list-group-item-primary"
-	/>
-);
+// where the other lists import it from
+export { MainPaginate };
 
 export const MainRanger = ({ range, setRange }: any) => {
 	let rangeArr = [10, 50, 100, 200, 500, 1000];

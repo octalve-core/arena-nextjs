@@ -112,7 +112,7 @@ const BonusHistory = () => {
 							{it?.amount ? numberWithCommas(Number(it?.amount).toFixed(2)) : 0}
 						</div>
 						<div className="col my-auto d-none d-md-flex fontReduce2 textTrunc">
-							{moment(it?.createdAt).format("L HH:mm A")}
+							{moment(it?.createdAt).format("DD/MM/YYYY hh:mm A")}
 						</div>
 					</div>
 				))

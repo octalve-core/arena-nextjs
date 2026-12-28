@@ -122,7 +122,9 @@ const ForgetPassword = () => {
 	return (
 		<DefaultAuthComponent>
 			<>
-				<h3 className="textColor2 text-capitalize fw-600">{series[active]}</h3>
+				<h2 className="h3 textColor2 text-capitalize fw-600">
+					{series[active]}
+				</h2>
 				{active === 0 ? (
 					<PasswordBox
 						handleSubmit={handleSubmit}
@@ -176,6 +178,7 @@ const PasswordBox = ({ handleSubmit, loading, textChange, stateData }: any) => {
 			<form>
 				<div className="form-floating mb-3">
 					<input
+						id="email"
 						type="email"
 						required
 						name="email"
@@ -214,6 +217,7 @@ const NewPasswordBox = ({
 
 			<div className="form-floating mb-3 show-hide position-relative">
 				<input
+					id="Password"
 					type={typePass ? "text" : "password"}
 					required
 					name="password"
@@ -228,6 +232,7 @@ const NewPasswordBox = ({
 			</div>
 			<div className="form-floating mb-3 show-hide position-relative">
 				<input
+					id="confirmpassword"
 					type={typePass2 ? "text" : "password"}
 					required
 					name="confirmpassword"

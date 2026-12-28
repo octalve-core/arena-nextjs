@@ -138,7 +138,7 @@ const Sidebar = () => {
 
 	return (
 		<>
-			<nav className="sidebar !bg-[#0C5533] close">
+			<nav aria-label="Main menu" className="sidebar !bg-[#0C5533] close">
 				<header>
 					<div className="image-text">
 						<Link to={"/"}>
@@ -155,14 +155,18 @@ const Sidebar = () => {
 							<span className="profession">Limited</span>
 						</div> */}
 					</div>
-					<BsChevronRight
-						className="toggle toggleIcon icon myCursor d-none d-md-block"
+					<button
+						type="button"
+						aria-label="Open or close the menu"
+						className="toggle toggleIcon icon btn p-0 border-0"
 						onClick={handleToggle}
-					/>
-					<FaBars
-						className="toggle toggleIcon icon myCursor d-md-none toggleBar"
-						onClick={handleToggle}
-					/>
+					>
+						<BsChevronRight
+							className="w-100 h-100 d-none d-md-block"
+							aria-hidden
+						/>
+						<FaBars className="w-100 h-100 d-md-none" aria-hidden />
+					</button>
 				</header>
 				<div className="menu-bar">
 					<div className="menu">
@@ -200,7 +204,7 @@ const Sidebar = () => {
 					</div>
 					<ul className="bottom-content list-unstyled mb-0 !text-[#FFC107]">
 						<li
-							title="Settings"
+							title="Refer a friend"
 							className={`nav-link tw-rounded-lg ${
 								location.pathname.includes("/referral") ? "headerActive" : ""
 							}`}
@@ -289,6 +293,7 @@ export const SideHeader = ({ noLogo }: any) => {
 
 	return (
 		<Navbar
+			tag="div"
 			expand="md"
 			sticky="top"
 			className={`container-fluid px-3 sidehead header bg-white

@@ -1,4 +1,6 @@
 import React from "react";
+import "@fontsource/inter/700.css";
+import "@fontsource/koho/700.css";
 import HomeSevenNav from "../../components/home-seven/HomeSevenNav";
 const HomeSevenHerroBg = "/Assets/HomeSevenHerroBg.png";
 import HomeSevenCard from "../../components/home-seven/HomeSevenCard";

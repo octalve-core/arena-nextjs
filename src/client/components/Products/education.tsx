@@ -2,6 +2,7 @@ import React, { useState, useContext, useEffect } from "react";
 import { Container } from "reactstrap";
 import { Buttons, EmptyComponent } from "../../utils";
 import { ModalComponents } from "..";
+import { useSearch } from "@/client/lib/useSearch";
 import { GlobalState } from "../../store/Context";
 import LoadMore, { BottomTab } from "../LoadMore";
 import { useValidation } from "../../store/useFetch";
@@ -194,16 +195,18 @@ const Education = () => {
 										key={i}
 									>
 										<div className="shadow2 p-3 p-md-4 eachProduct rounded20 h-100 d-flex align-items-center justify-content-center fontReduce2 flex-column">
-											<img
-												src={item?.image?.url}
-												alt={item?.type}
-												className="img-fluid rounded imgFluid"
-												style={{
-													height: "auto",
-													width: "auto",
-												}}
-											/>
-											<h5 className="pt-3 Lexend fw-bold">{item?.type}</h5>
+											{item?.image?.url && (
+												<img
+													src={item.image.url}
+													alt=""
+													className="img-fluid rounded imgFluid"
+													style={{
+														height: "auto",
+														width: "auto",
+													}}
+												/>
+											)}
+											<h3 className="h5 pt-3 Lexend fw-bold">{item?.type}</h3>
 										</div>
 									</div>
 								))}
@@ -433,22 +436,11 @@ const EducationHistory = () => {
 		// eslint-disable-next-line react-hooks/exhaustive-deps
 	}, []);
 
-	useEffect(() => {
-		if (search) {
-			document.getElementById("Search").addEventListener("search", () => {
-				getReload();
-			});
-			let handleSubmit = async () => {
-				if (!search) return;
-
-				await getServicesHistory("education", {
-					search,
-				});
-			};
-			handleSubmit();
-		}
-		// eslint-disable-next-line react-hooks/exhaustive-deps
-	}, [search]);
+	useSearch(search, () =>
+		getServicesHistory("education", {
+			search,
+		})
+	);
 
 	useEffect(() => {
 		if (education.isFound) {
@@ -501,21 +493,13 @@ const EducationHistory = () => {
 				setState={setState}
 				setThisData={setThisData}
 				type={"education"}
-				criteria={
-					{
-						// id: params?.step,
-					}
-				}
+				criteria={{ search }}
 			/>
 			<TransactionDetails
 				thisData={thisData}
 				setThisData={setThisData}
 				type={"education"}
-				criteria={
-					{
-						// id: params?.step,
-					}
-				}
+				criteria={{ search }}
 			/>
 			<BottomTab
 				state={state}
@@ -724,15 +708,17 @@ const EducationBundleDetails = ({ setDatum }: any) => {
 									{index + 1}
 								</div>
 								<div className="col my-auto">
-									<img
-										src={item?.image?.url}
-										alt={item?.image?.name}
-										className="img-fluid rounded imgFluid"
-										style={{
-											height: "10rem",
-											width: "100%",
-										}}
-									/>
+									{item?.image?.url && (
+										<img
+											src={item.image.url}
+											alt=""
+											className="img-fluid rounded imgFluid"
+											style={{
+												height: "10rem",
+												width: "100%",
+											}}
+										/>
+									)}
 								</div>
 								<div className="col textTrunc my-auto">{item?.type}</div>
 								<div className="col d-none d-md-flex textTrunc my-auto">

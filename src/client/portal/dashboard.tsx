@@ -13,7 +13,7 @@ const MainDashboard = () => {
 	let usersArr = [
 		{
 			name: "wallet balance",
-			number: `${nairaSignNeutral} ${
+			number: `${nairaSignNeutral}${
 				wallet?.balance?.available
 					? numberWithCommas(Number(wallet?.balance?.available).toFixed(2))
 					: 0
@@ -41,7 +41,7 @@ const MainDashboard = () => {
 		},
 		{
 			name: "total expenses",
-			number: `${nairaSignNeutral} ${
+			number: `${nairaSignNeutral}${
 				wallet?.wallet_details?.purchase
 					? numberWithCommas(
 							Number(wallet?.wallet_details?.purchase).toFixed(2)

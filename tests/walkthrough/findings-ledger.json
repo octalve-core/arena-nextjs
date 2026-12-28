@@ -278,5 +278,77 @@
 		"status": "Fixed",
 		"resolution": "ISS-0039 (3); tests/unit/update-bvn.test.ts",
 		"match": "^$"
+	},
+	{
+		"id": "WT-036",
+		"title": "Keyboard and screen-reader faults on most pages: heading levels, landmarks, labels, pale text, no focus ring, a phone menu that only a click opens",
+		"where": "every page",
+		"status": "Fixed",
+		"resolution": "ISS-0079; axe on every page of the browser tests",
+		"match": "^$"
+	},
+	{
+		"id": "WT-037",
+		"title": "Ticking a row in a list dropped every row that was not on screen; an emptied page showed nothing; row numbers restarted on each page",
+		"where": "agent and customer, lists",
+		"status": "Fixed",
+		"resolution": "ISS-0080; tests/unit/page-buttons.test.ts, e2e/authenticated.spec.ts",
+		"match": "^$"
+	},
+	{
+		"id": "WT-038",
+		"title": "The referral link written on the page had a stray $ before the code (the copy button gave the right one)",
+		"where": "customer and agent, Wallet > Referral",
+		"status": "Fixed",
+		"resolution": "ISS-0081",
+		"match": "^$"
+	},
+	{
+		"id": "WT-039",
+		"title": "After fail, validate or delete the list and the totals kept the old values; My transactions never loaded by month",
+		"where": "agent, Transactions; counts on Users and Notifications",
+		"status": "Fixed",
+		"resolution": "ISS-0082; tests/unit/lists-after-an-action.test.ts, e2e/authenticated.spec.ts",
+		"match": "^$"
+	},
+	{
+		"id": "WT-040",
+		"title": "Emptying a search box with the keyboard kept the last search on screen",
+		"where": "every list with a search box",
+		"status": "Fixed",
+		"resolution": "ISS-0083; e2e/authenticated.spec.ts",
+		"match": "^$"
+	},
+	{
+		"id": "WT-041",
+		"title": "The provider wallet page was always blank: it asked for another page's figures",
+		"where": "agent, Wallet > Provider",
+		"status": "Fixed",
+		"resolution": "ISS-0084; e2e/authenticated.spec.ts",
+		"match": "^$"
+	},
+	{
+		"id": "WT-042",
+		"title": "Small faults on the screens: the password rule on sign-up, dates, titles, cut-off text, missing 'nothing here' texts, the calendar on a tablet",
+		"where": "various pages",
+		"status": "Fixed",
+		"resolution": "ISS-0085",
+		"match": "^$"
+	},
+	{
+		"id": "WT-043",
+		"title": "Failing, validating or deleting several transactions said 'successfully' even when they were skipped",
+		"where": "agent, Transactions",
+		"status": "Fixed",
+		"resolution": "ISS-0086; tests/integration/transactions-controller.test.ts",
+		"match": "^$"
+	},
+	{
+		"id": "WT-044",
+		"title": "Sign-up and sign-in refer to terms and a privacy policy that do not exist",
+		"where": "guest /register, /login",
+		"status": "Open",
+		"resolution": "ISS-0087: needs the owner's texts",
+		"match": "^$"
 	}
 ]

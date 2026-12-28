@@ -49,6 +49,7 @@ const UpgradeMain = () => {
 					) || 0
 				: 0,
 			color: "linear-gradient(96.86deg, #F4EA75 18.88%, #F7BA5E 125.77%)",
+			textColor: "#000",
 		},
 	];
 	return (
@@ -162,7 +163,7 @@ export const UserListOne = () => {
 									</div>
 								</div>
 								<div className="col fontReduce2 textTrunc my-auto ">
-									{moment(item?.createdAt).format("L")}
+									{moment(item?.createdAt).format("DD/MM/YYYY")}
 								</div>
 								<div className="col fontReduce2 textTrunc my-auto ">
 									{item?.user?.email}

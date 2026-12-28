@@ -6,13 +6,13 @@ import { BonusCommission } from "../../components/Wallets";
 const Bonus = () => {
 	let { setStateName } = useContext(GlobalState);
 	useEffect(() => {
-		setStateName("Transactions");
+		setStateName("Bonus history");
 		// eslint-disable-next-line react-hooks/exhaustive-deps
 	}, []);
 	return (
 		<div className="bg-white aboutScreen">
 			<Container className="py-3 py-md-5">
-				<h5 className="Lexend">Bonus History</h5>
+				<h3 className="h5 Lexend">Bonus History</h3>
 				<BonusCommission type="bonus" />{" "}
 			</Container>{" "}
 		</div>

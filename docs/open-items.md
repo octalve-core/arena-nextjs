@@ -50,7 +50,7 @@ What is **not** done or **not** verified, most important first. Defects inherite
 | `react-redux@8`, `redux@4`, `redux-thunk@2`                                   | Work on React 19; v9/v5 are the supported line                                         |
 | `reactstrap@9`, `react-transition-group`                                      | Modal paths are exercised by the browser tests; other components untested on React 19  |
 | `react18-otp-input`                                                           | Package marked unsupported; replace                                                    |
-| `recharts@2`, `react-calendar@4`, `react-paginate@8`                          | Dashboard widgets; rendered by the page tours, interactions untested                   |
+| `recharts@2`, `react-calendar@4`                                              | Dashboard widgets; rendered by the page tours, interactions untested                   |
 | `flutterwave-node-v3`, `flutterwave-react-v3`, `monnify-js`, `react-paystack` | Payment SDKs, unmaintained-ish; `axios` and other transitive packages are pinned above |
 
 ## Operations

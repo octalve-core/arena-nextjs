@@ -60,16 +60,14 @@ describe("Content-Security-Policy", () => {
 		);
 	});
 
-	it("lets the pages fetch the Google Fonts they use (seen in the walkthrough's report-only run)", () => {
-		const connect = directive(buildCsp(production), "connect-src");
-		expect(connect).toContain("https://fonts.googleapis.com");
-		expect(connect).toContain("https://fonts.gstatic.com");
-		expect(directive(buildCsp(production), "font-src")).toContain(
-			"https://fonts.gstatic.com"
-		);
-		expect(directive(buildCsp(production), "style-src")).toContain(
-			"https://fonts.googleapis.com"
-		);
+	it("needs no other server for fonts and styles (ISS-0088)", () => {
+		const policy = buildCsp(production);
+		expect(directive(policy, "font-src")).toEqual(["'self'", "data:"]);
+		expect(directive(policy, "style-src")).toEqual([
+			"'self'",
+			"'unsafe-inline'",
+		]);
+		expect(policy).not.toContain("fonts.g");
 	});
 
 	it("shuts the doors that do not need to be open", () => {

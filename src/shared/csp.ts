@@ -55,8 +55,8 @@ export const buildCsp = (env: Env = process.env): string => {
 			...providerHosts,
 			"https://unpkg.com", // the ionicons module the alternative landing page loads
 		],
-		"style-src": ["'self'", "'unsafe-inline'", "https://fonts.googleapis.com"],
-		"font-src": ["'self'", "data:", "https://fonts.gstatic.com"],
+		"style-src": ["'self'", "'unsafe-inline'"],
+		"font-src": ["'self'", "data:"],
 		// pictures come from Cloudinary and from whatever address the agent configures for the logo
 		"img-src": ["'self'", "data:", "blob:", "https:"],
 		"media-src": ["'self'", "blob:", "https:"],
@@ -66,9 +66,6 @@ export const buildCsp = (env: Env = process.env): string => {
 			...providerHosts,
 			"https://api.cloudinary.com",
 			"https://unpkg.com",
-			// the pages fetch the Google Fonts stylesheets themselves (the walkthrough's report-only run showed 488)
-			"https://fonts.googleapis.com",
-			"https://fonts.gstatic.com",
 		],
 		"frame-src": [
 			"'self'",

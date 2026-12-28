@@ -1,6 +1,6 @@
 import React, { useContext, useEffect, useState } from "react";
 import { Container } from "reactstrap";
-import { Buttons } from "../utils";
+import { Buttons, EmptyComponent } from "../utils";
 const img1 = "/Assets/Group%2042924.png";
 import moment from "moment";
 import { GlobalState } from "../store/Context";
@@ -453,14 +453,16 @@ const ConvertAgentTop = () => {
 							<div className="col textTrunc fontReduce2">
 								{item?.percentage}
 							</div>
-							<button
-								type="button"
-								className="col textTrunc fontReduce2 text-info text-uppercase text-start border-0 bg-transparent p-0"
-								aria-label={`Edit the ${item?.network} number`}
-								onClick={() => setIsUpdateNumber(item)}
-							>
-								edit
-							</button>
+							<div className="col textTrunc fontReduce2">
+								<button
+									type="button"
+									className="textColor text-uppercase border-0 bg-transparent p-0"
+									aria-label={`Edit the ${item?.network} number`}
+									onClick={() => setIsUpdateNumber(item)}
+								>
+									edit
+								</button>
+							</div>
 						</div>
 					))}
 				</div>
@@ -706,9 +708,12 @@ const ConverterHistory = () => {
 					<div className="col textTrunc fontReduce fw-bold Lexend">action</div>
 				</div>
 				<div className="bg-white row mx-0">
+					{state.length === 0 && (
+						<EmptyComponent subtitle={"Conversion history is empty"} />
+					)}
 					{currentItems?.map((item, index) => (
 						<div key={index} className="row mx-0 p-3">
-							<div className="col d-none d-md-flex textTrunc my-auto fontReduce2">
+							<div className="col d-none d-md-block textTrunc my-auto fontReduce2">
 								{item?.item_id}
 							</div>
 							<div className="col textTrunc my-auto fontReduce2">

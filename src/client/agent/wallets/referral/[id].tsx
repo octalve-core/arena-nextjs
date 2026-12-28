@@ -17,7 +17,7 @@ const Referral = () => {
 	return (
 		<div className="bg-white aboutScreen">
 			<Container className="py-3 py-md-5">
-				<h5 className="Lexend">Referral History</h5>
+				<h3 className="h5 Lexend">Referral History</h3>
 				<ReferedUser />{" "}
 			</Container>{" "}
 		</div>
@@ -71,7 +71,9 @@ const ReferedUser = () => {
 		<div className="py-5">
 			<MainRanger setRange={setRange} range={range} />
 			<div className="bland row mx-0 py-3 px-0 text-capitalize">
-				<div className="col textTrunc fontReduce fw-bold Lexend">S/N</div>
+				<div className="col textTrunc fontReduce fw-bold Lexend d-none d-md-flex">
+					S/N
+				</div>
 				<div className="col textTrunc fontReduce fw-bold Lexend">date</div>
 				<div className="col textTrunc fontReduce fw-bold Lexend">Referee</div>
 				<div className="col textTrunc fontReduce fw-bold Lexend">User</div>
@@ -83,7 +85,7 @@ const ReferedUser = () => {
 					currentItems?.map((item, index) => (
 						<div key={index} className="row mx-0 py-3 px-0">
 							<div className="col textTrunc fontReduce2 my-auto textTrunc textTrunc3 d-none d-md-flex">
-								{index + 1}
+								{itemOffset + index + 1}
 							</div>
 							<div className="col textTrunc fontReduce2 my-auto">
 								{moment(item?.createdAt).format("DD/MM/YYYY hh:mm A")}
