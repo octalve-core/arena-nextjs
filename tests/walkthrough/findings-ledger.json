@@ -387,8 +387,8 @@
 		"id": "WT-049",
 		"title": "Some rows and tiles react to the mouse only",
 		"where": "price lists, transaction and wallet lists",
-		"status": "Open",
-		"resolution": "ISS-0093",
+		"status": "Fixed",
+		"resolution": "ISS-0093: each is a button or holds one; unit and browser tests",
 		"match": "^$"
 	}
 ]

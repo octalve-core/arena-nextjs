@@ -3,6 +3,7 @@ import { useLocation, Link, useNavigate } from "@/client/lib/router";
 import { GlobalState } from "../store/Context";
 import { Navbar, Collapse, Nav, NavItem } from "reactstrap";
 import { FaTimes, FaBars } from "react-icons/fa";
+import { IconButton } from "./icon-button";
 
 const Header = () => {
 	const { headerList } = useContext(GlobalState);
@@ -63,33 +64,32 @@ const Header = () => {
 					className="logo logo-height logo2 me-1 rounded10"
 				/>
 			</Link>
-			{isOpen ? (
-				<FaTimes
-					color="white"
-					onClick={toggle}
-					className="navbar-close rounded d-lg-none textColor2"
-				/>
-			) : (
-				<FaBars
-					color="white"
-					onClick={toggle}
-					className="navbar-close rounded d-lg-none textColor2"
-				/>
-			)}
+			<IconButton
+				label={isOpen ? "Close the menu" : "Open the menu"}
+				onClick={toggle}
+				className="navbar-close rounded d-lg-none textColor2"
+			>
+				{isOpen ? (
+					<FaTimes color="white" aria-hidden="true" />
+				) : (
+					<FaBars color="white" aria-hidden="true" />
+				)}
+			</IconButton>
 			<Collapse isOpen={isOpen} navbar>
 				<Nav className="mx-auto d-flex align-items-center" navbar>
 					{headerList.map((list, index) => (
 						<NavItem key={index} className="mx-2 mx-lg-3 my-2 my-lg-auto">
 							{list.type === "button" ? (
-								<span
+								<button
+									type="button"
 									onClick={() => {
 										navigate("/login");
 										if (isOpen) setIsOpen(false);
 									}}
-									className={`${classCss(list)} myCursor`}
+									className={`btn p-0 border-0 ${classCss(list)}`}
 								>
 									{list.name}
-								</span>
+								</button>
 							) : (
 								<Link
 									to={list.url}

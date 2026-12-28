@@ -3,7 +3,7 @@ import React from "react";
 import { useState } from "react";
 import HomeFourBtn from "./home-four-btn";
 import { motion } from "framer-motion";
-import { Link } from "react-scroll";
+import { Link } from "@/client/components/scroll-link";
 // import HwLogo from "../../Assets/HwLogo.png";
 
 const HomeFourNav = () => {
@@ -35,7 +35,9 @@ const HomeFourNav = () => {
 					/>
 				</div>
 
-				<div
+				<button
+					type="button"
+					aria-label="Open or close the menu"
 					onClick={() => setOpen(!open)}
 					className=" hidden absolute right-7 top-4 font-bold cursor-pointer md:hidden"
 				>
@@ -45,7 +47,7 @@ const HomeFourNav = () => {
 						strategy="lazyOnload"
 					/>
 					<ion-icon name={open ? "close" : "menu"}></ion-icon>
-				</div>
+				</button>
 
 				<motion.ul
 					variants={buttonVariants}

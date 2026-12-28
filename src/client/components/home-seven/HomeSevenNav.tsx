@@ -1,6 +1,6 @@
 import React, { useState } from "react";
 import { FaHamburger } from "react-icons/fa";
-import { Link } from "react-scroll";
+import { Link } from "@/client/components/scroll-link";
 import { Link as RouterLink } from "@/client/lib/router";
 import AppLogo from "../app-logo";
 

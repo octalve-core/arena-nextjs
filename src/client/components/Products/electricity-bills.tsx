@@ -8,6 +8,7 @@ import { useValidation } from "../../store/useFetch";
 import LoadMore, { BottomTab } from "../LoadMore";
 import { TransactionDetails, NewPaginate } from "../Transactions";
 import { TransactionPinBox } from "./AirtimePin";
+import { pressable } from "@/client/lib/pressable";
 
 const ElectricityBill = () => {
 	let {
@@ -172,11 +173,9 @@ const ElectricityBill = () => {
 								<div className="row mx-0">
 									{electricity?.electricity_direct?.map((item, i) => (
 										<div
-											onClick={
-												usecase?.usecase?.electricity === "enable"
-													? () => setClickedData(item)
-													: () => {}
-											}
+											{...(usecase?.usecase?.electricity === "enable"
+												? pressable(() => setClickedData(item))
+												: {})}
 											className="col-4 col-md-3 px-2 p-md-3 text-center dashHeight dashHeight2"
 											key={i}
 										>
@@ -210,11 +209,9 @@ const ElectricityBill = () => {
 								</div>
 								{electricity?.electricity_direct?.map((item, i) => (
 									<div
-										onClick={
-											usecase?.usecase?.electricity === "enable"
-												? () => setClickedData(item)
-												: () => {}
-										}
+										{...(usecase?.usecase?.electricity === "enable"
+											? pressable(() => setClickedData(item))
+											: {})}
 										className="row mx-0 p-3 border-bottom myCursor"
 										key={i}
 									>

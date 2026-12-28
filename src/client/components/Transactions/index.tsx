@@ -15,6 +15,8 @@ import { Link } from "@/client/lib/router";
 import { FindDetails } from "../../agent/wallets/find-transactions";
 import { NetworkList2 } from "../Products/airtime";
 import { MainPaginate } from "../Pagination";
+import { rowPress } from "@/client/lib/pressable";
+import { RowButton } from "../row-button";
 
 const TransactionsFolder = ({ active = 0, subActive = 0 }: any) => {
 	return (
@@ -1020,11 +1022,15 @@ export const TransactionsData = ({
 					state?.map((it, i) => (
 						<div
 							key={i}
+							{...rowPress(() => setThisData(it))}
 							className={`row mx-0 bland2 border-bottom myCursor ${
 								it?.isCheckedFE ? "list-group-item-secondary" : ""
 							}`}
 						>
-							<div className="col my-auto text-capitalize fontReduce3 textTrunc py-3 py-md-4 d-flex w-100 justify-content-evenly align-items-center h-100">
+							<div
+								data-no-press
+								className="col my-auto text-capitalize fontReduce3 textTrunc py-3 py-md-4 d-flex w-100 justify-content-evenly align-items-center h-100"
+							>
 								<span className="fontInherit">
 									{page !== "dashboard" && (
 										<>
@@ -1050,26 +1056,21 @@ export const TransactionsData = ({
 										</>
 									)}
 								</span>
-								<span className="fontInherit">{offset + i + 1}</span>
+								<RowButton
+									number={offset + i + 1}
+									label={`show transaction ${it?.item_id}`}
+									onClick={() => setThisData(it)}
+								/>
 							</div>
-							<div
-								onClick={() => setThisData(it)}
-								className="col my-auto text-capitalize d-none d-md-block fontReduce2 textTrunc py-3 py-md-4 "
-							>
+							<div className="col my-auto text-capitalize d-none d-md-block fontReduce2 textTrunc py-3 py-md-4 ">
 								{it?.item_id}
 							</div>
 							{page === "transactions" && (
-								<div
-									onClick={() => setThisData(it)}
-									className="col my-auto text-capitalize fontReduce2 textTrunc py-3 py-md-4 "
-								>
+								<div className="col my-auto text-capitalize fontReduce2 textTrunc py-3 py-md-4 ">
 									{it?.type}
 								</div>
 							)}
-							<div
-								onClick={() => setThisData(it)}
-								className="col my-auto fontReduce2 textTrunc py-3 py-md-4 "
-							>
+							<div className="col my-auto fontReduce2 textTrunc py-3 py-md-4 ">
 								{it?.type === "cables"
 									? it?.properties?.packagename
 										? it?.properties?.packagename
@@ -1085,10 +1086,7 @@ export const TransactionsData = ({
 													: ""}
 							</div>
 
-							<div
-								onClick={() => setThisData(it)}
-								className="col my-auto fontReduce2 textTrunc py-3 py-md-4 "
-							>
+							<div className="col my-auto fontReduce2 textTrunc py-3 py-md-4 ">
 								{it?.type === "cables"
 									? it?.properties?.smartCardNo
 									: it?.type === "electricity"
@@ -1108,23 +1106,16 @@ export const TransactionsData = ({
 							) && (
 								<>
 									{["agent", "reseller"]?.includes(auth?.user?.privilege) && (
-										<div
-											onClick={() => setThisData(it)}
-											className="col my-auto d-none d-md-flex textTrunc py-3 py-md-4 text-uppercase"
-										>
+										<div className="col my-auto d-none d-md-flex textTrunc py-3 py-md-4 text-uppercase">
 											{it?.channel}
 										</div>
 									)}
 								</>
 							)}
-							<div
-								onClick={() => setThisData(it)}
-								className="col my-auto d-none d-md-flex textTrunc py-3 py-md-4 "
-							>
+							<div className="col my-auto d-none d-md-flex textTrunc py-3 py-md-4 ">
 								{moment(it?.createdAt).format("DD/MM/YYYY hh:mm A")}
 							</div>
 							<div
-								onClick={() => setThisData(it)}
 								className={`col my-auto fontReduce2 textTrunc d-flex w-100 text-dark py-3 py-md-4  ${
 									it?.status
 										? "list-group-item-success"
@@ -1145,7 +1136,6 @@ export const TransactionsData = ({
 								</span>
 							</div>
 							<div
-								onClick={() => setThisData(it)}
 								className={`col textTrunc fontReduce3 text-uppercase my-auto ${
 									it?.status
 										? "text-success"
