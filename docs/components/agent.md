@@ -7,10 +7,10 @@ Agent/admin pages (users, wallets, transactions, controls, administration).
 | File                                                | Lines |
 | --------------------------------------------------- | ----- |
 | `src/client/agent/administration/admins.tsx`        | 14    |
-| `src/client/agent/administration/employees.tsx`     | 136   |
-| `src/client/agent/administration/index.tsx`         | 99    |
-| `src/client/agent/controls/bonus.tsx`               | 253   |
-| `src/client/agent/controls/index.tsx`               | 282   |
+| `src/client/agent/administration/employees.tsx`     | 139   |
+| `src/client/agent/administration/index.tsx`         | 105   |
+| `src/client/agent/controls/bonus.tsx`               | 257   |
+| `src/client/agent/controls/index.tsx`               | 285   |
 | `src/client/agent/controls/manual.tsx`              | 78    |
 | `src/client/agent/converter.tsx`                    | 9     |
 | `src/client/agent/dashboard.tsx`                    | 79    |
@@ -26,7 +26,7 @@ Agent/admin pages (users, wallets, transactions, controls, administration).
 | `src/client/agent/products/tv-subscriptions.tsx`    | 9     |
 | `src/client/agent/reports/index.tsx`                | 170   |
 | `src/client/agent/settings.tsx`                     | 9     |
-| `src/client/agent/transactions/add.tsx`             | 953   |
+| `src/client/agent/transactions/add.tsx`             | 979   |
 | `src/client/agent/transactions/index.tsx`           | 47    |
 | `src/client/agent/users/index.tsx`                  | 73    |
 | `src/client/agent/users/profile/[id].tsx`           | 297   |
@@ -37,7 +37,7 @@ Agent/admin pages (users, wallets, transactions, controls, administration).
 | `src/client/agent/wallets/bonus.tsx`                | 23    |
 | `src/client/agent/wallets/commissions.tsx`          | 127   |
 | `src/client/agent/wallets/find-transactions.tsx`    | 327   |
-| `src/client/agent/wallets/give-bonus.tsx`           | 272   |
+| `src/client/agent/wallets/give-bonus.tsx`           | 276   |
 | `src/client/agent/wallets/index.tsx`                | 143   |
 | `src/client/agent/wallets/manage-transactions.tsx`  | 305   |
 | `src/client/agent/wallets/manual.tsx`               | 287   |

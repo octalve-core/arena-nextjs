@@ -35,24 +35,27 @@ const Employees = () => {
 				<div className="downH2 d-flex">
 					<form className="w-100">
 						<div className="mb-4">
-							<label htmlFor="value">Fullname</label>
+							<label htmlFor="employees-fullname">Fullname</label>
 							<input
+								id="employees-fullname"
 								type={"text"}
 								placeholder="Name"
 								className="form-control py-3"
 							/>
 						</div>
 						<div className="form mb-3">
-							<label htmlFor="bundle">Date of birth</label>
+							<label htmlFor="employees-date-of-birth">Date of birth</label>
 							<input
+								id="employees-date-of-birth"
 								type={"date"}
 								placeholder="Date"
 								className="form-control py-3"
 							/>
 						</div>
 						<div className="mb-4">
-							<label htmlFor="value">Email</label>
+							<label htmlFor="employees-email">Email</label>
 							<input
+								id="employees-email"
 								type={"email"}
 								placeholder="example@mail.com"
 								className="form-control py-3"

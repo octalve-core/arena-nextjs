@@ -204,10 +204,13 @@ const Airtime = () => {
 					) : (
 						<form className="w-100">
 							<div className="mb-4">
-								<label htmlFor="Newtwork">Network</label>
+								<label id="airtime-network-label" htmlFor="airtime-network">
+									Network
+								</label>
 								{general?.networks?.[0]?.image ? (
 									<>
 										<NetworkList
+											labelledBy="airtime-network-label"
 											state={state?.network}
 											setState={(i?) => {
 												setState({ ...state, network: i });
@@ -221,7 +224,7 @@ const Airtime = () => {
 										placeholder="Network"
 										value={state?.network}
 										onChange={textChange("network")}
-										id="network"
+										id="airtime-network"
 									>
 										<option value="">select network</option>
 										{general?.networks?.map((item, i) => (
@@ -233,8 +236,9 @@ const Airtime = () => {
 								)}
 							</div>
 							<div className="mb-4">
-								<label htmlFor="value">Amount</label>
+								<label htmlFor="airtime-amount">Amount</label>
 								<input
+									id="airtime-amount"
 									type={"number"}
 									placeholder="500"
 									className="form-control py-3"
@@ -243,8 +247,9 @@ const Airtime = () => {
 								/>
 							</div>
 							<div className="mb-4">
-								<label htmlFor="telephone">Phone number</label>
+								<label htmlFor="airtime-phone-number">Phone number</label>
 								<input
+									id="airtime-phone-number"
 									type={"tel"}
 									maxLength={11}
 									placeholder="08012345678"
@@ -389,29 +394,33 @@ const AirtimeHistory = ({ setThisData, thisData }: any) => {
 	);
 };
 
-export const NetworkList = ({ state, setState }: any) => {
+export const NetworkList = ({ state, setState, labelledBy }: any) => {
 	let { general } = useContext(GlobalState);
 	return (
-		<div className="row mx-0">
+		<div className="row mx-0" role="group" aria-labelledby={labelledBy}>
 			{general?.networks?.map((item, i) => (
-				<div className="col p-2" onClick={() => setState(item?.name)} key={i}>
-					<div
+				<div className="col p-2" key={i}>
+					<button
+						type="button"
+						aria-label={item?.name}
+						aria-pressed={state === item?.name}
+						onClick={() => setState(item?.name)}
 						style={{
 							height: "5rem",
 							width: "5rem",
 						}}
-						className={`rounded d-flex ${
+						className={`rounded d-flex p-0 bg-transparent ${
 							state === item?.name
 								? "borderColor borderColor2 list-group-item-primary"
-								: ""
+								: "border-0"
 						}`}
 					>
 						<img
 							src={item?.image?.url}
-							alt={item?.image?.name}
+							alt=""
 							className="img-fluid imgFluid h-75 w-75 m-auto"
 						/>
-					</div>
+					</button>
 				</div>
 			))}
 		</div>
@@ -445,10 +454,11 @@ export const DataNetworkList = ({
 	state,
 	setState,
 	location = "main_data",
+	labelledBy,
 }: any) => {
 	let { data } = useContext(GlobalState);
 	return (
-		<div className="row mx-0">
+		<div className="row mx-0" role="group" aria-labelledby={labelledBy}>
 			{[...new Set<any>(data?.[location]?.map(item => item?.name))]
 				?.sort()
 				?.reverse()
@@ -474,29 +484,34 @@ let DataLister = ({ item, setState, state }: any) => {
 	if (!list) return;
 
 	return (
-		<div className="col-3 p-2" onClick={() => setState(item)}>
-			<div
-				style={{
-					height: "3.5rem",
-					width: "3.5rem",
-				}}
-				className={`rounded d-flex ${
-					state === item
-						? "borderColor borderColor2 list-group-item-primary"
-						: ""
-				}`}
+		<div className="col-3 p-2">
+			<button
+				type="button"
+				aria-pressed={state === item}
+				onClick={() => setState(item)}
+				className="p-0 border-0 bg-transparent text-start"
 			>
-				<img
-					src={list?.image?.url}
-					alt={list?.image?.name}
-					className="img-fluid imgFluid h-75 w-75 m-auto"
-				/>
-			</div>
-			{item && (
+				<span
+					style={{
+						height: "3.5rem",
+						width: "3.5rem",
+					}}
+					className={`rounded d-flex ${
+						state === item
+							? "borderColor borderColor2 list-group-item-primary"
+							: ""
+					}`}
+				>
+					<img
+						src={list?.image?.url}
+						alt=""
+						className="img-fluid imgFluid h-75 w-75 m-auto"
+					/>
+				</span>
 				<small className="Lexend text-uppercase text-center">
 					{item?.includes("_") ? item?.slice(item?.indexOf("_") + 1) : item}
 				</small>
-			)}
+			</button>
 		</div>
 	);
 };

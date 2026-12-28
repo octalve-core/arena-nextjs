@@ -393,10 +393,16 @@ const MakeTransfer = ({ isOpen, back, datum }: any) => {
 					) : (
 						<form className="w-100">
 							<div className="mb-4">
-								<label htmlFor="Network">Network</label>
+								<label
+									id="make-transfer-network-label"
+									htmlFor="make-transfer-network"
+								>
+									Network
+								</label>
 								{general?.networks?.[0]?.image ? (
 									<>
 										<DataNetworkList
+											labelledBy="make-transfer-network-label"
 											state={buy?.name}
 											setState={(i?) => {
 												setBuy({ ...buy, name: i });
@@ -406,7 +412,7 @@ const MakeTransfer = ({ isOpen, back, datum }: any) => {
 								) : (
 									<select
 										name="name"
-										id="name"
+										id="make-transfer-network"
 										value={buy?.name}
 										onChange={textChange("name")}
 										className="form-control form-select py-3 rounded20"
@@ -467,8 +473,9 @@ const MakeTransfer = ({ isOpen, back, datum }: any) => {
 							)}
 							{buy?.name && buy?.planId && (
 								<div className="mb-4">
-									<label htmlFor="telephone">Amount</label>
+									<label htmlFor="make-transfer-amount">Amount</label>
 									<input
+										id="make-transfer-amount"
 										type={"number"}
 										placeholder="300"
 										readOnly
@@ -479,8 +486,9 @@ const MakeTransfer = ({ isOpen, back, datum }: any) => {
 								</div>
 							)}
 							<div className="mb-4">
-								<label htmlFor="telephone">Phone number</label>
+								<label htmlFor="make-transfer-phone-number">Phone number</label>
 								<input
+									id="make-transfer-phone-number"
 									type={"tel"}
 									maxLength={11}
 									placeholder="300"
@@ -600,18 +608,19 @@ const MakePin = ({ isOpen, back }: any) => {
 				<div className="downH2 d-flex">
 					<form className="w-100">
 						<div className="mb-4">
-							<label htmlFor="Newtwork">Network</label>
+							<label htmlFor="make-pin-network">Network</label>
 							<select
 								name="network"
-								id="network"
+								id="make-pin-network"
 								className="form-control form-select py-3 rounded20"
 							>
 								<option value="mtn">MTN</option>
 							</select>
 						</div>
 						<div className="mb-4">
-							<label htmlFor="value">Value</label>
+							<label htmlFor="make-pin-value">Value</label>
 							<input
+								id="make-pin-value"
 								type={"number"}
 								placeholder="500"
 								className="form-control py-3"
@@ -785,10 +794,13 @@ const MakeNew = ({ isOpen, back, datum, setIsEdit }: any) => {
 				<div className="downH2 d-flex">
 					<form className="w-100">
 						<div className="mb-4">
-							<label htmlFor="Network">Network</label>
+							<label id="make-new-network-label" htmlFor="make-new-network">
+								Network
+							</label>
 							{general?.networks?.[0]?.image ? (
 								<>
 									<DataNetworkList
+										labelledBy="make-new-network-label"
 										state={state?.name}
 										setState={
 											shouldEdit
@@ -803,7 +815,7 @@ const MakeNew = ({ isOpen, back, datum, setIsEdit }: any) => {
 							) : (
 								<select
 									name="network"
-									id="network"
+									id="make-new-network"
 									value={state?.network}
 									readOnly={shouldEdit}
 									onChange={textChange("network")}
@@ -820,10 +832,10 @@ const MakeNew = ({ isOpen, back, datum, setIsEdit }: any) => {
 						</div>
 						{state?.network && (
 							<div className="mb-4">
-								<label htmlFor="Type">Type</label>
+								<label htmlFor="make-new-type">Type</label>
 								<select
 									name="network"
-									id="network"
+									id="make-new-type"
 									readOnly={shouldEdit}
 									value={state?.planId}
 									onChange={textChange("planId")}
@@ -848,8 +860,9 @@ const MakeNew = ({ isOpen, back, datum, setIsEdit }: any) => {
 						)}
 						{state?.planId && (
 							<div className="mb-4">
-								<label htmlFor="value">Provider price</label>
+								<label htmlFor="make-new-provider-price">Provider price</label>
 								<input
+									id="make-new-provider-price"
 									type={"number"}
 									readOnly
 									value={state?.provider_price}
@@ -860,8 +873,9 @@ const MakeNew = ({ isOpen, back, datum, setIsEdit }: any) => {
 							</div>
 						)}
 						<div className="mb-4">
-							<label htmlFor="value">Price</label>
+							<label htmlFor="make-new-price">Price</label>
 							<input
+								id="make-new-price"
 								type={"number"}
 								placeholder="500"
 								value={state?.price}
@@ -870,8 +884,9 @@ const MakeNew = ({ isOpen, back, datum, setIsEdit }: any) => {
 							/>
 						</div>
 						<div className="mb-4">
-							<label htmlFor="value">Reseller Price</label>
+							<label htmlFor="make-new-reseller-price">Reseller Price</label>
 							<input
+								id="make-new-reseller-price"
 								type={"number"}
 								placeholder="500"
 								value={state?.reseller_price}
@@ -880,8 +895,9 @@ const MakeNew = ({ isOpen, back, datum, setIsEdit }: any) => {
 							/>
 						</div>
 						<div className="mb-4">
-							<label htmlFor="value">Topuser Price</label>
+							<label htmlFor="make-new-topuser-price">Topuser Price</label>
 							<input
+								id="make-new-topuser-price"
 								type={"number"}
 								placeholder="500"
 								value={state?.topuser_price}
@@ -891,8 +907,9 @@ const MakeNew = ({ isOpen, back, datum, setIsEdit }: any) => {
 						</div>
 						{shouldEdit && (
 							<div className="mb-4">
-								<label htmlFor="value">Enable/Disable</label>
+								<label htmlFor="make-new-enable-disable">Enable/Disable</label>
 								<select
+									id="make-new-enable-disable"
 									type="number"
 									name="Price"
 									className="form-control w-100 py-3 borderColor form-select"

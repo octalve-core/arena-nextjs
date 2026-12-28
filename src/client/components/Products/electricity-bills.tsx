@@ -334,10 +334,10 @@ const ElectricityBill = () => {
 					) : (
 						<form className="w-100">
 							<div className="mb-4">
-								<label htmlFor="Type">Type</label>
+								<label htmlFor="electricity-bill-type">Type</label>
 								<select
 									name="type"
-									id="type"
+									id="electricity-bill-type"
 									value={state?.type}
 									onChange={textChange("type")}
 									className="form-control form-select py-3 rounded20"
@@ -348,10 +348,10 @@ const ElectricityBill = () => {
 								</select>
 							</div>
 							<div className="mb-4">
-								<label htmlFor="Disco">Platform</label>
+								<label htmlFor="electricity-bill-platform">Platform</label>
 								<select
 									name="disco"
-									id="disco"
+									id="electricity-bill-platform"
 									value={state?.disco}
 									onChange={textChange("disco")}
 									className="form-control form-select py-3 rounded20"
@@ -371,8 +371,11 @@ const ElectricityBill = () => {
 								</select>
 							</div>
 							<div className="mb-4">
-								<label htmlFor="telephone">Meter number</label>
+								<label htmlFor="electricity-bill-meter-number">
+									Meter number
+								</label>
 								<input
+									id="electricity-bill-meter-number"
 									type={"number"}
 									placeholder="08012345678"
 									value={state?.meterNo}
@@ -381,8 +384,9 @@ const ElectricityBill = () => {
 								/>
 							</div>
 							<div className="mb-4">
-								<label htmlFor="value">Amount</label>
+								<label htmlFor="electricity-bill-amount">Amount</label>
 								<input
+									id="electricity-bill-amount"
 									type={"number"}
 									placeholder="500"
 									value={state?.amount}
@@ -391,8 +395,11 @@ const ElectricityBill = () => {
 								/>
 							</div>
 							<div className="mb-4">
-								<label htmlFor="value">Phone number</label>
+								<label htmlFor="electricity-bill-phone-number">
+									Phone number
+								</label>
 								<input
+									id="electricity-bill-phone-number"
 									type={"tel"}
 									placeholder="080 000 0000"
 									maxLength={11}
