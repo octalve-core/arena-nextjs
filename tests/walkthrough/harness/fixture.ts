@@ -8,6 +8,7 @@ import {
 import AxeBuilder from "@axe-core/playwright";
 import fs from "node:fs";
 import path from "node:path";
+import { settle } from "../../../e2e/accessibility";
 import { installOverlay } from "./overlay";
 
 /**
@@ -543,6 +544,7 @@ export class Walkthrough {
 		if (this.axeSeen.has(key)) return;
 		this.axeSeen.add(key);
 		try {
+			await settle(this.page);
 			// legacy mode scans in THIS page: the default opens a blank second page per scan (and a second video)
 			const result = await new AxeBuilder({ page: this.page })
 				.setLegacyMode(true)

@@ -2,7 +2,7 @@ import AxeBuilder from "@axe-core/playwright";
 import type { Page } from "@playwright/test";
 
 /** Text that is still fading in has a paler colour than it ends up with, so let what is moving come to rest. */
-const settle = (page: Page) =>
+export const settle = (page: Page) =>
 	page.evaluate(() =>
 		Promise.race([
 			Promise.all(

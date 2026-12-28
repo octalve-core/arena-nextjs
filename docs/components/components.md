@@ -10,7 +10,7 @@ Feature components used by the page folders (dashboards, products, wallets, tran
 | `src/client/components/Charts.tsx`                                    | 208   |
 | `src/client/components/Converter.tsx`                                 | 990   |
 | `src/client/components/Dashboard.tsx`                                 | 214   |
-| `src/client/components/DefaultHeader.tsx`                             | 161   |
+| `src/client/components/DefaultHeader.tsx`                             | 152   |
 | `src/client/components/dev/dev-inbox.css`                             | 318   |
 | `src/client/components/dev/DevEmailInbox.tsx`                         | 429   |
 | `src/client/components/Documentation.tsx`                             | 75    |

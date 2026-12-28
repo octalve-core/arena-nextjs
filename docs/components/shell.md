@@ -13,5 +13,5 @@ App shell: `AppHost` (mounts the app from the root layout), `App` (providers), `
 | `src/client/shell/pageName.ts`     | 62    |
 | `src/client/shell/pageRegistry.ts` | 85    |
 | `src/client/shell/PageRender.tsx`  | 84    |
-| `src/client/shell/Routes.tsx`      | 335   |
+| `src/client/shell/Routes.tsx`      | 334   |
 | `src/client/shell/ToDashboard.tsx` | 17    |

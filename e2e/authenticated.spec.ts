@@ -117,6 +117,28 @@ test.describe("portal user", () => {
 });
 
 test.describe("customer screens", () => {
+	test("show an error with a cross, not with a picture that turns into a tick (ISS-0091)", async ({
+		page,
+	}) => {
+		await page.route(/\/user\/login/, route =>
+			route.fulfill({
+				status: 400,
+				json: { error: [{ msg: "Invalid password", param: "password" }] },
+			})
+		);
+		await page.goto("/login");
+		await page.locator('input[name="email"]').fill(USER);
+		await page.locator('input[name="password"]').fill("not-the-password");
+		await page
+			.getByRole("button", { name: /sign in/i })
+			.first()
+			.click();
+		const dialog = page.getByRole("dialog");
+		await expect(dialog).toContainText("Invalid password");
+		await expect(dialog.locator("img")).toHaveCount(0);
+		expect(await accessibilityFaults(page)).toEqual([]);
+	});
+
 	test("never call an unconfirmed purchase a success, not even while the dialog closes (ISS-0089)", async ({
 		page,
 	}) => {

@@ -96,5 +96,7 @@ Severity is a first estimate from reading the code. Items found by static analys
 | [ISS-0088](ISS-0088-every-page-waited-for-googles-font-server.md)                                         | Medium   | Every page waited for Google's font server                                                                        | Fixed                                    |
 | [ISS-0089](ISS-0089-a-pending-purchase-said-success-while-its-dialog-closed.md)                           | Low      | A pending purchase said "Success" while its dialog closed                                                         | Fixed                                    |
 | [ISS-0090](ISS-0090-labels-in-forms-point-at-no-box.md)                                                   | Low      | Labels in forms point at no box                                                                                   | Open                                     |
+| [ISS-0091](ISS-0091-an-error-showed-a-green-tick-half-of-the-time.md)                                     | Low      | An error showed a green tick half of the time                                                                     | Fixed                                    |
+| [ISS-0092](ISS-0092-dialogs-had-no-name-for-a-screen-reader.md)                                           | Low      | Dialogs had no name for a screen reader                                                                           | Fixed                                    |
 
 New issue: copy [`template.md`](template.md).

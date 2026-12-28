@@ -1,4 +1,4 @@
-import { memo, useContext, useEffect, useState } from "react";
+import { memo, useContext, useEffect, useId, useState } from "react";
 import { IconButton } from "./icon-button";
 import { BiArrowBack } from "react-icons/bi";
 import { Link, useLocation, useNavigate, useParams } from "@/client/lib/router";
@@ -115,10 +115,10 @@ export const ModalComponents = ({
 	children,
 	back,
 	size,
-	notHeader,
 	borderNone,
 	success,
 }: any) => {
+	const titleId = useId();
 	useEffect(() => {
 		if (isOpen) {
 			document.body.style.overflow = "hidden";
@@ -128,32 +128,25 @@ export const ModalComponents = ({
 		};
 	}, [isOpen]);
 	return (
-		<Modal
-			isOpen={isOpen}
-			centered
-			scrollable
-			size={size}
-			className={notHeader ? "p-0 overflow-hidden" : ""}
-		>
+		<Modal isOpen={isOpen} centered scrollable size={size} labelledBy={titleId}>
 			<UntilGone isOpen={Boolean(isOpen)}>
-				{!notHeader && (
-					<ModalHeader
-						toggle={toggle}
-						className={`${borderNone ? borderNone : ""} ${
-							success ? success : ""
-						} text-capitalize Lexend textColor2`}
-					>
-						{back && (
-							<IconButton label="Go back" onClick={back} className="me-3">
-								<BiArrowBack aria-hidden="true" />
-							</IconButton>
-						)}
+				<ModalHeader
+					tag="h2"
+					toggle={toggle}
+					className={`${borderNone ? borderNone : ""} ${
+						success ? success : ""
+					} text-capitalize Lexend textColor2`}
+				>
+					{back && (
+						<IconButton label="Go back" onClick={back} className="me-3">
+							<BiArrowBack aria-hidden="true" />
+						</IconButton>
+					)}
+					<span id={titleId} className="fontInherit">
 						{title}
-					</ModalHeader>
-				)}
-				<ModalBody className={notHeader ? "p-0 overflow-hidden" : ""}>
-					{children}
-				</ModalBody>
+					</span>
+				</ModalHeader>
+				<ModalBody>{children}</ModalBody>
 			</UntilGone>
 		</Modal>
 	);
