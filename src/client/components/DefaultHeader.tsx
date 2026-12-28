@@ -1,4 +1,4 @@
-import { useContext, useEffect, useState } from "react";
+import { memo, useContext, useEffect, useId, useState } from "react";
 import { IconButton } from "./icon-button";
 import { BiArrowBack } from "react-icons/bi";
 import { Link, useLocation, useNavigate, useParams } from "@/client/lib/router";
@@ -98,6 +98,16 @@ export const TabHeader = ({ title, subtitle }: any) => {
 	);
 };
 
+/**
+ * A dialog's data is cleared the moment it is closed, but it takes a while to fade out. Until it is gone it goes
+ * on saying what it said: "Pending" used to turn into "Success" (ISS-0089).
+ */
+const UntilGone = memo(
+	({ children }: { isOpen: boolean; children: React.ReactNode }) => children,
+	(_, next) => !next.isOpen
+);
+UntilGone.displayName = "UntilGone";
+
 export const ModalComponents = ({
 	isOpen,
 	toggle,
@@ -105,10 +115,10 @@ export const ModalComponents = ({
 	children,
 	back,
 	size,
-	notHeader,
 	borderNone,
 	success,
 }: any) => {
+	const titleId = useId();
 	useEffect(() => {
 		if (isOpen) {
 			document.body.style.overflow = "hidden";
@@ -118,15 +128,10 @@ export const ModalComponents = ({
 		};
 	}, [isOpen]);
 	return (
-		<Modal
-			isOpen={isOpen}
-			centered
-			scrollable
-			size={size}
-			className={notHeader ? "p-0 overflow-hidden" : ""}
-		>
-			{!notHeader && (
+		<Modal isOpen={isOpen} centered scrollable size={size} labelledBy={titleId}>
+			<UntilGone isOpen={Boolean(isOpen)}>
 				<ModalHeader
+					tag="h2"
 					toggle={toggle}
 					className={`${borderNone ? borderNone : ""} ${
 						success ? success : ""
@@ -137,12 +142,12 @@ export const ModalComponents = ({
 							<BiArrowBack aria-hidden="true" />
 						</IconButton>
 					)}
-					{title}
+					<span id={titleId} className="fontInherit">
+						{title}
+					</span>
 				</ModalHeader>
-			)}
-			<ModalBody className={notHeader ? "p-0 overflow-hidden" : ""}>
-				{children}
-			</ModalBody>
+				<ModalBody>{children}</ModalBody>
+			</UntilGone>
 		</Modal>
 	);
 };

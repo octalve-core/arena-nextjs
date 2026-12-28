@@ -510,7 +510,7 @@ export async function agentManagesUsers(wt: Walkthrough): Promise<void> {
 		"The agent is done with this customer and closes the Manage User window",
 		async () => {
 			await wt.click(top().getByRole("button", { name: "Go back" }));
-			await expect(page.getByRole("dialog")).toBeHidden();
+			await expect(page.getByRole("dialog")).toHaveCount(0);
 		}
 	);
 }
@@ -563,7 +563,7 @@ export async function userBuysTroubledAirtime(wt: Walkthrough): Promise<void> {
 							.getByRole("button", { name: "Go back" })
 					);
 				} else await closePending(wt); // the provider has not finished these
-				await expect(page.getByRole("dialog")).toBeHidden();
+				await expect(page.getByRole("dialog")).toHaveCount(0);
 			}
 		);
 }
@@ -802,7 +802,7 @@ export async function userMovesEarnings(wt: Walkthrough): Promise<void> {
 				);
 				await wt.click(move().getByRole("button", { name: "yes" }));
 				await closeSuccess(wt, new RegExp(`${pocket} moved`, "i"));
-				await expect(page.getByRole("dialog")).toBeHidden();
+				await expect(page.getByRole("dialog")).toHaveCount(0);
 			}
 		);
 
@@ -818,7 +818,7 @@ export async function userMovesEarnings(wt: Walkthrough): Promise<void> {
 			await wt.click(move().getByRole("button", { name: "yes" }));
 			await closeError(wt, /do not have any referral/i);
 			await wt.click(move().getByRole("button", { name: "no" }));
-			await expect(page.getByRole("dialog")).toBeHidden();
+			await expect(page.getByRole("dialog")).toHaveCount(0);
 		}
 	);
 }
@@ -954,7 +954,7 @@ export async function userTransfersWithPin(wt: Walkthrough): Promise<void> {
 				dialog.getByRole("button", { name: "transfer", exact: true })
 			);
 			await closeSuccess(wt);
-			await expect(page.getByRole("dialog")).toBeHidden();
+			await expect(page.getByRole("dialog")).toHaveCount(0);
 		}
 	);
 }
@@ -993,7 +993,7 @@ export async function userAsksForUpgrades(wt: Walkthrough): Promise<void> {
 				await wt.type(dialog.getByLabel("State of Residence"), "Lagos");
 				await wt.click(dialog.getByRole("button", { name: /proceed/i }));
 				await closeSuccess(wt, new RegExp(`request to be a ${privilege}`, "i"));
-				await expect(page.getByRole("dialog")).toBeHidden();
+				await expect(page.getByRole("dialog")).toHaveCount(0);
 			}
 		);
 }
@@ -1142,7 +1142,7 @@ export async function userNotifications(wt: Walkthrough): Promise<void> {
 			);
 			await wt.click(dialog.getByRole("button", { name: "send", exact: true }));
 			await closeSuccess(wt, /notification sent/i);
-			await expect(page.getByRole("dialog")).toBeHidden();
+			await expect(page.getByRole("dialog")).toHaveCount(0);
 		}
 	);
 
@@ -1742,7 +1742,7 @@ export async function agentFindsTransactions(wt: Walkthrough): Promise<void> {
 				label: "MTN",
 			});
 			await wt.click(dialog.getByRole("button", { name: "Query" }));
-			await expect(page.getByRole("dialog")).toBeHidden();
+			await expect(page.getByRole("dialog")).toHaveCount(0);
 		}
 	);
 
@@ -1802,7 +1802,7 @@ export async function agentManualBank(wt: Walkthrough): Promise<void> {
 			await closeSuccess(wt);
 			await expect(dialog()).not.toContainText("0123456789");
 			await wt.click(dialog().getByRole("button", { name: "Go back" }));
-			await expect(page.getByRole("dialog")).toBeHidden();
+			await expect(page.getByRole("dialog")).toHaveCount(0);
 		}
 	);
 }
@@ -1979,7 +1979,7 @@ export async function userChangesAvatar(wt: Walkthrough): Promise<void> {
 			);
 			// the picture window stays open after saving: close it like a person
 			await wt.click(dialog.getByRole("button", { name: "Go back" }));
-			await expect(page.getByRole("dialog")).toBeHidden();
+			await expect(page.getByRole("dialog")).toHaveCount(0);
 		}
 	);
 }
