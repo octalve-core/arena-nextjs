@@ -207,7 +207,9 @@ const checkForms = async (page: Page, forms: string[]) => {
 test.describe("forms (ISS-0090)", () => {
 	test("a customer's have a name on every box, and a network can be picked with the keyboard", async ({
 		page,
+		request,
 	}) => {
+		test.setTimeout(180_000); // room for the wait below
 		await page.route(/\/direct\/network$/, route =>
 			route.fulfill({
 				json: {
@@ -218,6 +220,7 @@ test.describe("forms (ISS-0090)", () => {
 				},
 			})
 		);
+		await waitForCallAllowance(page, (await apiSignIn(request, USER)).token);
 		await login(page, USER);
 		for (const [path, form] of [
 			["/products/data", "buy data"],
@@ -243,7 +246,9 @@ test.describe("forms (ISS-0090)", () => {
 		await expect(page.getByLabel("Phone number")).toHaveValue("08031112222");
 	});
 
-	test("an agent's have a name on every box", async ({ page }) => {
+	test("an agent's have a name on every box", async ({ page, request }) => {
+		test.setTimeout(180_000); // room for the wait below
+		await waitForCallAllowance(page, (await apiSignIn(request, AGENT)).token);
 		await login(page, AGENT);
 		await open(page, "/transactions/add");
 		await checkForms(page, [
@@ -321,13 +326,20 @@ const apiSignIn = async (request: APIRequestContext, email: string) => {
  * tour above has just made many: wait for a new minute unless most of this one is left.
  */
 const waitForCallAllowance = async (page: Page, token: string) => {
-	const headers = (
-		await page.request.get("/api/v1/wallet/manage-wallet-balance", {
-			headers: { Authorization: token },
-		})
-	).headers();
-	if (Number(headers["ratelimit-remaining"]) < 100)
-		await page.waitForTimeout((Number(headers["ratelimit-reset"]) + 1) * 1000);
+	for (const [path, needed] of [
+		["wallet/manage-wallet-balance", 100], // of 120
+		["usecase", 50], // of 60
+	] as const) {
+		const headers = (
+			await page.request.get(`/api/v1/${path}`, {
+				headers: { Authorization: token },
+			})
+		).headers();
+		if (Number(headers["ratelimit-remaining"]) < needed)
+			await page.waitForTimeout(
+				(Number(headers["ratelimit-reset"]) + 1) * 1000
+			);
+	}
 };
 
 test.describe("agent screens", () => {
