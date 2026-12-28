@@ -4,7 +4,6 @@ import {
 	ADD_CABLE,
 	ADD_DATA,
 	ADD_ELECTRICITY,
-	DELETE_MULTIPLE_TRANSACTION,
 	DELETE_TRANSACTION,
 	DELETE_TRANSACTION_FAIL,
 	GET_ALL_TRANSACTIONS,
@@ -28,11 +27,9 @@ import {
 	SEARCH_TRANSACTION_FAIL,
 	SEARCH_TRANSACTION_LOADING,
 	SEARCH_TRANSACTION_RELOAD,
-	UPDATE_MULTIPLE_TRANSACTION,
-	UPDATE_TRANSACTION,
 	UPDATE_TRANSACTION_FAIL,
 } from "../Actions/ActionTypes";
-import { DeleteData, EditData } from "./DataReducer";
+import { DeleteData } from "./DataReducer";
 
 const initialState: any = {
 	isLoading: false,
@@ -70,85 +67,10 @@ const GeneralReducer = (state = initialState, action?) => {
 	let data = payload?.data ? payload?.data : payload;
 
 	switch (type) {
-		case UPDATE_MULTIPLE_TRANSACTION:
-			let data1 = [],
-				data2 = [],
-				data3 = [],
-				data4 = [],
-				data5 = [],
-				data6 = [],
-				data7 = [],
-				data8 = [];
-			for (let j = 0; j < payload.length; j++) {
-				data1 = EditData(state?.mainSearch, payload?.[j]);
-				data2 = EditData(state?.my_mainSearch, payload?.[j]);
-				data3 = EditData(state?.transactions, payload?.[j]);
-				data4 = EditData(state?.my_transactions, payload?.[j]);
-				data5 = EditData(state?.day_transactions, payload?.[j]);
-				data6 = EditData(state?.month_transactions, payload?.[j]);
-				data7 = EditData(state?.day_my_transactions, payload?.[j]);
-				data8 = EditData(state?.month_my_transactions, payload?.[j]);
-			}
-			return {
-				...state,
-				mainSearch: data1,
-				my_mainSearch: data2,
-				transactions: data3,
-				my_transactions: data4,
-				isUpdated: true,
-				day_transactions: data5,
-				month_transactions: data6,
-				day_my_transactions: data7,
-				month_my_transactions: data8,
-			};
-		case UPDATE_TRANSACTION:
-			return {
-				...state,
-				mainSearch: EditData(state.mainSearch, payload),
-				my_mainSearch: EditData(state.my_mainSearch, payload),
-				transactions: EditData(state.transactions, payload),
-				my_transactions: EditData(state.my_transactions, payload),
-				day_transactions: EditData(state.day_transactions, payload),
-				day_my_transactions: EditData(state.day_my_transactions, payload),
-				month_transactions: EditData(state.month_transactions, payload),
-				month_my_transactions: EditData(state.month_my_transactions, payload),
-				isUpdated: true,
-			};
 		case UPDATE_TRANSACTION_FAIL:
 			return {
 				...state,
 				isUpdated: false,
-			};
-		case DELETE_MULTIPLE_TRANSACTION:
-			let dati1 = [],
-				dati2 = [],
-				dati3 = [],
-				dati4 = [],
-				dati5 = [],
-				dati6 = [],
-				dati7 = [],
-				dati8 = [];
-			for (let j = 0; j < payload.length; j++) {
-				dati1 = DeleteData(state?.mainSearch, payload?.[j]);
-				dati2 = DeleteData(state?.my_mainSearch, payload?.[j]);
-				dati3 = DeleteData(state?.transactions, payload?.[j]);
-				dati4 = DeleteData(state?.my_transactions, payload?.[j]);
-				dati5 = DeleteData(state?.day_transactions, payload?.[j]);
-				dati6 = DeleteData(state?.month_transactions, payload?.[j]);
-				dati7 = DeleteData(state?.day_my_transactions, payload?.[j]);
-				dati8 = DeleteData(state?.month_my_transactions, payload?.[j]);
-			}
-			return {
-				...state,
-				mainSearch: dati1,
-				my_mainSearch: dati2,
-				transactions: dati3,
-				my_transactions: dati4,
-				day_transactions: dati5,
-				month_transactions: dati6,
-				day_my_transactions: dati7,
-				month_my_transactions: dati8,
-				isDeleted: true,
 			};
 		case DELETE_TRANSACTION:
 			return {

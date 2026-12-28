@@ -66,6 +66,17 @@ input:focus,
 	outline: none !important;
 	box-shadow: none !important;
 }
+/* Where the Tab key is. Text boxes show a caret instead; a mouse click shows nothing. */
+a:focus-visible,
+button:focus-visible,
+select:focus-visible,
+input[type="checkbox"]:focus-visible,
+input[type="radio"]:focus-visible,
+[role="button"]:focus-visible,
+[tabindex="0"]:focus-visible {
+	outline: 2px solid #fff !important;
+	box-shadow: 0 0 0 4px var(--dark-blue) !important;
+}
 input::-moz-focus-inner,
 button::-moz-focus-inner {
 	border: 0 !important;
@@ -538,6 +549,18 @@ body {
 	> button.react-calendar__month-view__days__day--weekend {
 	color: var(--blue) !important;
 }
+/* The days take the room the week numbers leave, instead of running out of the panel. */
+.react-calendar__month-view > div > div:last-child {
+	min-width: 0;
+}
+.react-calendar .react-calendar__month-view__weekdays__weekday {
+	padding-inline: 0;
+}
+@media screen and (min-width: 768px) and (max-width: 991.98px) {
+	.react-calendar .react-calendar__month-view__weekdays__weekday abbr {
+		font-size: 10px;
+	}
+}
 .react-calendar button:hover,
 .react-calendar__tile--now,
 .react-calendar__month-view__weekNumbers .react-calendar__tile {
@@ -575,25 +598,25 @@ body {
 }
 .btn-danger2 {
 	transition: var(--trans-04) !important;
-	background: #ff476b !important;
+	background: #d42349 !important;
 	color: #fff !important;
 }
 .text-danger2 {
-	color: #ff476b !important;
+	color: #d42349 !important;
 }
 .btn-danger2:hover {
 	transition: var(--trans-04) !important;
-	background: #f9345b !important;
+	background: #b91c3e !important;
 }
 .btn-success2 {
-	background: #0bce83 !important;
+	background: #08804f !important;
 	color: #fff !important;
 }
 .btn-outline-success2 {
-	border-color: #0bce83 !important;
+	border-color: #08804f !important;
 }
 .text-succcess2 {
-	color: #0bce83 !important;
+	color: #08804f !important;
 }
 .sidehead {
 	min-height: 60px;

@@ -110,6 +110,7 @@ const ServicesManagement = () => {
 								Name
 							</label>
 							<input
+								id="Name"
 								type="text"
 								className="form-control borderColor bg-transparent py-3"
 								placeholder="Name"
@@ -122,6 +123,7 @@ const ServicesManagement = () => {
 								Email
 							</label>
 							<input
+								id="Email"
 								type="email"
 								className="form-control borderColor bg-transparent py-3"
 								placeholder="Email"
@@ -134,6 +136,7 @@ const ServicesManagement = () => {
 								Message
 							</label>
 							<textarea
+								id="Message"
 								style={{
 									resize: "none",
 									height: "12rem",

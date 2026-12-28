@@ -9,7 +9,7 @@ const Provider = () => {
 	let { setStateName, stat, getProviderStat } = useContext(GlobalState);
 	useEffect(() => {
 		setStateName("Provider Wallet Stat");
-		getProviderStat({ route: "/manage-transactions" }); // eslint-disable-next-line react-hooks/exhaustive-deps
+		getProviderStat({ route: "/manage-wallet-provider" }); // eslint-disable-next-line react-hooks/exhaustive-deps
 	}, []);
 
 	let [active, setActive] = useState<any>(0),

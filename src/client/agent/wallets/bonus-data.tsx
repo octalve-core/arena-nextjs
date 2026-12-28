@@ -1,6 +1,7 @@
 import React, { useContext, useEffect, useState } from "react";
 import { GlobalState } from "../../store/Context";
 import { Container } from "reactstrap";
+import { EmptyComponent } from "../../utils";
 import moment from "moment";
 import LoadMore, { BottomTab } from "../../components/LoadMore";
 import { MainTransFinder } from "./find-transactions";
@@ -119,6 +120,9 @@ export const DataCommission = () => {
 					<div className="col textTrunc fontReduce fw-bold Lexend">Profit</div>
 				</div>
 				<div className="bland2 row mx-0">
+					{state.length === 0 && (
+						<EmptyComponent subtitle={"Data profit list is empty"} />
+					)}
 					{currentItems?.map((item, index) => (
 						<div key={index} className="row mx-0 py-3 px-0 border-bottom">
 							<div className="col textTrunc fontReduce2 my-auto">

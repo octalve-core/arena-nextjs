@@ -27,7 +27,7 @@ import {
 	WALLET_HISTORY_USER_FAIL,
 	WALLET_HISTORY_USER_LOADING,
 } from "../Actions/ActionTypes";
-import { DeleteData, EditData } from "./DataReducer";
+import { countBy, DeleteData, EditData } from "./DataReducer";
 
 const initialState: any = {
 	isLoading: false,
@@ -117,6 +117,9 @@ const UsersReducer = (state = initialState, action?) => {
 				...state,
 				users: DeleteData(state?.users, data),
 				all_users: DeleteData(state?.all_users, data),
+				mainSearch: DeleteData(state?.mainSearch, data),
+				paginate: countBy(state?.paginate, -1),
+				search_paginate: countBy(state?.search_paginate, -1),
 				isDeleted: true,
 			};
 		case WALLET_HISTORY_USER_LOADING:
@@ -217,11 +220,8 @@ export const NotificationReducer = (state = initialState2, action?) => {
 				...state,
 				isAdded: true,
 				outgoing: [data, ...(state?.outgoing ?? [])],
-				paginate: {
-					...state?.paginate,
-					result: state?.paginate?.result + 1,
-					total: state?.paginate?.total + 1,
-				},
+				// what was sent is in the outgoing list; `paginate` counts the incoming one (ISS-0082)
+				paginate2: countBy(state?.paginate2, 1),
 			};
 		case ADD_NOTIFICATONS_FAIL:
 			return {
@@ -243,6 +243,9 @@ export const NotificationReducer = (state = initialState2, action?) => {
 				isDeleted: true,
 				incoming: DeleteData(state?.incoming, payload),
 				outgoing: DeleteData(state?.outgoing, payload),
+				...(state?.outgoing?.some(item => item._id === payload?._id)
+					? { paginate2: countBy(state?.paginate2, -1) }
+					: { paginate: countBy(state?.paginate, -1) }),
 			};
 		case LOGOUT:
 			return initialState2;

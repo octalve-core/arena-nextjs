@@ -178,6 +178,7 @@ const PasswordBox = ({ handleSubmit, loading, textChange, stateData }: any) => {
 			<form>
 				<div className="form-floating mb-3">
 					<input
+						id="email"
 						type="email"
 						required
 						name="email"
@@ -216,6 +217,7 @@ const NewPasswordBox = ({
 
 			<div className="form-floating mb-3 show-hide position-relative">
 				<input
+					id="Password"
 					type={typePass ? "text" : "password"}
 					required
 					name="password"
@@ -230,6 +232,7 @@ const NewPasswordBox = ({
 			</div>
 			<div className="form-floating mb-3 show-hide position-relative">
 				<input
+					id="confirmpassword"
 					type={typePass2 ? "text" : "password"}
 					required
 					name="confirmpassword"

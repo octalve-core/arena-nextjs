@@ -224,6 +224,11 @@ header.close .image-text .header-text {
 		width: 70px;
 		left: -70px;
 	}
+	/* Out of sight, so out of reach of the Tab key too. */
+	.sidebar.close .image-text,
+	.sidebar.close .menu-bar {
+		visibility: hidden;
+	}
 	.sidebar.close ~ .home {
 		left: 0px;
 		width: calc(100%);
@@ -247,7 +252,7 @@ header.close .image-text .header-text {
 		top: 42%;
 		right: -28px;
 	}
-	.sidebar header .toggle.toggleBar {
+	.sidebar header .toggle {
 		background: transparent;
 		border-radius: 0%;
 		color: var(--blue);

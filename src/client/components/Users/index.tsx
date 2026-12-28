@@ -4,6 +4,7 @@ const user = "/Assets/avatar3.png";
 import moment from "moment";
 import { BiCog } from "react-icons/bi";
 import { Link, useNavigate, useParams } from "@/client/lib/router";
+import { useSearch } from "@/client/lib/useSearch";
 import { GlobalState } from "../../store/Context";
 import { ModalComponents } from "../DefaultHeader";
 import { Buttons, EmptyComponent } from "../../utils";
@@ -99,22 +100,11 @@ export const UserListOne = () => {
 			setIsBonus(false);
 		};
 
-	useEffect(() => {
-		if (search) {
-			document.getElementById("Search").addEventListener("search", () => {
-				getReload();
-			});
-			let handleSubmit = async () => {
-				if (!search) return;
-
-				await loadAllUser({
-					search,
-				});
-			};
-			handleSubmit();
-		}
-		// eslint-disable-next-line react-hooks/exhaustive-deps
-	}, [search]);
+	useSearch(search, () =>
+		loadAllUser({
+			search,
+		})
+	);
 
 	useEffect(() => {
 		getReload();

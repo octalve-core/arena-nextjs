@@ -180,3 +180,11 @@ export const DeleteData = (data?, payload?) => {
 		data?.length > 0 ? [...data.filter(item => item._id !== payload._id)] : [];
 	return filterItem;
 };
+
+/** A list's counts after `change` rows were added to it (or, below zero, taken away). */
+export const countBy = (paginate: any, change: number) =>
+	paginate && {
+		...paginate,
+		result: paginate.result + change,
+		total: paginate.total + change,
+	};

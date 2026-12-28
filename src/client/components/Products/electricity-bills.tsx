@@ -2,6 +2,7 @@ import React, { useContext, useEffect, useState } from "react";
 import { Container } from "reactstrap";
 import { Buttons } from "../../utils";
 import { ModalComponents } from "..";
+import { useSearch } from "@/client/lib/useSearch";
 import { GlobalState } from "../../store/Context";
 import { useValidation } from "../../store/useFetch";
 import LoadMore, { BottomTab } from "../LoadMore";
@@ -443,22 +444,11 @@ const ElectricityBillHistory = ({ setThisData, thisData }: any) => {
 		// eslint-disable-next-line react-hooks/exhaustive-deps
 	}, []);
 
-	useEffect(() => {
-		if (search) {
-			document.getElementById("Search").addEventListener("search", () => {
-				getReload();
-			});
-			let handleSubmit = async () => {
-				if (!search) return;
-
-				await getServicesHistory("electricity", {
-					search,
-				});
-			};
-			handleSubmit();
-		}
-		// eslint-disable-next-line react-hooks/exhaustive-deps
-	}, [search]);
+	useSearch(search, () =>
+		getServicesHistory("electricity", {
+			search,
+		})
+	);
 
 	useEffect(() => {
 		if (electricity.isFound) {
@@ -557,21 +547,13 @@ const ElectricityBillHistory = ({ setThisData, thisData }: any) => {
 				setState={setState}
 				setThisData={setThisData}
 				type={"electricity"}
-				criteria={
-					{
-						// id: params?.step,
-					}
-				}
+				criteria={{ search }}
 			/>
 			<TransactionDetails
 				thisData={thisData}
 				setThisData={setThisData}
 				type={"electricity"}
-				criteria={
-					{
-						// id: params?.step,
-					}
-				}
+				criteria={{ search }}
 			/>
 			<BottomTab
 				state={state}

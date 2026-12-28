@@ -1,4 +1,5 @@
 import React, { useContext, useEffect, useState } from "react";
+import { useSearch } from "@/client/lib/useSearch";
 import { GlobalState } from "../../store/Context";
 import { Container } from "reactstrap";
 import moment from "moment";
@@ -2065,22 +2066,11 @@ const TransferList = ({ setThisData }: any) => {
 		// eslint-disable-next-line react-hooks/exhaustive-deps
 	}, []);
 
-	useEffect(() => {
-		if (search) {
-			document.getElementById("Search").addEventListener("search", () => {
-				getReload();
-			});
-			let handleSubmit = async () => {
-				if (!search) return;
-
-				await getWalletHistory("wallet", {
-					search,
-				});
-			};
-			handleSubmit();
-		}
-		// eslint-disable-next-line react-hooks/exhaustive-deps
-	}, [search]);
+	useSearch(search, () =>
+		getWalletHistory("wallet", {
+			search,
+		})
+	);
 
 	useEffect(() => {
 		if (wallet.isFound) {
@@ -2496,23 +2486,12 @@ export let MonnifyPending = ({ setThisData }: any) => {
 		// eslint-disable-next-line react-hooks/exhaustive-deps
 	}, []);
 
-	useEffect(() => {
-		if (search) {
-			document.getElementById("Search").addEventListener("search", () => {
-				getReload();
-			});
-			let handleSubmit = async () => {
-				if (!search) return;
-
-				await loadAllPending({
-					search,
-					type: "virtual",
-				});
-			};
-			handleSubmit();
-		}
-		// eslint-disable-next-line react-hooks/exhaustive-deps
-	}, [search]);
+	useSearch(search, () =>
+		loadAllPending({
+			search,
+			type: "virtual",
+		})
+	);
 
 	useEffect(() => {
 		if (pending_virtual.isFound) {
@@ -2591,23 +2570,12 @@ export let TransferPending = ({ setThisData }: any) => {
 		[search, setSearch] = useState<any>(""),
 		[state, setState] = useState<any>(null);
 
-	useEffect(() => {
-		if (search) {
-			document.getElementById("Search").addEventListener("search", () => {
-				getReload();
-			});
-			let handleSubmit = async () => {
-				if (!search) return;
-
-				await loadAllPending({
-					search,
-					type: "transfer",
-				});
-			};
-			handleSubmit();
-		}
-		// eslint-disable-next-line react-hooks/exhaustive-deps
-	}, [search]);
+	useSearch(search, () =>
+		loadAllPending({
+			search,
+			type: "transfer",
+		})
+	);
 
 	useEffect(() => {
 		loadAllPending({
@@ -2693,23 +2661,12 @@ export let PayStackPending = ({ setThisData }: any) => {
 		[search, setSearch] = useState<any>(""),
 		[state, setState] = useState<any>(null);
 
-	useEffect(() => {
-		if (search) {
-			document.getElementById("Search").addEventListener("search", () => {
-				getReload();
-			});
-			let handleSubmit = async () => {
-				if (!search) return;
-
-				await loadAllPending({
-					search,
-					type: "card",
-				});
-			};
-			handleSubmit();
-		}
-		// eslint-disable-next-line react-hooks/exhaustive-deps
-	}, [search]);
+	useSearch(search, () =>
+		loadAllPending({
+			search,
+			type: "card",
+		})
+	);
 
 	useEffect(() => {
 		loadAllPending({
