@@ -1,6 +1,7 @@
 import React, { useContext, useEffect, useState } from "react";
 import { GlobalState } from "../../store/Context";
 import { Container } from "reactstrap";
+import { EmptyComponent } from "../../utils";
 import { BonusCommission } from "../../components/Wallets";
 import moment from "moment";
 import LoadMore, { BottomTab } from "../../components/LoadMore";
@@ -89,6 +90,9 @@ export const DataCommission = () => {
 				<div className="col textTrunc fontReduce fw-bold Lexend">Profit</div>
 			</div>
 			<div className="bland2 row mx-0">
+				{state.length === 0 && (
+					<EmptyComponent subtitle={"Commission history is empty"} />
+				)}
 				{state?.map((item, index) => (
 					<div key={index} className="row mx-0 py-3 px-0">
 						<div className="col textTrunc fontReduce2 my-auto">{index + 1}</div>

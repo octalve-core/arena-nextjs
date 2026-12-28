@@ -95,6 +95,7 @@ test.describe("portal user", () => {
 	test("logs in through the UI and tours the signed-in pages", async ({
 		page,
 	}) => {
+		test.setTimeout(180_000); // many pages
 		await login(page, USER);
 		await tour(page, [
 			"/dashboard",
@@ -117,6 +118,7 @@ test.describe("portal user", () => {
 
 test.describe("agent", () => {
 	test("logs in through the UI and tours the admin views", async ({ page }) => {
+		test.setTimeout(180_000); // many pages
 		await login(page, AGENT);
 		await tour(page, [
 			"/dashboard",
@@ -295,8 +297,121 @@ test.describe("agent screens", () => {
 			page.getByRole("checkbox", { name: "Select transaction T25" })
 		).toBeVisible();
 
-		await page.getByPlaceholder("Type here to search").fill("T1");
+		const search = page.getByPlaceholder("Type here to search");
+		await search.fill("T1");
 		await expect(rows).toHaveCount(3);
 		await expect(pages).toHaveCount(1);
+
+		// ISS-0083: emptied with the keyboard, not with its X
+		await search.press("Backspace");
+		await search.press("Backspace");
+		await expect(rows).toHaveCount(10);
+		await expect(pages).toHaveCount(3);
+	});
+
+	test("show what a purchase says now, and one's own purchases by month (ISS-0082)", async ({
+		page,
+		request,
+	}) => {
+		test.setTimeout(180_000); // room for the wait below
+		let code = 400; // the provider has not answered yet
+		const purchase = (n: number) => ({
+			_id: String(n).padStart(24, "0"),
+			item_id: `T${n}`,
+			type: "airtime",
+			status: false,
+			createdAt: "2026-12-24T09:00:00.000Z",
+			properties: { network: "MTN", amount: 100, resData: { code } },
+		});
+		const answer = (data: unknown[]) => ({
+			json: { data, paginate: { total: data.length, limit: 100 } },
+		});
+		// the lists are the test's own; everything else is the real API
+		await page.route(/\/api\/v1\/transactions\?type=all/, route =>
+			route.fulfill(answer([purchase(1), purchase(2)]))
+		);
+		await page.route(/\/api\/v1\/transactions\/data\?type=all/, route =>
+			route.fulfill(
+				answer(
+					route.request().url().includes("streamline=month")
+						? [purchase(7)]
+						: []
+				)
+			)
+		);
+		await page.route(/\/api\/v1\/transactions\/mark-fail/, route => {
+			code = 300;
+			return route.fulfill({ json: { msg: "Transactions updated" } });
+		});
+		await waitForCallAllowance(page, (await apiSignIn(request, AGENT)).token);
+		await login(page, AGENT);
+		await open(page, "/transactions");
+
+		const table = page.getByRole("region", { name: "Transactions" });
+		await expect(table.getByText("pending")).toHaveCount(2);
+		for (const row of await page
+			.getByRole("checkbox", { name: /^Select transaction/ })
+			.all())
+			await row.check();
+		await page.getByRole("button", { name: "fail selected" }).click();
+		await expect(table.getByText("failed")).toHaveCount(2);
+		await expect(table.getByText("pending")).toHaveCount(0);
+		await page
+			.getByRole("dialog")
+			.getByRole("button", { name: "close", exact: true })
+			.click();
+
+		await page.getByRole("button", { name: "my transactions" }).click();
+		await page
+			.getByRole("button", { name: /(?<!today)'s transactions/i })
+			.click();
+		await expect(table.getByText("T7")).toBeVisible();
+	});
+
+	test("show the money each payment provider brought in (ISS-0084)", async ({
+		page,
+		request,
+	}) => {
+		test.setTimeout(180_000); // room for the wait below
+		await waitForCallAllowance(page, (await apiSignIn(request, AGENT)).token);
+		await login(page, AGENT);
+		await open(page, "/wallets/provider");
+		await page.getByRole("button", { name: "monthly" }).click();
+		await expect(page.getByText("Flutterwave")).toBeVisible();
+		await expect(page.getByText(/^January, \d{4}$/)).toBeVisible();
+		expect(await accessibilityFaults(page)).toEqual([]);
+	});
+
+	test("have a menu the keyboard can open on a phone, and a calendar that fits a tablet (ISS-0079)", async ({
+		page,
+		request,
+	}) => {
+		test.setTimeout(180_000); // room for the wait below
+		await waitForCallAllowance(page, (await apiSignIn(request, AGENT)).token);
+		await login(page, AGENT);
+
+		for (const width of [1366, 1024, 800]) {
+			await page.setViewportSize({ width, height: 768 });
+			const beyond = await page.locator(".react-calendar").evaluate(el => {
+				const { right } = el.getBoundingClientRect();
+				return [...el.querySelectorAll("abbr")]
+					.filter(day => day.getBoundingClientRect().right > right)
+					.map(day => day.textContent);
+			});
+			expect(beyond, `${width} px`).toEqual([]);
+		}
+
+		await page.setViewportSize({ width: 390, height: 844 });
+		const link = page.getByRole("link", { name: "Refer a friend" });
+		await expect(link).toBeHidden();
+		const menu = page.getByRole("button", { name: "Open or close the menu" });
+		await menu.focus();
+		await page.keyboard.press("Enter");
+		await expect(link).toBeVisible();
+		// and one can see where the keyboard is
+		expect(await menu.evaluate(el => getComputedStyle(el).outlineStyle)).toBe(
+			"solid"
+		);
+		expect(await accessibilityFaults(page)).toEqual([]);
 	});
 });

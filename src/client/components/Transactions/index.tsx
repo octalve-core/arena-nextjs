@@ -4,6 +4,7 @@ const icon1 = "/Assets/Fresh%20Folk%20Teamwork.png";
 const icon2 = "/Assets/Finance.png";
 const icon3 = "/Assets/Support.png";
 import { ThreeBoxBar } from "../Users";
+import { useSearch } from "@/client/lib/useSearch";
 import { GlobalState } from "../../store/Context";
 import { Buttons, EmptyComponent, TableScroll } from "../../utils";
 import LoadMore, { BottomTab } from "../LoadMore";
@@ -34,6 +35,8 @@ export const SubTransactionsFolder = ({ subActive = 0, active = 0 }: any) => {
 	let [loading, setLoading] = useState<any>(false),
 		{ page } = useParams(),
 		[search, setSearch] = useState<any>(""),
+		// what the filter dialog last asked for; it counts only while its answer is on screen
+		[filter, setFilter] = useState<any>(""),
 		[streamline, setStreamline] = useState<any>(""),
 		[state, setState] = useState<any>(null),
 		[thisData, setThisData] = useState<any>(null);
@@ -43,23 +46,10 @@ export const SubTransactionsFolder = ({ subActive = 0, active = 0 }: any) => {
 		// eslint-disable-next-line react-hooks/exhaustive-deps
 	}, [streamline]);
 
-	useEffect(() => {
-		if (search) {
-			document.getElementById("Search").addEventListener("search", () => {
-				getReload();
-			});
-			let handleSubmit = async () => {
-				if (!search) return;
-
-				await getServicesHistory("all", {
-					search,
-					streamline,
-				});
-			};
-			handleSubmit();
-		}
-		// eslint-disable-next-line react-hooks/exhaustive-deps
-	}, [search]);
+	useSearch(search, () => {
+		setFilter("");
+		return getServicesHistory("all", { search, streamline });
+	});
 
 	useEffect(() => {
 		if (general?.isFound) {
@@ -141,15 +131,13 @@ export const SubTransactionsFolder = ({ subActive = 0, active = 0 }: any) => {
 			},
 		handleFind = async () => {
 			setLoadingFilter(true);
-			await getServicesHistory("all", {
-				search,
-				streamline,
-				filter: `${
-					stateFilter?.category ? `&category=${stateFilter?.category}` : ""
-				}${stateFilter?.network ? `&network=${stateFilter?.network}` : ""}${
-					stateFilter?.status ? `&status=${stateFilter?.status}` : ""
-				}${stateFilter?.type ? `&caseType=${stateFilter?.type}` : ""}`,
-			});
+			const filter = `${
+				stateFilter?.category ? `&category=${stateFilter?.category}` : ""
+			}${stateFilter?.network ? `&network=${stateFilter?.network}` : ""}${
+				stateFilter?.status ? `&status=${stateFilter?.status}` : ""
+			}${stateFilter?.type ? `&caseType=${stateFilter?.type}` : ""}`;
+			await getServicesHistory("all", { search, streamline, filter });
+			setFilter(filter);
 			setLoadingFilter(false);
 			setSubmit(true);
 		};
@@ -215,6 +203,7 @@ export const SubTransactionsFolder = ({ subActive = 0, active = 0 }: any) => {
 								: general?.paginate?.limit,
 					search: search ? search : "",
 					streamline,
+					filter: general?.isFound ? filter : "",
 				}}
 			/>
 
@@ -260,6 +249,7 @@ export const SubTransactionsFolder = ({ subActive = 0, active = 0 }: any) => {
 								: general?.paginate?.limit,
 					search: search ? search : "",
 					streamline,
+					filter: general?.isFound ? filter : "",
 				}}
 				thisData={thisData}
 				setThisData={setThisData}
@@ -292,25 +282,9 @@ export const SubMyTransactionsFolder = ({ subActive = 0 }: any) => {
 		// eslint-disable-next-line react-hooks/exhaustive-deps
 	}, [streamline]);
 
-	useEffect(() => {
-		if (search2) {
-			document.getElementById("Search").addEventListener("search", () => {
-				getReload();
-			});
-			let handleSubmit = async () => {
-				if (!search2) return;
-
-				await getDataHistory(
-					{
-						search: search2,
-					},
-					"all"
-				);
-			};
-			handleSubmit();
-		}
-		// eslint-disable-next-line react-hooks/exhaustive-deps
-	}, [search2]);
+	useSearch(search2, () =>
+		getDataHistory({ search: search2, streamline }, "all")
+	);
 
 	useEffect(() => {
 		if (general?.my_isFound) setState2(general?.my_mainSearch);
@@ -328,7 +302,7 @@ export const SubMyTransactionsFolder = ({ subActive = 0 }: any) => {
 		if (subActive === 0) {
 			setStreamline("day");
 		}
-		if (subActive === 1) {
+		if (subActive === 2) {
 			setStreamline("");
 		}
 	}, [
@@ -592,7 +566,7 @@ const PDFMode = ({ thisData, setThisData }: any) => {
 							</h3>
 							<p className="my-0 Lexend">{thisData?.type?.toUpperCase()}</p>
 							<p className="mt-0 text2Print">
-								Reciept:{" "}
+								Receipt:{" "}
 								<span className="fontInherit Lexend">
 									{thisData?.item_id}
 								</span>{" "}
@@ -1197,10 +1171,18 @@ export const TransactionsData = ({
 export default TransactionsFolder;
 
 export const TopFolder = ({ active = 0, subActive, setSubActive }: any) => {
-	let { setStateName, wallet, numberWithCommas, nairaSignNeutral } =
-		useContext(GlobalState);
+	let {
+		setStateName,
+		wallet,
+		numberWithCommas,
+		nairaSignNeutral,
+		getWalletBalance,
+	} = useContext(GlobalState);
 	useEffect(() => {
 		setStateName("Transactions history");
+		// The totals are loaded once, when the person signs in; the list below is asked for each time. Ask for both,
+		// so that they agree (ISS-0082).
+		if (wallet?.wallet_details) getWalletBalance();
 		// eslint-disable-next-line react-hooks/exhaustive-deps
 	}, []);
 	let usersArr = [

@@ -3,6 +3,7 @@ import { Container } from "reactstrap";
 import { ModalComponents } from "..";
 import { Buttons } from "../../utils";
 import moment from "moment";
+import { useSearch } from "@/client/lib/useSearch";
 import { GlobalState } from "../../store/Context";
 import LoadMore, { BottomTab } from "../LoadMore";
 import { TransactionDetails, NewPaginate } from "../Transactions";
@@ -980,22 +981,11 @@ const TransferHistory = ({ setThisData, thisData }: any) => {
 		// eslint-disable-next-line react-hooks/exhaustive-deps
 	}, []);
 
-	useEffect(() => {
-		if (search) {
-			document.getElementById("Search").addEventListener("search", () => {
-				getReload();
-			});
-			let handleSubmit = async () => {
-				if (!search) return;
-
-				await getServicesHistory("data", {
-					search,
-				});
-			};
-			handleSubmit();
-		}
-		// eslint-disable-next-line react-hooks/exhaustive-deps
-	}, [search]);
+	useSearch(search, () =>
+		getServicesHistory("data", {
+			search,
+		})
+	);
 
 	useEffect(() => {
 		if (data.isFound) {
@@ -1109,21 +1099,13 @@ const TransferHistory = ({ setThisData, thisData }: any) => {
 				setState={setState}
 				setThisData={setThisData}
 				type={"data"}
-				criteria={
-					{
-						// id: params?.step,
-					}
-				}
+				criteria={{ search }}
 			/>
 			<TransactionDetails
 				thisData={thisData}
 				setThisData={setThisData}
 				type={"data"}
-				criteria={
-					{
-						// id: params?.step,
-					}
-				}
+				criteria={{ search }}
 			/>
 			<BottomTab
 				state={state}

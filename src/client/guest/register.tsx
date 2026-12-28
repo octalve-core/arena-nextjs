@@ -4,7 +4,7 @@ import { useNavigate, Link, useSearchParams } from "@/client/lib/router";
 import { Container } from "reactstrap";
 import { Buttons, EyeToggle } from "../utils";
 import { toast } from "react-toastify";
-import { passwordProblem } from "../../shared/password";
+import { PASSWORD_RULE, passwordProblem } from "../../shared/password";
 
 const Register = () => {
 	const { registerUser, auth } = useContext(GlobalState);
@@ -184,10 +184,7 @@ const Register = () => {
 							onChange={textChange("password")}
 						/>
 						<EyeToggle typePass={typePass} setTypePass={setTypePass} />
-						<small>
-							Must contain atleast a capital letter, small letter, number and
-							puntuation mark
-						</small>
+						<small>{PASSWORD_RULE}.</small>
 					</div>
 					<div className="mb-5 show-hide2 show-hide position-relative">
 						<label htmlFor="ConfirmPassword">Confirm Password</label>

@@ -123,7 +123,7 @@ header.close .image-text .header-text {
 .sidebar li .menuBtn:hover,
 .sidebar li a:hover {
 	border-radius: 6px;
-	background: var(--blue);
+	background: #177ba4; /* white text needs a darker blue than --blue */
 }
 .sidebar li.headerActive .icon,
 .sidebar li.headerActive .text,
@@ -136,7 +136,7 @@ header.close .image-text .header-text {
 
 .sidebar li.headerActive:hover a,
 .sidebar li.headerActive:hover {
-	background: var(--light-blue);
+	background: #136a8d;
 }
 
 .sidebar .menu-bar {
@@ -224,6 +224,11 @@ header.close .image-text .header-text {
 		width: 70px;
 		left: -70px;
 	}
+	/* Out of sight, so out of reach of the Tab key too. */
+	.sidebar.close .image-text,
+	.sidebar.close .menu-bar {
+		visibility: hidden;
+	}
 	.sidebar.close ~ .home {
 		left: 0px;
 		width: calc(100%);
@@ -247,7 +252,7 @@ header.close .image-text .header-text {
 		top: 42%;
 		right: -28px;
 	}
-	.sidebar header .toggle.toggleBar {
+	.sidebar header .toggle {
 		background: transparent;
 		border-radius: 0%;
 		color: var(--blue);

@@ -382,21 +382,11 @@ const AirtimePinHistory = () => {
 				setState={setData}
 				setThisData={setThisData}
 				type={"airtime_pin"}
-				criteria={
-					{
-						// id: params?.step,
-					}
-				}
 			/>
 			<TransactionDetails
 				thisData={thisData}
 				setThisData={setThisData}
 				type={"airtime_pin"}
-				criteria={
-					{
-						// id: params?.step,
-					}
-				}
 			/>
 			<BottomTab state={data} paginate={airtimes_pin?.paginate} />
 			<LoadMore

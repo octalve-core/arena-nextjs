@@ -2,6 +2,7 @@ import React, { useContext, useEffect, useState } from "react";
 import { Container } from "reactstrap";
 import { Buttons } from "../../utils";
 import { ModalComponents } from "..";
+import { useSearch } from "@/client/lib/useSearch";
 import { GlobalState } from "../../store/Context";
 import { useValidation } from "../../store/useFetch";
 import LoadMore, { BottomTab } from "../LoadMore";
@@ -600,22 +601,11 @@ const TVSubHistory = ({ setThisData, thisData }: any) => {
 		// eslint-disable-next-line react-hooks/exhaustive-deps
 	}, []);
 
-	useEffect(() => {
-		if (search) {
-			document.getElementById("Search").addEventListener("search", () => {
-				getReload();
-			});
-			let handleSubmit = async () => {
-				if (!search) return;
-
-				await getServicesHistory("cables", {
-					search,
-				});
-			};
-			handleSubmit();
-		}
-		// eslint-disable-next-line react-hooks/exhaustive-deps
-	}, [search]);
+	useSearch(search, () =>
+		getServicesHistory("cables", {
+			search,
+		})
+	);
 
 	useEffect(() => {
 		if (cables.isFound) {
@@ -712,21 +702,13 @@ const TVSubHistory = ({ setThisData, thisData }: any) => {
 				setState={setState}
 				setThisData={setThisData}
 				type={"cables"}
-				criteria={
-					{
-						// id: params?.step,
-					}
-				}
+				criteria={{ search }}
 			/>
 			<TransactionDetails
 				thisData={thisData}
 				setThisData={setThisData}
 				type={"cables"}
-				criteria={
-					{
-						// id: params?.step,
-					}
-				}
+				criteria={{ search }}
 			/>
 			<BottomTab
 				state={state}
