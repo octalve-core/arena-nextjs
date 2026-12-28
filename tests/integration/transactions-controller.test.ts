@@ -596,12 +596,41 @@ describe("an agent deletes several (deleteMultipleTransaction)", () => {
 			String(odd._id),
 		]);
 		expect(r.status).toBe(200);
-		expect(r.body.msg).toBe("Transaction deleted successfully");
+		expect(r.body.msg).toBe(
+			"3 of 6 transactions deleted. The others are already settled, no longer there or still with the provider"
+		);
 		expect(await stored(charged)).toBeNull();
 		expect(await stored(free)).toBeNull();
 		expect(await stored(odd)).toBeNull();
 		expect(await stored(delivered)).not.toBeNull();
 		expect((await walletOf(ada)).available).toBe(800);
+	});
+
+	it("ISS-0086: says so when all were done, and refuses when none was", async () => {
+		const boss = await agent();
+		const ada = await person();
+		await Wallet.create({ user: ada._id, wallet_id: "W-ADA", available: 500 });
+		const asked = await pending(ada, {
+			properties: {
+				resData: { code: 400 },
+				inFlightUntil: Date.now() + 60_000,
+			},
+		});
+		for (const action of [
+			controller.deleteMultipleTransaction,
+			controller.failedMultipleTransaction,
+			controller.successMultipleTransaction,
+		]) {
+			const send = (id: unknown[]) =>
+				call(action, { ...as(boss), method: "PUT", body: { id } });
+			const none = await send([String(asked._id)]);
+			expect(none.status).toBe(400);
+			expect(none.body.error[0].msg).toContain("No transaction was");
+			const all = await send([String((await pending(ada))._id)]);
+			expect(all.status).toBe(200);
+			expect(all.body.msg).toMatch(/successfully$/);
+		}
+		expect(await stored(asked)).toMatchObject({ code: 400, charged: true });
 	});
 
 	it("a customer deletes only their own", async () => {
@@ -727,7 +756,9 @@ describe("an agent fails several (failedMultipleTransaction)", () => {
 			},
 		});
 		expect(r.status).toBe(200);
-		expect(r.body.msg).toBe("Transaction(s) failed successfully");
+		expect(r.body.msg).toBe(
+			"2 of 5 transactions failed. The others are already settled, no longer there or still with the provider"
+		);
 		expect(await stored(a)).toMatchObject({ code: 300, charged: false });
 		expect(await stored(b)).toMatchObject({ code: 300 });
 		expect(await stored(done)).toMatchObject({ code: 200, status: true });
@@ -855,7 +886,9 @@ describe("an agent confirms several (successMultipleTransaction)", () => {
 			},
 		});
 		expect(r.status).toBe(200);
-		expect(r.body.msg).toBe("Transaction(s) validated successfully");
+		expect(r.body.msg).toBe(
+			"2 of 5 transactions validated. The others are already settled, no longer there or still with the provider"
+		);
 		expect(await stored(a)).toMatchObject({ status: true });
 		expect(await stored(b)).toMatchObject({ status: true });
 		expect(await stored(failed)).toMatchObject({ status: false, code: 300 });
