@@ -142,7 +142,9 @@ test.describe("customer screens", () => {
 
 	test("never call an unconfirmed purchase a success, not even while the dialog closes (ISS-0089)", async ({
 		page,
+		request,
 	}) => {
+		test.setTimeout(180_000); // room for the wait below
 		// the provider's part is the test's own; everything else is the real API
 		await page.route(/\/direct\/network$/, route =>
 			route.fulfill({ json: { data: ["MTN"] } })
@@ -155,6 +157,7 @@ test.describe("customer screens", () => {
 				},
 			})
 		);
+		await waitForCallAllowance(page, (await apiSignIn(request, USER)).token);
 		await login(page, USER);
 		await open(page, "/products/airtime");
 		await page.getByRole("button", { name: "buy airtime" }).click();
