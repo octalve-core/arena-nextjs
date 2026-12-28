@@ -157,7 +157,7 @@ test.describe("customer screens", () => {
 		await login(page, USER);
 		await open(page, "/products/airtime");
 		await page.getByRole("button", { name: "buy airtime" }).click();
-		await page.locator("#network").selectOption("MTN");
+		await page.getByLabel("Network").selectOption("MTN");
 		await page.getByPlaceholder("500").fill("100");
 		await page.getByPlaceholder("08012345678").fill("08031112222");
 		await page.getByRole("button", { name: "proceed" }).click();
@@ -184,6 +184,84 @@ test.describe("customer screens", () => {
 		expect(await said).toEqual([
 			"PendingMTN airtime is pending confirmation.close",
 		]);
+	});
+});
+
+/** Open each form from its button and check it; the check sees a dialog only while it is open. */
+const checkForms = async (page: Page, forms: string[]) => {
+	const failures: string[] = [];
+	for (const name of forms) {
+		await page
+			.locator("main")
+			.getByRole("button", { name, exact: true })
+			.click();
+		await expect(page.getByRole("dialog")).toBeVisible();
+		for (const fault of await accessibilityFaults(page))
+			failures.push(`"${name}" ${fault}`);
+		await page.getByRole("button", { name: "Go back" }).click();
+		await expect(page.getByRole("dialog")).toHaveCount(0);
+	}
+	expect(failures, failures.join("\n")).toEqual([]);
+};
+
+test.describe("forms (ISS-0090)", () => {
+	test("a customer's have a name on every box, and a network can be picked with the keyboard", async ({
+		page,
+	}) => {
+		await page.route(/\/direct\/network$/, route =>
+			route.fulfill({
+				json: {
+					data: ["MTN", "GLO"].map(name => ({
+						name,
+						image: { url: "/Assets/avatar3.png", name },
+					})),
+				},
+			})
+		);
+		await login(page, USER);
+		for (const [path, form] of [
+			["/products/data", "buy data"],
+			["/products/tv-subscriptions", "subscribe"],
+			["/products/electricity-bills", "pay bills"],
+			["/products/education", "education"],
+			["/products/airtime", "buy airtime"],
+		]) {
+			await open(page, path);
+			await checkForms(page, [form]);
+		}
+
+		await page.getByRole("button", { name: "buy airtime" }).click();
+		const glo = page
+			.getByRole("group", { name: "Network" })
+			.getByRole("button", { name: "GLO" });
+		await glo.focus();
+		await page.keyboard.press("Enter");
+		await expect(glo).toHaveAttribute("aria-pressed", "true");
+		await expect(glo).toHaveCSS("border-top-width", "1px"); // and one sees which it is
+		await page.getByText("Phone number", { exact: true }).click(); // reaches its box
+		await page.keyboard.type("08031112222");
+		await expect(page.getByLabel("Phone number")).toHaveValue("08031112222");
+	});
+
+	test("an agent's have a name on every box", async ({ page }) => {
+		await login(page, AGENT);
+		await open(page, "/transactions/add");
+		await checkForms(page, [
+			"airtime",
+			"data",
+			"cables",
+			"electricity",
+			"education",
+		]);
+		for (const [path, form] of [
+			["/products/data", "add new data"],
+			["/products/education", "create education"],
+			["/controls/bonus", "give bonus"],
+			["/notifications", "send notification"],
+		]) {
+			await open(page, path);
+			await checkForms(page, [form]);
+		}
 	});
 });
 

@@ -492,10 +492,10 @@ const TVSub = () => {
 					) : (
 						<form className="w-100">
 							<div className="mb-4">
-								<label htmlFor="Type">Select cable</label>
+								<label htmlFor="tv-sub-select-cable">Select cable</label>
 								<select
 									name="type"
-									id="type"
+									id="tv-sub-select-cable"
 									value={state?.type}
 									onChange={textChange("type")}
 									className="form-control form-select py-3 rounded20"
@@ -513,10 +513,10 @@ const TVSub = () => {
 									cables?.cable_package?.[state?.type?.toLowerCase()]
 								) && (
 									<div className="mb-4">
-										<label htmlFor="Package">Package</label>
+										<label htmlFor="tv-sub-package">Package</label>
 										<select
 											name="productsCode"
-											id="productsCode"
+											id="tv-sub-package"
 											value={state?.productsCode}
 											onChange={textChange("productsCode")}
 											className="form-control form-select py-3 rounded20"
@@ -543,8 +543,11 @@ const TVSub = () => {
 									</div>
 								)}
 							<div className="mb-4">
-								<label htmlFor="telephone">Smart card number</label>
+								<label htmlFor="tv-sub-smart-card-number">
+									Smart card number
+								</label>
 								<input
+									id="tv-sub-smart-card-number"
 									type={"number"}
 									value={state?.smartCardNo}
 									onChange={textChange("smartCardNo")}
@@ -554,8 +557,9 @@ const TVSub = () => {
 							</div>
 							{state?.productsCode && (
 								<div className="mb-4">
-									<label htmlFor="telephone">Amount</label>
+									<label htmlFor="tv-sub-amount">Amount</label>
 									<input
+										id="tv-sub-amount"
 										type={"number"}
 										value={state?.amount}
 										onChange={textChange("amount")}

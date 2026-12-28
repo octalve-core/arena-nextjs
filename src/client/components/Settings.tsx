@@ -242,6 +242,7 @@ const ProfileSetup = ({
 										/>
 										<input
 											title="Upload file"
+											aria-label="Upload picture"
 											type="file"
 											name="file"
 											id="file"

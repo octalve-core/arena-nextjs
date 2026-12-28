@@ -722,8 +722,9 @@ export const MakeCardsPaystack = ({ isOpen, back, back2 }: any) => {
 			>
 				<form>
 					<div className="mb-3">
-						<label htmlFor="value">Amount</label>
+						<label htmlFor="make-cards-paystack-amount">Amount</label>
 						<input
+							id="make-cards-paystack-amount"
 							type={"number"}
 							placeholder="50000"
 							className="form-control py-3 rounded10"
@@ -1227,8 +1228,9 @@ const MakeCardsMonnify = ({ isOpen, back, back2 }: any) => {
 				)}
 				<form>
 					<div className="mb-3">
-						<label htmlFor="value">Amount</label>
+						<label htmlFor="make-cards-monnify-amount">Amount</label>
 						<input
+							id="make-cards-monnify-amount"
 							type={"number"}
 							placeholder="50000"
 							className="form-control py-3 rounded10"
@@ -1394,8 +1396,9 @@ const MakeCardsFlutter = ({ isOpen, back, back2 }: any) => {
 			>
 				<form>
 					<div className="mb-3">
-						<label htmlFor="value">Amount</label>
+						<label htmlFor="make-cards-flutter-amount">Amount</label>
 						<input
+							id="make-cards-flutter-amount"
 							type={"number"}
 							placeholder="50000"
 							className="form-control py-3 rounded10"

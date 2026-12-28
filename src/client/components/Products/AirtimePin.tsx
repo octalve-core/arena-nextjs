@@ -207,7 +207,7 @@ const Airtime = () => {
 					) : (
 						<form className="w-100">
 							<div className="mb-4">
-								<label htmlFor="Newtwork">Network</label>
+								<span id="airtime-network-label">Network</span>
 								{/* <select
 									className="form-control py-3 py-md-4 text-capitalize form-select"
 									name="network"
@@ -223,6 +223,7 @@ const Airtime = () => {
 									))}
 								</select> */}
 								<NetworkList
+									labelledBy="airtime-network-label"
 									state={state?.network}
 									setState={(i?) => {
 										setState({ ...state, network: i });
@@ -230,14 +231,14 @@ const Airtime = () => {
 								/>
 							</div>
 							<div className="mb-4">
-								<label htmlFor="value">Amount</label>
+								<label htmlFor="airtime-amount">Amount</label>
 								<select
 									className="form-control py-3 py-md-4 text-capitalize form-select"
 									name="amount"
 									placeholder="Amount"
 									value={state?.amount}
 									onChange={textChange("amount")}
-									id="amount"
+									id="airtime-amount"
 								>
 									<option value="">select amount</option>
 									{[100, 200, 500, 1000]?.map((item, i) => (
@@ -256,8 +257,9 @@ const Airtime = () => {
 								/> */}
 							</div>
 							<div className="mb-4">
-								<label htmlFor="value">Quantity</label>
+								<label htmlFor="airtime-quantity">Quantity</label>
 								<input
+									id="airtime-quantity"
 									type={"number"}
 									placeholder="50"
 									className="form-control py-3"
@@ -267,8 +269,9 @@ const Airtime = () => {
 								/>
 							</div>
 							<div className="mb-4">
-								<label htmlFor="name">Name on card</label>
+								<label htmlFor="airtime-name-on-card">Name on card</label>
 								<input
+									id="airtime-name-on-card"
 									type={"text"}
 									placeholder={process.env.NEXT_PUBLIC_NAME}
 									className="form-control py-3"
