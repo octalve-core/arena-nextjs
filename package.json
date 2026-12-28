@@ -43,6 +43,10 @@
 		"walkthrough:scratch": "WT_SPEC=scratch playwright test -c playwright.walkthrough.config.ts"
 	},
 	"dependencies": {
+		"@fontsource/inter": "^6.0.1",
+		"@fontsource/koho": "^6.0.1",
+		"@fontsource/lexend": "^6.0.1",
+		"@fontsource/nunito": "^6.0.1",
 		"@prisma/adapter-pg": "7.10.1",
 		"@prisma/client": "7.10.1",
 		"@redux-devtools/extension": "^3.3.0",

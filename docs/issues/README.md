@@ -93,5 +93,6 @@ Severity is a first estimate from reading the code. Items found by static analys
 | [ISS-0085](ISS-0085-small-faults-on-the-screens.md)                                                       | Low      | Small faults on the screens                                                                                       | Fixed                                    |
 | [ISS-0086](ISS-0086-an-action-on-several-transactions-always-claimed-success.md)                          | Low      | An action on several transactions always claimed success                                                          | Fixed                                    |
 | [ISS-0087](ISS-0087-there-are-no-terms-and-no-privacy-policy-to-read.md)                                  | Medium   | There are no terms and no privacy policy to read                                                                  | Open                                     |
+| [ISS-0088](ISS-0088-every-page-waited-for-googles-font-server.md)                                         | Medium   | Every page waited for Google's font server                                                                        | Fixed                                    |
 
 New issue: copy [`template.md`](template.md).

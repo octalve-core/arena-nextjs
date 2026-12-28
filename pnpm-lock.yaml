@@ -18,6 +18,18 @@ importers:
 
   .:
     dependencies:
+      '@fontsource/inter':
+        specifier: ^6.0.1
+        version: 6.0.1
+      '@fontsource/koho':
+        specifier: ^6.0.1
+        version: 6.0.1
+      '@fontsource/lexend':
+        specifier: ^6.0.1
+        version: 6.0.1
+      '@fontsource/nunito':
+        specifier: ^6.0.1
+        version: 6.0.1
       '@prisma/adapter-pg':
         specifier: 7.10.1
         version: 7.10.1
@@ -537,6 +549,18 @@ packages:
   '@eslint/plugin-kit@0.4.1':
     resolution: {integrity: sha512-43/qtrDUokr7LJqoF2c3+RInu/t4zfrpYdoSDfYyhg52rwLV6TnOvdG4fXm7IkSB3wErkcmJS9iEhjVtOSEjjA==}
     engines: {node: ^18.18.0 || ^20.9.0 || >=21.1.0}
+
+  '@fontsource/inter@6.0.1':
+    resolution: {integrity: sha512-OEfXjNhEHDwkhyLHPWjk3ru0vV65JPP8eL5ga9n28bENQk7YPkkSOzcHwOkuFECruvrKhT1j0a7ezGOVhdIGwg==}
+
+  '@fontsource/koho@6.0.1':
+    resolution: {integrity: sha512-5dE4YOQEQV8eHFj/2gnK1tpan0tAQQK2ZCKM2nW5ANdyFr7+nGejcrHoWA83jHPdjmrVOMdVG9RioGlzT7BGZg==}
+
+  '@fontsource/lexend@6.0.1':
+    resolution: {integrity: sha512-ped0ZtCxVlLuye2RZhPHbwFqNBnGjJj3k3VQc1yGBS3E/UOcbzEX5M4y6klpbHPELsS+VXloSmKTZXQK4mNUWw==}
+
+  '@fontsource/nunito@6.0.1':
+    resolution: {integrity: sha512-5D4RC7q7+OjaExrKQX+QHCONxd/clJL95Cn24QywTG/QoR2AHO47dMFqRVSjPOt2O0qvCxM/kByemwqiKgyJpg==}
 
   '@hapi/hoek@9.3.0':
     resolution: {integrity: sha512-/c6rf4UJlmHlC9b5BaNvzAcFv7HZ2QHaV0D4/HNlBdvFnvQq8RI4kYdhyPCl7Xj+oWvTWQ8ujhqS53LIgAe6KQ==}
@@ -4144,6 +4168,14 @@ snapshots:
     dependencies:
       '@eslint/core': 0.17.0
       levn: 0.4.1
+
+  '@fontsource/inter@6.0.1': {}
+
+  '@fontsource/koho@6.0.1': {}
+
+  '@fontsource/lexend@6.0.1': {}
+
+  '@fontsource/nunito@6.0.1': {}
 
   '@hapi/hoek@9.3.0': {}
 
