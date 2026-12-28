@@ -618,13 +618,19 @@ const SwitchUser = ({ isOpen, back, toggleAll }: any) => {
 					<div className="my-auto w-100">
 						<form className="d-flex flex-column justify-content-center align-items-center h-100 w-100">
 							<div className="w-100 d-block py-5">
-								<label htmlFor="Privilege" className="Lexend">
+								<span id="switch-privilege-label" className="Lexend">
 									Switch privilege from {isOpen?.privilege}
-								</label>
-								<div className="row mx-0 g-3">
+								</span>
+								<div
+									className="row mx-0 g-3"
+									role="group"
+									aria-labelledby="switch-privilege-label"
+								>
 									{switchcase?.map((item, i) => (
 										<div className="col p-2" key={i}>
-											<div
+											<button
+												type="button"
+												aria-pressed={privilege === item?.case}
 												className={`btn ${
 													privilege === item?.case
 														? "btn-primary1"
@@ -633,7 +639,7 @@ const SwitchUser = ({ isOpen, back, toggleAll }: any) => {
 												onClick={() => setPrivilege(item?.case)}
 											>
 												{item?.name}
-											</div>
+											</button>
 										</div>
 									))}
 								</div>

@@ -361,10 +361,10 @@
 	},
 	{
 		"id": "WT-046",
-		"title": "101 labels in forms point at no box",
+		"title": "81 labels in forms point at no box, or at another one",
 		"where": "most forms, mostly in dialogs",
-		"status": "Open",
-		"resolution": "ISS-0090",
+		"status": "Fixed",
+		"resolution": "ISS-0090: each label names its box; unit and browser tests",
 		"match": "^$"
 	},
 	{
@@ -381,6 +381,14 @@
 		"where": "every dialog",
 		"status": "Fixed",
 		"resolution": "ISS-0092: the title names the dialog; browser test",
+		"match": "^$"
+	},
+	{
+		"id": "WT-049",
+		"title": "Some rows and tiles react to the mouse only",
+		"where": "price lists, transaction and wallet lists",
+		"status": "Open",
+		"resolution": "ISS-0093",
 		"match": "^$"
 	}
 ]

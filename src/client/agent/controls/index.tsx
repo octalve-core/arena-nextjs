@@ -85,8 +85,9 @@ export const MakeBonus = ({ isOpen, back, user }: any) => {
 			<ModalComponents isOpen={isOpen} back={back} title="Bonus">
 				<form>
 					<div className="form mb-3">
-						<label htmlFor="wallet">Title</label>
+						<label htmlFor="make-bonus-title">Title</label>
 						<input
+							id="make-bonus-title"
 							type="text"
 							className="form-control rounded10 py-3"
 							placeholder="Enter title"
@@ -95,8 +96,9 @@ export const MakeBonus = ({ isOpen, back, user }: any) => {
 						/>
 					</div>
 					<div className="form mb-3">
-						<label htmlFor="wallet">Description</label>
+						<label htmlFor="make-bonus-description">Description</label>
 						<textarea
+							id="make-bonus-description"
 							value={state?.description}
 							onChange={textChange("description")}
 							className="form-control rounded10 py-3"
@@ -108,8 +110,9 @@ export const MakeBonus = ({ isOpen, back, user }: any) => {
 						/>
 					</div>
 					<div className="form mb-3">
-						<label htmlFor="amount">Amount</label>
+						<label htmlFor="make-bonus-amount">Amount</label>
 						<input
+							id="make-bonus-amount"
 							type="number"
 							className="form-control rounded10 py-3"
 							placeholder="5000"

@@ -336,14 +336,14 @@ const Education = () => {
 					) : (
 						<form className="w-100">
 							<div className="mb-4">
-								<label htmlFor="Education">Education type</label>
+								<label htmlFor="education-education-type">Education type</label>
 								<select
 									className="form-control py-3 py-md-4 text-capitalize form-select"
 									name="type"
 									placeholder="Education"
 									value={state?.type}
 									onChange={textChange("type")}
-									id="type"
+									id="education-education-type"
 								>
 									<option value="">select type</option>
 									{education?.educationToBuy?.map((it, i) => (
@@ -354,8 +354,9 @@ const Education = () => {
 								</select>
 							</div>
 							<div className="mb-4">
-								<label htmlFor="value">Amount</label>
+								<label htmlFor="education-amount">Amount</label>
 								<input
+									id="education-amount"
 									type={"number"}
 									placeholder="500"
 									readOnly
@@ -365,8 +366,9 @@ const Education = () => {
 								/>
 							</div>
 							<div className="mb-4">
-								<label htmlFor="numberOfPin">Number of pins</label>
+								<label htmlFor="education-number-of-pins">Number of pins</label>
 								<input
+									id="education-number-of-pins"
 									type={"number"}
 									placeholder="2"
 									className="form-control py-3"
@@ -377,8 +379,9 @@ const Education = () => {
 							{state?.type?.toUpperCase() === "JAMB" && (
 								<>
 									<div className="mb-4">
-										<label htmlFor="jambID">JAMB ID</label>
+										<label htmlFor="education-jamb-id">JAMB ID</label>
 										<input
+											id="education-jamb-id"
 											type={"text"}
 											placeholder="2"
 											className="form-control py-3"
@@ -387,14 +390,14 @@ const Education = () => {
 										/>
 									</div>
 									<div className="mb-4">
-										<label htmlFor="Education">JAMB Type</label>
+										<label htmlFor="education-jamb-type">JAMB Type</label>
 										<select
 											className="form-control py-3 py-md-4 text-capitalize form-select"
 											name="subType"
 											placeholder="UTME"
 											value={state?.subType}
 											onChange={textChange("subType")}
-											id="subType"
+											id="education-jamb-type"
 										>
 											<option value="">select type</option>
 											<option value="utme">UTME</option>
@@ -596,8 +599,9 @@ const MakeNew = ({ isOpen, back, datum }: any) => {
 					<form className="w-100">
 						<UploadPicture img={image} setImages={setImages} />
 						<div className="mb-4">
-							<label htmlFor="value">Type name</label>
+							<label htmlFor="make-new-type-name">Type name</label>
 							<input
+								id="make-new-type-name"
 								type={"text"}
 								placeholder="Type name"
 								className="form-control py-3"
@@ -606,8 +610,9 @@ const MakeNew = ({ isOpen, back, datum }: any) => {
 							/>
 						</div>
 						<div className="mb-4">
-							<label htmlFor="value">Price</label>
+							<label htmlFor="make-new-price">Price</label>
 							<input
+								id="make-new-price"
 								type={"number"}
 								placeholder="200"
 								className="form-control py-3"
@@ -616,8 +621,9 @@ const MakeNew = ({ isOpen, back, datum }: any) => {
 							/>
 						</div>
 						<div className="mb-4">
-							<label htmlFor="value">Reseller price</label>
+							<label htmlFor="make-new-reseller-price">Reseller price</label>
 							<input
+								id="make-new-reseller-price"
 								type={"number"}
 								placeholder="200"
 								className="form-control py-3"
@@ -626,8 +632,9 @@ const MakeNew = ({ isOpen, back, datum }: any) => {
 							/>
 						</div>
 						<div className="mb-4">
-							<label htmlFor="value">Topuser price</label>
+							<label htmlFor="make-new-topuser-price">Topuser price</label>
 							<input
+								id="make-new-topuser-price"
 								type={"number"}
 								placeholder="200"
 								className="form-control py-3"
@@ -639,13 +646,13 @@ const MakeNew = ({ isOpen, back, datum }: any) => {
 						{shouldEdit && (
 							<>
 								<div className="mb-4">
-									<label htmlFor="value">Status</label>
+									<label htmlFor="make-new-status">Status</label>
 									<select
 										name="Status"
 										className="form-control py-3"
 										value={state?.enabler}
 										onChange={textChange("enabler")}
-										id=""
+										id="make-new-status"
 									>
 										<option value="">Select status</option>
 										<option value="enable">Enabled</option>
@@ -807,7 +814,7 @@ export const UploadPicture = ({ img, setImages }: any) => {
 	};
 	return (
 		<div className="mb-3 mb-md-5">
-			<h4 className="textColor mb-3 Lexend">Upload picture</h4>
+			<h3 className="h4 textColor mb-3 Lexend">Upload picture</h3>
 			<div className="file_upload d-inline myCursor mb-5">
 				<button
 					title="Upload file"
@@ -817,6 +824,7 @@ export const UploadPicture = ({ img, setImages }: any) => {
 				</button>
 				<input
 					title="Upload file"
+					aria-label="Upload picture"
 					type="file"
 					name="file"
 					id="file"

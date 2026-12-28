@@ -286,8 +286,9 @@ export const AddNotification = ({ isOpen, back, reply, general }: any) => {
 				title={general ? "General notification" : "Notification"}
 			>
 				<div className="mb-3">
-					<label htmlFor="value">Message</label>
+					<label htmlFor="add-notification-message">Message</label>
 					<textarea
+						id="add-notification-message"
 						className="form-control py-3 rounded10"
 						value={state?.message}
 						onChange={textChange("message")}
