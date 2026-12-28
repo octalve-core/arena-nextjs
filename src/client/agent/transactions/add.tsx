@@ -158,10 +158,10 @@ const ManualCables = ({ category, setCategory }: any) => {
 					<form className="w-100">
 						<UserList user={user} setUser={setUser} />
 						<div className="mb-4">
-							<label htmlFor="Type">Select cable</label>
+							<label htmlFor="manual-cables-select-cable">Select cable</label>
 							<select
 								name="type"
-								id="type"
+								id="manual-cables-select-cable"
 								value={state?.type}
 								onChange={textChange("type")}
 								className="form-control form-select py-3 rounded20"
@@ -176,10 +176,10 @@ const ManualCables = ({ category, setCategory }: any) => {
 						</div>
 						{state?.type && state?.type !== "STARTIMES" && (
 							<div className="mb-4">
-								<label htmlFor="Package">Package</label>
+								<label htmlFor="manual-cables-package">Package</label>
 								<select
 									name="productsCode"
-									id="productsCode"
+									id="manual-cables-package"
 									onChange={textChange("productsCode")}
 									className="form-control form-select py-3 rounded20"
 								>
@@ -193,8 +193,11 @@ const ManualCables = ({ category, setCategory }: any) => {
 							</div>
 						)}
 						<div className="mb-4">
-							<label htmlFor="telephone">Smart card number</label>
+							<label htmlFor="manual-cables-smart-card-number">
+								Smart card number
+							</label>
 							<input
+								id="manual-cables-smart-card-number"
 								type={"number"}
 								value={state?.smartCardNo}
 								onChange={textChange("smartCardNo")}
@@ -215,8 +218,11 @@ const ManualCables = ({ category, setCategory }: any) => {
 						</div>
 						{state?.user && (
 							<div className="mb-4">
-								<label htmlFor="telephone">Smart Card User</label>
+								<label htmlFor="manual-cables-smart-card-user">
+									Smart Card User
+								</label>
 								<input
+									id="manual-cables-smart-card-user"
 									type={"text"}
 									value={state?.user}
 									onChange={textChange("user")}
@@ -228,8 +234,9 @@ const ManualCables = ({ category, setCategory }: any) => {
 						)}
 						{state?.type === "STARTIMES" && (
 							<div className="mb-4">
-								<label htmlFor="telephone">Amount</label>
+								<label htmlFor="manual-cables-amount">Amount</label>
 								<input
+									id="manual-cables-amount"
 									type={"number"}
 									value={state?.amount}
 									onChange={textChange("amount")}
@@ -329,14 +336,14 @@ const ManualAirtime = ({ category, setCategory }: any) => {
 				<form className="w-100">
 					<UserList user={user} setUser={setUser} />
 					<div className="mb-4">
-						<label htmlFor="Newtwork">Network</label>
+						<label htmlFor="manual-airtime-network">Network</label>
 						<select
 							className="form-control py-3 py-md-4 text-capitalize form-select"
 							name="network"
 							placeholder="Network"
 							value={state?.network}
 							onChange={textChange("network")}
-							id="network"
+							id="manual-airtime-network"
 						>
 							<option value="">select network</option>
 							{general?.networks?.map((item, i) => (
@@ -347,8 +354,9 @@ const ManualAirtime = ({ category, setCategory }: any) => {
 						</select>
 					</div>
 					<div className="mb-4">
-						<label htmlFor="value">Amount</label>
+						<label htmlFor="manual-airtime-amount">Amount</label>
 						<input
+							id="manual-airtime-amount"
 							type={"number"}
 							placeholder="500"
 							className="form-control py-3"
@@ -357,8 +365,9 @@ const ManualAirtime = ({ category, setCategory }: any) => {
 						/>
 					</div>
 					<div className="mb-4">
-						<label htmlFor="telephone">Phone number</label>
+						<label htmlFor="manual-airtime-phone-number">Phone number</label>
 						<input
+							id="manual-airtime-phone-number"
 							type={"tel"}
 							placeholder="08012345678"
 							className="form-control py-3"
@@ -479,10 +488,10 @@ const ManualEducation = ({ category, setCategory }: any) => {
 					<form className="w-100">
 						<UserList user={user} setUser={setUser} />
 						<div className="mb-4">
-							<label htmlFor="Education">Education</label>
+							<label htmlFor="manual-education-education">Education</label>
 							<select
 								name="network"
-								id="network"
+								id="manual-education-education"
 								value={state?.type}
 								onChange={textChange("type")}
 								className="form-control form-select py-3 rounded20"
@@ -497,8 +506,9 @@ const ManualEducation = ({ category, setCategory }: any) => {
 						</div>
 						{state?.type && (
 							<div className="mb-4">
-								<label htmlFor="value">Amount</label>
+								<label htmlFor="manual-education-amount">Amount</label>
 								<input
+									id="manual-education-amount"
 									type={"number"}
 									placeholder="500"
 									className="form-control py-3"
@@ -509,8 +519,11 @@ const ManualEducation = ({ category, setCategory }: any) => {
 							</div>
 						)}
 						<div className="mb-4">
-							<label htmlFor="numberOfPin">Number of pins</label>
+							<label htmlFor="manual-education-number-of-pins">
+								Number of pins
+							</label>
 							<input
+								id="manual-education-number-of-pins"
 								type={"number"}
 								placeholder="2"
 								className="form-control py-3"
@@ -620,10 +633,10 @@ const ManualElectricity = ({ category, setCategory }: any) => {
 					<form className="w-100">
 						<UserList user={user} setUser={setUser} />
 						<div className="mb-4">
-							<label htmlFor="Type">Type</label>
+							<label htmlFor="manual-electricity-type">Type</label>
 							<select
 								name="type"
-								id="type"
+								id="manual-electricity-type"
 								value={state?.type}
 								onChange={textChange("type")}
 								className="form-control form-select py-3 rounded20"
@@ -634,10 +647,10 @@ const ManualElectricity = ({ category, setCategory }: any) => {
 							</select>
 						</div>
 						<div className="mb-4">
-							<label htmlFor="Disco">Platform</label>
+							<label htmlFor="manual-electricity-platform">Platform</label>
 							<select
 								name="disco"
-								id="disco"
+								id="manual-electricity-platform"
 								value={state?.disco}
 								onChange={textChange("disco")}
 								className="form-control form-select py-3 rounded20"
@@ -651,8 +664,11 @@ const ManualElectricity = ({ category, setCategory }: any) => {
 							</select>
 						</div>
 						<div className="mb-4">
-							<label htmlFor="telephone">Meter number</label>
+							<label htmlFor="manual-electricity-meter-number">
+								Meter number
+							</label>
 							<input
+								id="manual-electricity-meter-number"
 								type={"number"}
 								placeholder="08012345678"
 								value={state?.meterNo}
@@ -661,8 +677,9 @@ const ManualElectricity = ({ category, setCategory }: any) => {
 							/>
 						</div>
 						<div className="mb-4">
-							<label htmlFor="value">Amount</label>
+							<label htmlFor="manual-electricity-amount">Amount</label>
 							<input
+								id="manual-electricity-amount"
 								type={"number"}
 								placeholder="500"
 								value={state?.amount}
@@ -671,8 +688,11 @@ const ManualElectricity = ({ category, setCategory }: any) => {
 							/>
 						</div>
 						<div className="mb-4">
-							<label htmlFor="value">Phone number</label>
+							<label htmlFor="manual-electricity-phone-number">
+								Phone number
+							</label>
 							<input
+								id="manual-electricity-phone-number"
 								type={"tel"}
 								placeholder="080 000 0000"
 								value={state?.phoneNumber}
@@ -692,8 +712,11 @@ const ManualElectricity = ({ category, setCategory }: any) => {
 							/>
 						</div>
 						<div className="mb-4">
-							<label htmlFor="telephone">Electricty token</label>
+							<label htmlFor="manual-electricity-token">
+								Electricity token
+							</label>
 							<input
+								id="manual-electricity-token"
 								type={"text"}
 								value={state?.token}
 								onChange={textChange("token")}
@@ -702,8 +725,9 @@ const ManualElectricity = ({ category, setCategory }: any) => {
 							/>
 						</div>
 						<div className="mb-4">
-							<label htmlFor="telephone">Unit</label>
+							<label htmlFor="manual-electricity-unit">Unit</label>
 							<input
+								id="manual-electricity-unit"
 								type={"text"}
 								value={state?.unit}
 								onChange={textChange("unit")}
@@ -826,10 +850,10 @@ const ManualData = ({ category, setCategory }: any) => {
 					<form className="w-100">
 						<UserList user={user} setUser={setUser} />
 						<div className="mb-4">
-							<label htmlFor="Network">Network</label>
+							<label htmlFor="manual-data-network">Network</label>
 							<select
 								name="network"
-								id="network"
+								id="manual-data-network"
 								value={buy?.network}
 								onChange={textChange("network")}
 								className="form-control form-select py-3 rounded20"
@@ -878,8 +902,9 @@ const ManualData = ({ category, setCategory }: any) => {
 						)}
 						{buy?.network && buy?.planId && (
 							<div className="mb-4">
-								<label htmlFor="telephone">Amount</label>
+								<label htmlFor="manual-data-amount">Amount</label>
 								<input
+									id="manual-data-amount"
 									type={"number"}
 									placeholder="300"
 									readOnly
@@ -890,8 +915,9 @@ const ManualData = ({ category, setCategory }: any) => {
 							</div>
 						)}
 						<div className="mb-4">
-							<label htmlFor="telephone">Phone number</label>
+							<label htmlFor="manual-data-phone-number">Phone number</label>
 							<input
+								id="manual-data-phone-number"
 								type={"tel"}
 								placeholder="300"
 								className="form-control py-3"
@@ -932,10 +958,10 @@ export const UserList = ({ user, setUser }: any) => {
 
 	return (
 		<div className="mb-4">
-			<label htmlFor="User">Users</label>
+			<label htmlFor="user-list-users">Users</label>
 			<select
 				name="users"
-				id=""
+				id="user-list-users"
 				value={user}
 				className="form-control form-select py-3"
 				onChange={e => setUser(e.target.value)}

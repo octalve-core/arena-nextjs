@@ -70,14 +70,20 @@ const Products = () => {
 				<div className="downH2 d-flex">
 					<form className="w-100">
 						<div className="form mb-3">
-							<label htmlFor="bundle">Choose user</label>
-							<select className="form-control rounded10 py-3 form-select">
+							<label htmlFor="products-choose-user">Choose user</label>
+							<select
+								id="products-choose-user"
+								className="form-control rounded10 py-3 form-select"
+							>
 								<option value="ringo">John Doe</option>
 							</select>
 						</div>
 						<div className="form mb-3">
-							<label htmlFor="bundle">Role</label>
-							<select className="form-control rounded10 py-3 form-select">
+							<label htmlFor="products-role">Role</label>
+							<select
+								id="products-role"
+								className="form-control rounded10 py-3 form-select"
+							>
 								<option value="ringo">Marketter</option>
 							</select>
 						</div>
