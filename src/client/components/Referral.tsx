@@ -8,7 +8,7 @@ import { BonusCommission } from "./Wallets";
 import { IconButton } from "./icon-button";
 import LoadMore, { BottomTab } from "./LoadMore";
 import { MainPaginate, MainRanger } from "./Transactions";
-import { toast } from "react-toastify";
+import { copy } from "@/client/lib/copy";
 import { BiCopy } from "react-icons/bi";
 import { useParams, useNavigate } from "@/client/lib/router";
 
@@ -28,11 +28,6 @@ const MainReferral = () => {
 	const link = code
 		? `${window.location.origin}/register?referral=${code}`
 		: "";
-	const copyLink = () =>
-		navigator.clipboard.writeText(link).then(
-			() => toast.info("Copied", { autoClose: 2000 }),
-			err => toast.warn(`Could not copy: ${err}`, { autoClose: 2000 })
-		);
 
 	return (
 		<div className="bg-white aboutScreen">
@@ -42,7 +37,10 @@ const MainReferral = () => {
 					<small>
 						<p>
 							Referral link: {link}{" "}
-							<IconButton label="Copy the referral link" onClick={copyLink}>
+							<IconButton
+								label="Copy the referral link"
+								onClick={() => copy(link)}
+							>
 								<BiCopy aria-hidden="true" />
 							</IconButton>
 						</p>

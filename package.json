@@ -122,7 +122,7 @@
 			"effect": "^3.22.1",
 			"cross-spawn@>=7.0.0 <7.1.1": "^7.1.1",
 			"mysql2@<3.25.0": "^3.25.0",
-			"node-forge@<1.4.4": "^1.4.4",
+			"node-forge@<1.5.0": "^1.5.0",
 			"jest-environment-jsdom": "-",
 			"vitest>jsdom": "-"
 		},
