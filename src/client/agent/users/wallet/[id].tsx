@@ -7,6 +7,7 @@ import moment from "moment";
 import { WalletDetails } from "../../../components/Wallets";
 import { MainPaginate, MainRanger } from "../../../components/Transactions";
 import { customerTitle } from "../../../lib/person";
+import { pressable } from "@/client/lib/pressable";
 
 const UserWallet = () => {
 	const { users, setStateName, manageUserActiveness } = useContext(GlobalState),
@@ -100,7 +101,7 @@ export const WalletHistoryList = ({ state }: any) => {
 					<div
 						key={i}
 						className="row mx-0 py-3 bland2 myCursor border-bottom"
-						onClick={() => setThisData(it)}
+						{...pressable(() => setThisData(it))}
 					>
 						<div className="col my-auto text-capitalize d-none d-md-block fontReduce2 textTrunc">
 							{it?.item_id}

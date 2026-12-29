@@ -6,6 +6,7 @@ import OtpInput from "react18-otp-input";
 const empty = "/Assets/empty.png";
 import $ from "jquery";
 import { BsEye, BsEyeSlash } from "react-icons/bs";
+import { IconButton } from "../components/icon-button";
 
 export const ImageView = ({
 	loading,
@@ -71,9 +72,13 @@ export const ImageView = ({
 							alt="product-img"
 						/>
 					)}
-					<div className="faTimes2 faTimes" onClick={() => setImages("")}>
-						<FaTimes color="red" size={20} />
-					</div>
+					<IconButton
+						label="Remove picture"
+						className="faTimes2 faTimes"
+						onClick={() => setImages("")}
+					>
+						<FaTimes color="red" size={20} aria-hidden="true" />
+					</IconButton>
 				</div>
 			)}
 		</div>
@@ -193,11 +198,20 @@ export const EmptyComponent = ({ subtitle }: any) => {
 	);
 };
 
+/** The eye in a password box. `typePass` is true while the password can be read. */
 export const EyeToggle = ({ typePass, setTypePass }: any) => {
 	return (
-		<span onClick={() => setTypePass(!typePass)}>
-			{typePass ? <BsEye color="#006f8d" /> : <BsEyeSlash color="#006f8d" />}
-		</span>
+		<IconButton
+			label={typePass ? "Hide password" : "Show password"}
+			className="eyeToggle"
+			onClick={() => setTypePass(!typePass)}
+		>
+			{typePass ? (
+				<BsEye color="#006f8d" aria-hidden="true" />
+			) : (
+				<BsEyeSlash color="#006f8d" aria-hidden="true" />
+			)}
+		</IconButton>
 	);
 };
 

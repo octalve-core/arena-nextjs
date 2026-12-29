@@ -13,7 +13,7 @@ const HsixRectangle4 = "/Assets/HsixRectangle4.png";
 const HsixRectangle5 = "/Assets/HsixRectangle5.png";
 const HsixRectangle6 = "/Assets/HsixRectangle6.png";
 const HsevenFooter = "/Assets/HsevenFooter.jpg";
-import { Link } from "react-scroll";
+import { Link } from "@/client/components/scroll-link";
 import { Link as RouterLink } from "@/client/lib/router";
 import AppLogo from "../../components/app-logo";
 import { socials } from "../../components/Footer";

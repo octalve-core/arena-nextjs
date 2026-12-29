@@ -29,7 +29,7 @@ const Adobe = "/Assets/Adobe.png";
 const Grammaly = "/Assets/Grammaly.png";
 const Airbnb = "/Assets/Airbnb.png";
 const Amazon = "/Assets/Amazon.png";
-import { Link } from "react-scroll";
+import { Link } from "@/client/components/scroll-link";
 import { socials } from "../../components/Footer";
 import { useNavigate } from "@/client/lib/router";
 import "aos/dist/aos.css";

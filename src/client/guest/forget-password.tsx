@@ -1,6 +1,5 @@
 import React, { useEffect, useState } from "react";
-import { BsEye, BsEyeSlash } from "react-icons/bs";
-import { Buttons, OtpComponent } from "../utils";
+import { Buttons, OtpComponent, EyeToggle } from "../utils";
 import axios from "axios";
 import { toast } from "react-toastify";
 import { useNavigate } from "@/client/lib/router";
@@ -226,9 +225,7 @@ const NewPasswordBox = ({
 					onChange={textChange("password")}
 				/>
 				<label htmlFor="Password">Password</label>
-				<span className="" onClick={() => setTypePass(!typePass)}>
-					{!typePass ? <BsEye /> : <BsEyeSlash />}
-				</span>
+				<EyeToggle typePass={typePass} setTypePass={setTypePass} />
 			</div>
 			<div className="form-floating mb-3 show-hide position-relative">
 				<input
@@ -241,9 +238,7 @@ const NewPasswordBox = ({
 					onChange={textChange("confirmPassword")}
 				/>
 				<label htmlFor="confirmpassword">Confirm Password</label>
-				<span className="" onClick={() => setTypePass2(!typePass2)}>
-					{!typePass2 ? <BsEye /> : <BsEyeSlash />}
-				</span>
+				<EyeToggle typePass={typePass2} setTypePass={setTypePass2} />
 			</div>
 			<Buttons
 				onClick={handleSubmit}

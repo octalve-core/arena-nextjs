@@ -98,6 +98,6 @@ Severity is a first estimate from reading the code. Items found by static analys
 | [ISS-0090](ISS-0090-labels-in-forms-pointed-at-no-box.md)                                                 | Low      | Labels in forms pointed at no box                                                                                 | Fixed                                    |
 | [ISS-0091](ISS-0091-an-error-showed-a-green-tick-half-of-the-time.md)                                     | Low      | An error showed a green tick half of the time                                                                     | Fixed                                    |
 | [ISS-0092](ISS-0092-dialogs-had-no-name-for-a-screen-reader.md)                                           | Low      | Dialogs had no name for a screen reader                                                                           | Fixed                                    |
-| [ISS-0093](ISS-0093-some-rows-and-tiles-react-to-the-mouse-only.md)                                       | Low      | Some rows and tiles react to the mouse only                                                                       | Open                                     |
+| [ISS-0093](ISS-0093-some-rows-and-tiles-reacted-to-the-mouse-only.md)                                     | Low      | Some rows and tiles reacted to the mouse only                                                                     | Fixed                                    |
 
 New issue: copy [`template.md`](template.md).

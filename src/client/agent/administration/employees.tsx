@@ -124,9 +124,13 @@ const EmployeeDetails = ({ toggle }: any) => {
 							<div className="col textTrunc my-auto">
 								<div className="d-md-flex align-items-center">
 									<p className="text-danger myCursor">Disable</p>
-									<p className="text-red ms-2 myCursor" onClick={toggle}>
+									<button
+										type="button"
+										className="btn p-0 border-0 text-red ms-2"
+										onClick={toggle}
+									>
 										Edit
-									</p>
+									</button>
 								</div>
 							</div>
 						</div>

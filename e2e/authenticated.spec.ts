@@ -2,6 +2,7 @@ import {
 	expect,
 	test,
 	type APIRequestContext,
+	type Locator,
 	type Page,
 } from "@playwright/test";
 import { accessibilityFaults } from "./accessibility";
@@ -141,7 +142,9 @@ test.describe("customer screens", () => {
 
 	test("never call an unconfirmed purchase a success, not even while the dialog closes (ISS-0089)", async ({
 		page,
+		request,
 	}) => {
+		test.setTimeout(180_000); // room for the wait below
 		// the provider's part is the test's own; everything else is the real API
 		await page.route(/\/direct\/network$/, route =>
 			route.fulfill({ json: { data: ["MTN"] } })
@@ -154,6 +157,7 @@ test.describe("customer screens", () => {
 				},
 			})
 		);
+		await waitForCallAllowance(page, (await apiSignIn(request, USER)).token);
 		await login(page, USER);
 		await open(page, "/products/airtime");
 		await page.getByRole("button", { name: "buy airtime" }).click();
@@ -267,6 +271,125 @@ test.describe("forms (ISS-0090)", () => {
 			await open(page, path);
 			await checkForms(page, [form]);
 		}
+	});
+});
+
+/** Close the open dialog from the keyboard. */
+const closeDialog = async (page: Page) => {
+	const dialog = page.getByRole("dialog");
+	await dialog
+		.getByRole("button", { name: /^(go back|close)$/i })
+		.first()
+		.press("Enter");
+	await expect(dialog).toHaveCount(0);
+};
+
+/** Open something with Enter or Space alone, and close it again. */
+const pressAndClose = async (
+	page: Page,
+	button: Locator,
+	key: "Enter" | "Space",
+	says: string | RegExp
+) => {
+	await button.focus();
+	await expect(button).toBeFocused(); // nothing but a real control takes the focus
+	await page.keyboard.press(key);
+	await expect(page.getByRole("dialog")).toContainText(says);
+	expect(await accessibilityFaults(page)).toEqual([]);
+	await closeDialog(page);
+	await expect(button).toBeFocused(); // one goes on from where one was
+};
+
+test.describe("rows, tiles and pictures without a mouse (ISS-0093)", () => {
+	const purchase = {
+		_id: "1".padStart(24, "0"),
+		item_id: "T1",
+		type: "airtime",
+		status: false,
+		createdAt: "2026-12-24T09:00:00.000Z",
+		properties: {
+			network: "MTN",
+			phone: "08031112222",
+			amount: 100,
+			resData: { code: 400 },
+		},
+	};
+	const answer = (data: unknown[]) => ({
+		json: { data, paginate: { total: data.length, limit: 100 } },
+	});
+
+	test("a password can be shown", async ({ page }) => {
+		await page.goto("/login");
+		const box = page.locator('input[name="password"]');
+		await box.fill("secret");
+		await box.press("Tab");
+		await expect(
+			page.getByRole("button", { name: "Show password" })
+		).toBeFocused();
+		await page.keyboard.press("Space");
+		await expect(box).toHaveAttribute("type", "text");
+		await page.keyboard.press("Enter");
+		await expect(box).toHaveAttribute("type", "password");
+		await expect(page).toHaveURL(/\/login$/); // it did not send the form
+	});
+
+	test("a customer opens a pocket of the wallet and a purchase", async ({
+		page,
+		request,
+	}) => {
+		test.setTimeout(180_000); // room for the wait below
+		// the list is the test's own; everything else is the real API
+		await page.route(/\/api\/v1\/transactions(\/data)?\?/, route =>
+			route.fulfill(answer([purchase]))
+		);
+		await waitForCallAllowance(page, (await apiSignIn(request, USER)).token);
+		await login(page, USER);
+		await open(page, "/wallets/my-wallet");
+		await pressAndClose(
+			page,
+			page.getByRole("button", { name: /Bonus$/ }),
+			"Space",
+			"move bonus to main wallet"
+		);
+
+		await open(page, "/transactions");
+		const row = page.getByRole("button", { name: "1: show transaction T1" });
+		await pressAndClose(page, row, "Enter", /transaction details/i);
+		await page.getByText("08031112222").click(); // and the mouse as before
+		await expect(page.getByRole("dialog")).toContainText(
+			/transaction details/i
+		);
+		await closeDialog(page);
+
+		await page.getByRole("button", { name: "Previous page" }).focus();
+		await page.keyboard.press("Enter");
+		await expect(page).toHaveURL(/\/wallets\/my-wallet$/);
+	});
+
+	test("an agent opens a purchase without ticking it, and ticks it without opening it", async ({
+		page,
+		request,
+	}) => {
+		test.setTimeout(180_000); // room for the wait below
+		await page.route(/\/api\/v1\/transactions\?type=all/, route =>
+			route.fulfill(answer([purchase]))
+		);
+		await waitForCallAllowance(page, (await apiSignIn(request, AGENT)).token);
+		await login(page, AGENT);
+		await open(page, "/transactions");
+		const tick = page.getByRole("checkbox", { name: "Select transaction T1" });
+		await tick.focus();
+		await page.keyboard.press("Space");
+		await expect(tick).toBeChecked();
+		await tick.click();
+		await expect(tick).not.toBeChecked();
+		await expect(page.getByRole("dialog")).toHaveCount(0);
+
+		await tick.press("Tab");
+		const row = page.getByRole("button", { name: "1: show transaction T1" });
+		await expect(row).toBeFocused();
+		await pressAndClose(page, row, "Enter", /transaction details/i);
+		await expect(tick).not.toBeChecked();
 	});
 });
 
