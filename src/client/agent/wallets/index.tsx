@@ -17,7 +17,7 @@ const ManageWallet = () => {
 				name: "my wallet",
 				type: "link",
 				link: `/${params?.page}/my-wallet`,
-				color: "linear-gradient(90deg, #DE0DE2 16.14%, #0E102D 101.45%)",
+				color: "linear-gradient(90deg, #CC0CD0 16.14%, #0E102D 101.45%)",
 				textColor: "white",
 			},
 			// {
@@ -32,12 +32,13 @@ const ManageWallet = () => {
 				type: "link",
 				link: `/${params?.page}/provider`,
 				color: "linear-gradient(96.86deg, #F2E553 18.88%, #FF9900 125.77%)",
+				textColor: "#000",
 			},
 			{
 				name: "general transaction stat",
 				type: "link",
 				link: `/${params?.page}/manage-transactions`,
-				color: "linear-gradient(90.18deg, #3199B7 -52.19%, #144468 81.92%)",
+				color: "linear-gradient(90.18deg, #287E97 -52.19%, #144468 81.92%)",
 				textColor: "white",
 			},
 			{
@@ -46,27 +47,27 @@ const ManageWallet = () => {
 				link: `/${params?.page}/find-transactions`,
 				color:
 					"linear-gradient(96.86deg, rgba(83, 242, 147, 0.8) 18.88%, rgba(158, 255, 0, 0.8) 125.77%)",
+				textColor: "#000",
 			},
 			{
 				name: "Data profit",
 				type: "link",
 				link: `/${params?.page}/bonus-data`,
-				color:
-					"linear-gradient(90deg, rgba(228, 51, 105, 0.7) 16.14%, rgba(194, 14, 25, 0.7) 101.45%)",
+				color: "linear-gradient(90deg, #B55673 16.14%, #C24F56 101.45%)",
 				textColor: "white",
 			},
 			{
 				name: "give bonus",
 				type: "link",
 				link: `/${params?.page}/give-bonus`,
-				color: "linear-gradient(90.18deg, #6CB731 -52.19%, #0F5A16 81.92%)",
+				color: "linear-gradient(90.18deg, #4D8223 -52.19%, #0F5A16 81.92%)",
 				textColor: "white",
 			},
 			{
 				name: "manual top up",
 				type: "link",
 				link: `/${params?.page}/manual`,
-				color: "linear-gradient(90deg, #E43369 16.14%, #C20E19 101.45%)",
+				color: "linear-gradient(90deg, #D93064 16.14%, #C20E19 101.45%)",
 				textColor: "white",
 			},
 			{
@@ -74,20 +75,21 @@ const ManageWallet = () => {
 				name: "add transaction",
 				type: "link",
 				link: `/transactions/add`,
-				color: "linear-gradient(90deg, #DE0DE2 16.14%, #0E102D 101.45%)",
+				color: "linear-gradient(90deg, #CC0CD0 16.14%, #0E102D 101.45%)",
 			},
 			{
 				textColor: "white",
 				name: "direct debit",
 				type: "button",
 				link: `debit`,
-				color: "linear-gradient(90.18deg, #3199B7 -52.19%, #144468 81.92%)",
+				color: "linear-gradient(90.18deg, #287E97 -52.19%, #144468 81.92%)",
 			},
 			{
 				type: "link",
 				name: "Wallet funding",
 				link: `/${params?.page}/wallet-funding`,
 				color: "linear-gradient(96.86deg, #F2E553 18.88%, #FF9900 125.77%)",
+				textColor: "#000",
 			},
 			{
 				type: "link",
