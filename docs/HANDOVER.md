@@ -3,6 +3,7 @@
 > **Scope:** the VTU platform (airtime, data, cable TV, electricity, exam pins, wallets, agents/resellers) as a single Next.js app: frontend and API in one deployable.
 > **Origin:** ported from `Data-Arenna` (Create React App) and `Data-Arenna-Api` (Express + Mongoose; the data is on PostgreSQL now). Both legacy repos are untouched; see [legacy-repos.md](legacy-repos.md).
 > **Taking over? Read sections 1, 4 and 5 below, then [open-items.md](open-items.md), then [issues/](issues/README.md).**
+> **Work in progress on this branch (paused 2026-12-30):** [task 0010](tasks/0010-sales-report-administration-and-legal-pages.md) says what is done, what is not, and what to do next.
 
 ---
 
