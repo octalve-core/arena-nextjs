@@ -177,9 +177,10 @@ export async function agentRunsTheStaff(
 /** From the front page's footer to the terms, and from there to the privacy policy. */
 export async function guestReadsLegalPages(wt: Walkthrough): Promise<void> {
 	const { page } = wt;
+	// one step each: a page counts as visited when a step ends on it
 	await wt.step(
-		"Legal: the terms and the privacy policy",
-		"A visitor reads both, from the foot of the front page",
+		"Legal: the terms",
+		"A visitor opens the terms from the foot of the front page",
 		async () => {
 			await wt.click(
 				page.getByRole("link", { name: "Terms and conditions" }).last()
@@ -188,6 +189,12 @@ export async function guestReadsLegalPages(wt: Walkthrough): Promise<void> {
 				page.getByRole("heading", { name: "Terms and conditions" })
 			).toBeVisible();
 			await wt.pause(2000);
+		}
+	);
+	await wt.step(
+		"Legal: the privacy policy",
+		"The terms lead on to the privacy policy",
+		async () => {
 			await wt.click(
 				page.getByRole("link", { name: "privacy policy" }).first()
 			);
