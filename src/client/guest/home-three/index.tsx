@@ -393,6 +393,14 @@ const HomeThree = () => {
 
 					<div className="mt-12 border-t border-slate-200 pt-6 text-sm text-slate-500 sm:flex sm:items-center sm:justify-between">
 						<p>© 2026 {process.env.NEXT_PUBLIC_AGENT_NAME || "DataArena"}</p>
+						<p className="flex gap-4">
+							<Link to="/terms" className="text-slate-700 underline">
+								Terms and conditions
+							</Link>
+							<Link to="/privacy" className="text-slate-700 underline">
+								Privacy policy
+							</Link>
+						</p>
 						<p>All Rights Reserved</p>
 					</div>
 				</div>

@@ -751,3 +751,15 @@ pre {
 		grid-template-columns: 1fr;
 	}
 }
+
+/* The terms and the privacy policy: a readable width, with room between their parts. */
+.legalText {
+	max-width: 760px;
+}
+.legalText h3 {
+	font-size: 17px;
+	margin-top: 1.5rem;
+}
+.legalText ul {
+	padding-left: 1.2rem;
+}

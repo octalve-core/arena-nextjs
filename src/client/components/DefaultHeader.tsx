@@ -71,7 +71,7 @@ const DefaultHeader = () => {
 					>
 						<img
 							src={auth?.user?.avatar?.url || user}
-							alt={`${auth?.user?.fullname} `}
+							alt="Your profile and settings"
 							style={{
 								height: "3.5rem",
 								width: "3.5rem",

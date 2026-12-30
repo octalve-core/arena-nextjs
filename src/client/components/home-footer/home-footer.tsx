@@ -1,6 +1,7 @@
 import { socials } from "../Footer";
 import { details } from "../Footer";
 import AppLogo from "../app-logo";
+import { Link } from "@/client/lib/router";
 
 import "./home-footer.style.css";
 
@@ -28,6 +29,16 @@ const HomeFooter = () => {
 										<li className="list-group">About</li>
 										<li className="list-group">Contact</li>
 										<li className="list-group">Services</li>
+										<li className="list-group">
+											<Link to="/terms" className="text-white">
+												Terms and conditions
+											</Link>
+										</li>
+										<li className="list-group">
+											<Link to="/privacy" className="text-white">
+												Privacy policy
+											</Link>
+										</li>
 									</ul>
 								</div>
 							</div>

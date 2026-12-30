@@ -102,8 +102,25 @@ const Login = () => {
 						</Link>{" "}
 					</div>
 					<p className="text-center">
-						By continuing you accept our standard terms and conditions and our
-						privacy policy.
+						By continuing you accept our standard{" "}
+						<a
+							href="/terms"
+							target="_blank"
+							rel="noopener"
+							className="textColor text-decoration-underline"
+						>
+							terms and conditions
+						</a>{" "}
+						and our{" "}
+						<a
+							href="/privacy"
+							target="_blank"
+							rel="noopener"
+							className="textColor text-decoration-underline"
+						>
+							privacy policy
+						</a>
+						.
 					</p>
 					{setupStatus?.needed && (
 						<p className="text-center">

@@ -494,10 +494,8 @@ const HomeFour = () => {
 
 					<div className=" lg:w-2/6 grid">
 						<p className=" text-2xl font-bold">Terms of Service</p>
-						<p className=" cursor-pointer">Policy</p>
-						<p className=" cursor-pointer">Term and Conditions</p>
-						<p className=" cursor-pointer">Term of Agreements</p>
-						<p className=" cursor-pointer">Privacy Policy</p>
+						<a href="/terms">Terms and conditions</a>
+						<a href="/privacy">Privacy policy</a>
 					</div>
 
 					<div className=" lg:w-2/6 lg:grid md:grid grid">

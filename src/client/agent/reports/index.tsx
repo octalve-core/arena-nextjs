@@ -108,7 +108,10 @@ const Reports = () => {
 								type="button"
 								style={{ borderRadius: "30px" }}
 								aria-pressed={period === tab.period}
-								onClick={() => pick(() => setPeriod(tab.period))}
+								// the one already shown has nothing to ask for again, so it is left as it is
+								onClick={() =>
+									period !== tab.period && pick(() => setPeriod(tab.period))
+								}
 								className={`btn ${
 									period === tab.period
 										? "btn-primary1"
@@ -193,20 +196,20 @@ const Reports = () => {
 					<Loader />
 				) : (
 					<>
-						<dl className="row mx-0 g-3">
+						<ul className="row mx-0 g-3 list-unstyled" aria-label="Totals">
 							{[
 								["Sales", numberWithCommas(summary.count) || "0"],
 								["Amount sold", naira(summary.amount)],
 								["Profit", naira(summary.profit)],
 							].map(([name, value]) => (
-								<div className="col-12 col-md-4" key={name}>
+								<li className="col-12 col-md-4" key={name}>
 									<div className="border rounded p-3 h-100">
-										<dt className="fw-normal">{name}</dt>
-										<dd className="h4 Lexend mb-0">{value}</dd>
+										<p className="mb-1">{name}</p>
+										<p className="h4 Lexend mb-0">{value}</p>
 									</div>
-								</div>
+								</li>
 							))}
-						</dl>
+						</ul>
 						{summary.count === 0 ? (
 							<EmptyComponent subtitle="No sale was completed in this period" />
 						) : (

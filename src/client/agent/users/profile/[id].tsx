@@ -1,3 +1,4 @@
+import axios from "axios";
 import moment from "moment";
 import React, { useContext, useEffect, useState } from "react";
 import { useParams, useSearchParams } from "@/client/lib/router";
@@ -17,6 +18,7 @@ const UserProfile = () => {
 			setStateName,
 			nairaSign,
 			manageUserActiveness,
+			returnErrors,
 		} = useContext(GlobalState),
 		[state, setState] = useState<any>(null),
 		[loading, setLoading] = useState<any>(""),
@@ -30,7 +32,7 @@ const UserProfile = () => {
 
 	const title = customerTitle(
 		"profile",
-		users?.all_users?.find(item => item?._id === params?.step),
+		users?.all_users?.find(item => item?._id === params?.step) ?? state,
 		getSearch?.get("name")
 	);
 	useEffect(() => {
@@ -41,6 +43,30 @@ const UserProfile = () => {
 	useEffect(() => {
 		users?.all_users?.map(item => item?._id === params?.step && setState(item));
 	}, [users?.all_users, params?.step]);
+
+	// a role that may not load the list of all customers asks for this one (ADR 0017)
+	const askForOne =
+		!!auth?.user && !mayCall(auth.user, "GET /user/manage-users/all-users");
+	useEffect(() => {
+		if (!askForOne || !params?.step) return;
+		const request = new AbortController();
+		axios
+			.get(`/api/v1/user/manage-users/${params.step}?type=profile`, {
+				signal: request.signal,
+			})
+			.then(res => setState(res.data.data))
+			.catch(err => {
+				if (axios.isCancel(err)) return;
+				returnErrors({
+					error: err?.response?.data?.error ?? [
+						{ msg: "The profile could not be loaded." },
+					],
+					status: err?.response?.status,
+				});
+			});
+		return () => request.abort();
+		// eslint-disable-next-line react-hooks/exhaustive-deps
+	}, [askForOne, params?.step]);
 
 	if (!state) return;
 

@@ -34,6 +34,7 @@ Rendered for accounts with `privilege === "agent"`. Source: `src/client/agent/`.
 | `/users/upgrade`                | `src/client/agent/users/upgrade`               |
 | `/users/wallet/:step`           | `src/client/agent/users/wallet/[id]`           |
 | `/wallets`                      | `src/client/agent/wallets`                     |
+| `/wallets/approvals`            | `src/client/agent/wallets/approvals`           |
 | `/wallets/bonus`                | `src/client/agent/wallets/bonus`               |
 | `/wallets/bonus-data`           | `src/client/agent/wallets/bonus-data`          |
 | `/wallets/commissions`          | `src/client/agent/wallets/commissions`         |

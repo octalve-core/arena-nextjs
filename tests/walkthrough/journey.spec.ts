@@ -2,6 +2,7 @@ import { test, expect } from "./harness/fixture";
 import { readMail } from "./flows/inbox";
 import { crawl, reportUnreached } from "./flows/crawl";
 import { menuTour, resetPassword, signIn, signOut } from "./flows/auth";
+import { agentRunsTheStaff, guestReadsLegalPages } from "./flows/staff";
 import {
 	agentProducts,
 	agentFundsCustomer,
@@ -557,6 +558,11 @@ test("Data Arena: full walkthrough", async ({ wt }) => {
 	await agentSeesReferrals(wt);
 	await agentFindsTransactions(wt);
 	await agentManualBank(wt);
+	await agentRunsTheStaff(
+		wt,
+		{ email: OWNER.email, password: agentPassword },
+		`${USER.lastName} ${USER.firstName}`
+	);
 	await agentEditsAndRemovesUser(wt);
 	reportUnreached(wt, agentPages, agentVisited);
 	await wt.step(
@@ -567,5 +573,6 @@ test("Data Arena: full walkthrough", async ({ wt }) => {
 		}
 	);
 	wt.as("guest");
+	await guestReadsLegalPages(wt);
 	await clearDevInbox(wt);
 });

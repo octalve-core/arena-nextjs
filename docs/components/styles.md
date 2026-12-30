@@ -6,6 +6,6 @@ Global CSS (Tailwind entry `index.css`, app styles, sidebar).
 
 | File                            | Lines |
 | ------------------------------- | ----- |
-| `src/client/styles/app.css`     | 754   |
+| `src/client/styles/app.css`     | 766   |
 | `src/client/styles/index.css`   | 33    |
 | `src/client/styles/Sidebar.css` | 264   |

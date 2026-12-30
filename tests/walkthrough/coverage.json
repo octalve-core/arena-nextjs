@@ -89,6 +89,20 @@
 			"route": "/controls"
 		},
 		{
+			"id": "nav:agent:Sales report",
+			"kind": "nav",
+			"role": "agent",
+			"feature": "Nav: Sales report",
+			"route": "/reports"
+		},
+		{
+			"id": "nav:agent:Administration",
+			"kind": "nav",
+			"role": "agent",
+			"feature": "Nav: Administration",
+			"route": "/administration"
+		},
+		{
 			"id": "nav:agent:Faqs",
 			"kind": "nav",
 			"role": "agent",
@@ -367,6 +381,13 @@
 			"route": "/wallets"
 		},
 		{
+			"id": "page:agent:/wallets/approvals",
+			"kind": "page",
+			"role": "agent",
+			"feature": "Page: agent/wallets/approvals",
+			"route": "/wallets/approvals"
+		},
+		{
 			"id": "page:agent:/wallets/bonus",
 			"kind": "page",
 			"role": "agent",
@@ -566,6 +587,13 @@
 			"route": "/login"
 		},
 		{
+			"id": "page:guest:/privacy",
+			"kind": "page",
+			"role": "guest",
+			"feature": "Page: guest/privacy",
+			"route": "/privacy"
+		},
+		{
 			"id": "page:guest:/register",
 			"kind": "page",
 			"role": "guest",
@@ -586,6 +614,13 @@
 			"role": "guest",
 			"feature": "Page: guest/setup",
 			"route": "/setup"
+		},
+		{
+			"id": "page:guest:/terms",
+			"kind": "page",
+			"role": "guest",
+			"feature": "Page: guest/terms",
+			"route": "/terms"
 		},
 		{
 			"id": "page:user:/converter",

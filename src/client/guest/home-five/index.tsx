@@ -517,10 +517,8 @@ const HomeFive = () => {
 						<p className="lg:text-[22px] md:text-[20px] text-[20px] font-bold">
 							Terms of Service
 						</p>
-						<p>Policy</p>
-						<p>Terms and Conditions</p>
-						<p>Terms of Agreement</p>
-						<p>Privacy Policy</p>
+						<a href="/terms">Terms and conditions</a>
+						<a href="/privacy">Privacy policy</a>
 					</div>
 
 					<div className=" lg:w-1/3 grid">

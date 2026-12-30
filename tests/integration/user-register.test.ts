@@ -305,7 +305,7 @@ describe("confirming the e-mail code (confirmEmail2)", () => {
 		expect(r.status).toBe(200);
 		expect(r.body.msg).toContain("visit your mail");
 		const sent = mail.sent.find(m => m.type === "login");
-		expect(sent.password).toMatch(/^@Pass/);
+		expect(sent.password).toMatch(/^@Pass\d{10}$/);
 		const after = await User.findById(ada._id);
 		expect(await bcrypt.compare(sent.password, after.password)).toBe(true);
 		expect(await bcrypt.compare(PASSWORD, after.password)).toBe(false);

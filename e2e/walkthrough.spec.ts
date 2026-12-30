@@ -76,6 +76,30 @@ test.describe("public pages (client-rendered)", () => {
 		});
 	}
 
+	for (const [path, title] of [
+		["/terms", "Terms and conditions"],
+		["/privacy", "Privacy policy"],
+	]) {
+		test(`${path} can be read, from sign-up too (ISS-0087)`, async ({
+			page,
+		}) => {
+			await page.goto("/register");
+			const opened = page.waitForEvent("popup");
+			await page
+				.locator("label[for=accept-terms]")
+				.getByRole("link", { name: title.toLowerCase() })
+				.click();
+			const legal = await opened;
+			await expect(legal).toHaveURL(new RegExp(`${path}$`));
+			await expect(legal.getByRole("heading", { name: title })).toBeVisible({
+				timeout: 30_000,
+			});
+			expect(await accessibilityFaults(legal)).toEqual([]);
+			// reading it did not tick the box
+			await expect(page.locator("#accept-terms")).not.toBeChecked();
+		});
+	}
+
 	test("a signed-out visitor on a members' page is asked to sign in (ISS-0074)", async ({
 		page,
 	}) => {

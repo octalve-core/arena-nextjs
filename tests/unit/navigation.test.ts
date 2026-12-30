@@ -24,10 +24,10 @@ describe("agent menu", () => {
 			expect(urls, page).toContain(page);
 	});
 
-	it("leaves out the screens that only show made-up data (ISS-0073)", () => {
+	it("links the Sales report and Administration (ISS-0073)", () => {
 		const urls = navUrls("agent");
-		expect(urls).not.toContain("/administration");
-		expect(urls).not.toContain("/reports");
+		expect(urls).toContain("/administration");
+		expect(urls).toContain("/reports");
 	});
 
 	it("every menu link leads to a registered agent page", () => {

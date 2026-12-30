@@ -289,6 +289,24 @@ describe("customer support and accounts", () => {
 		expect((await User.findById(customer._id)).email).toBe(customer.email);
 	});
 
+	it("reads one customer's profile without the secrets, never a staff member's, and not the whole list", async () => {
+		const support = await employee("support");
+		const customer = await person();
+		const one = (who: any) =>
+			send(to("GET", `/user/manage-users/${who._id}`), support, {
+				query: "?type=profile",
+			});
+		const res = await one(customer);
+		expect(res.status).toBe(200);
+		expect(JSON.parse(res.text).data.email).toBe(customer.email);
+		for (const secret of ["password", "bvn", "token"])
+			expect(JSON.parse(res.text).data).not.toHaveProperty(secret);
+		expect((await one(await person({ privilege: "agent" }))).status).toBe(404);
+		expect(
+			(await send(to("GET", "/user/manage-users/all-users"), support)).status
+		).toBe(403);
+	});
+
 	it("does nothing to an account that works for the site; nor does another administrator", async () => {
 		const owner = await person({ privilege: "agent" });
 		const support = await employee("support");

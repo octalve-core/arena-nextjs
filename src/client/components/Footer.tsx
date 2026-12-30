@@ -225,6 +225,12 @@ const Footer = () => {
 				</div>
 				<div className="container d-flex justify-content-center align-items-center">
 					<p className="m-0 fontReduce text-center">
+						<Link to="/terms" className="text-white me-3">
+							Terms and conditions
+						</Link>
+						<Link to="/privacy" className="text-white me-3">
+							Privacy policy
+						</Link>
 						All rights reserved.
 						<span className="mx-1">
 							&copy; {`${new Date().getFullYear() !== 2022 ? "2022 - " : ""}`}

@@ -224,8 +224,26 @@ const Register = () => {
 							id="accept-terms"
 						/>{" "}
 						<label htmlFor="accept-terms">
-							By continuing you accept our standard terms and conditions and our
-							privacy policy.
+							{/* a new tab, so that a half-filled form is not lost */}
+							By continuing you accept our standard{" "}
+							<a
+								href="/terms"
+								target="_blank"
+								rel="noopener"
+								className="textColor text-decoration-underline"
+							>
+								terms and conditions
+							</a>{" "}
+							and our{" "}
+							<a
+								href="/privacy"
+								target="_blank"
+								rel="noopener"
+								className="textColor text-decoration-underline"
+							>
+								privacy policy
+							</a>
+							.
 						</label>
 					</p>
 					<Buttons

@@ -1,6 +1,6 @@
 # ISS-0087 — there are no terms and no privacy policy to read
 
-Severity: Medium · Status: Open (researched, not started: [task 0010](../tasks/0010-sales-report-administration-and-legal-pages.md))
+Severity: Medium · Status: Fixed (the texts are a draft until the owner or a lawyer approves them)
 Affects: `/register`, `/login`
 Where: `src/client/guest/register.tsx`, `src/client/guest/login.tsx`
 
@@ -8,9 +8,11 @@ Where: `src/client/guest/register.tsx`, `src/client/guest/login.tsx`
 
 Both pages say "By continuing you accept our standard terms and conditions and our privacy policy", and signing up needs a tick for it. Neither text exists in the app, so there is nothing to read or link to. The legacy app is the same.
 
-## Suggested fix
+## Fix
 
-On 2026-12-30 the owner asked for the texts to be written here instead of waiting for them. Write both, give each a page, and link them from both forms. They stay a **draft until the owner or a lawyer has approved them**. The app stores BVNs, so this belongs before launch. The steps are in [task 0010](../tasks/0010-sales-report-administration-and-legal-pages.md).
+On 2026-12-30 the owner asked for the texts to be written here instead of waiting for them. `/terms` and `/privacy` (`src/client/guest/`) are linked from sign-up, sign-in and the footers. Each says at the top that it is a draft awaiting approval: remove that line in `src/client/components/legal-page.tsx` once it is approved. The app stores BVNs, so approval belongs before launch.
+
+Two things the texts commit the business to, which the owner should confirm: customers are told about an important change to the terms before it applies, and about a breach that puts them at high risk without delay.
 
 ## What the texts must contain
 
@@ -67,6 +69,8 @@ Leave these out until they are known. **Do not make them up.**
 - How long each kind of data is kept
 - Refund and dispute time limits, fees, and any limits on amounts
 - Whether the copy of a deleted account should keep the BVN
+- Whether money in a wallet can be paid back out (the texts promise nothing)
+- Whether card records were brought over from the old app (the `cards` table): if so, delete them
 
 ## How it was found
 
