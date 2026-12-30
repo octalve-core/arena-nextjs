@@ -16,13 +16,13 @@ const Products = () => {
 		{
 			name: "Manage Admins",
 			link: "/admins",
-			color: "linear-gradient(90.18deg, #3199B7 -52.19%, #144468 81.92%)",
+			color: "linear-gradient(90.18deg, #287E97 -52.19%, #144468 81.92%)",
 			textColor: "white",
 		},
 		{
 			name: "Assign Role",
 			link: "/assign-role",
-			color: "linear-gradient(90deg, #DE0DE2 16.14%, #880EC2 101.45%)",
+			color: "linear-gradient(90deg, #CC0CD0 16.14%, #880EC2 101.45%)",
 			textColor: "white",
 			type: "button",
 		},
@@ -30,6 +30,7 @@ const Products = () => {
 			name: "Manage Employees",
 			link: "/employees",
 			color: "linear-gradient(96.86deg, #F2E553 18.88%, #FF9900 125.77%)",
+			textColor: "#000",
 		},
 		// {
 		// 	name: "Manage Billers",

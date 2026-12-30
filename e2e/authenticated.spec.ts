@@ -591,6 +591,25 @@ test.describe("agent screens", () => {
 		await search.press("Backspace");
 		await expect(rows).toHaveCount(10);
 		await expect(pages).toHaveCount(3);
+
+		// ISS-0095: deleting what is ticked asks first
+		let deleted: string[] | undefined;
+		await page.route(/\/transactions\/mark-delete$/, route => {
+			deleted = route.request().postDataJSON().id;
+			return route.fulfill({ json: { msg: "Deleted" } });
+		});
+		await rows.first().check();
+		const ask = page.getByRole("button", { name: "delete selected" });
+		await ask.click();
+		const dialog = page.getByRole("dialog", { name: "Delete 1 transaction?" });
+		expect(await accessibilityFaults(page)).toEqual([]);
+		await dialog.getByRole("button", { name: "Cancel" }).click();
+		await expect(dialog).toBeHidden();
+		expect(deleted).toBeUndefined();
+		await ask.click();
+		await dialog.getByRole("button", { name: "delete", exact: true }).click();
+		await expect(dialog).toBeHidden();
+		expect(deleted).toEqual([row(1)._id]);
 	});
 
 	test("show what a purchase says now, and one's own purchases by month (ISS-0082)", async ({
@@ -662,8 +681,42 @@ test.describe("agent screens", () => {
 		await open(page, "/wallets/provider");
 		await page.getByRole("button", { name: "monthly" }).click();
 		await expect(page.getByText("Flutterwave")).toBeVisible();
+		await expect(page.getByText("BudPay")).toBeVisible();
 		await expect(page.getByText(/^January, \d{4}$/)).toBeVisible();
 		expect(await accessibilityFaults(page)).toEqual([]);
+
+		// a busy month's figures are readable on a tablet and a phone: no cell is cut off, the table scrolls instead
+		const busy: Record<string, number> = { month: 1 };
+		for (const name of ["monnify", "flutter", "paystack", "budpay", "manual"])
+			Object.assign(busy, {
+				[`${name}Total`]: 12400300,
+				[`${name}Count`]: 310,
+			});
+		await page.route(/manage-wallet-provider/, route =>
+			route.fulfill({
+				json: { data: { daily: [], weekly: [], monthly: [busy] } },
+			})
+		);
+		for (const width of [820, 390]) {
+			await page.setViewportSize({ width, height: 800 });
+			await open(page, "/wallets/provider");
+			await page.getByRole("button", { name: "monthly" }).click();
+			const table = page.getByRole("region", {
+				name: "Money by payment provider",
+			});
+			await expect(table.getByText("12,400,300.00").first()).toBeVisible();
+			const cut = await table.evaluate(el =>
+				[...el.querySelectorAll(".col")]
+					.filter(
+						cell =>
+							cell.scrollWidth > cell.clientWidth + 1 ||
+							cell.scrollHeight > cell.clientHeight + 1
+					)
+					.map(cell => cell.textContent)
+			);
+			expect(cut, `cut off at ${width}px`).toEqual([]);
+			expect(await accessibilityFaults(page)).toEqual([]);
+		}
 	});
 
 	test("have a menu the keyboard can open on a phone, and a calendar that fits a tablet (ISS-0079)", async ({

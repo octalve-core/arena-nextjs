@@ -195,7 +195,7 @@ const UserProfile = () => {
 					<div
 						className="rounded20 text-white p-4 my-3"
 						style={{
-							background: `linear-gradient(90.18deg, #3199B7 -52.19%, #144468 81.92%)`,
+							background: `linear-gradient(90.18deg, #287E97 -52.19%, #144468 81.92%)`,
 							minHeight: "179px",
 						}}
 					>
