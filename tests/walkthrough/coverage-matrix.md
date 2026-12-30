@@ -7,8 +7,8 @@ and fails if any row is unticked. Rows under "Not demonstrable here" are exclude
 
 | Kind                  | Rows |
 | --------------------- | ---- |
-| Navigation items      | 22   |
-| Pages                 | 77   |
+| Navigation items      | 24   |
+| Pages                 | 80   |
 | API routes with UI    | 106  |
 | Not demonstrable here | 51   |
 
@@ -28,6 +28,8 @@ and fails if any row is unticked. Rows under "Not demonstrable here" are exclude
 | Nav: Notification      | `/notifications`     | agent | [ ]    |
 | Nav: Wallet            | `/wallets`           | agent | [ ]    |
 | Nav: Controls          | `/controls`          | agent | [ ]    |
+| Nav: Sales report      | `/reports`           | agent | [ ]    |
+| Nav: Administration    | `/administration`    | agent | [ ]    |
 | Nav: Faqs              | `/faqs`              | agent | [ ]    |
 | Nav: Api Documentation | `/documentation`     | agent | [ ]    |
 | Nav: Dashboard         | `/dashboard`         | user  | [ ]    |
@@ -72,6 +74,7 @@ and fails if any row is unticked. Rows under "Not demonstrable here" are exclude
 | Page: agent/users/upgrade               | `/users/upgrade`               | agent | [ ]    |
 | Page: agent/users/wallet/[id]           | `/users/wallet/[id]`           | agent | [ ]    |
 | Page: agent/wallets                     | `/wallets`                     | agent | [ ]    |
+| Page: agent/wallets/approvals           | `/wallets/approvals`           | agent | [ ]    |
 | Page: agent/wallets/bonus               | `/wallets/bonus`               | agent | [ ]    |
 | Page: agent/wallets/bonus-data          | `/wallets/bonus-data`          | agent | [ ]    |
 | Page: agent/wallets/commissions         | `/wallets/commissions`         | agent | [ ]    |
@@ -99,9 +102,11 @@ and fails if any row is unticked. Rows under "Not demonstrable here" are exclude
 | Page: guest/home-three                  | `/home-three`                  | guest | [ ]    |
 | Page: guest/home-two                    | `/home-two`                    | guest | [ ]    |
 | Page: guest/login                       | `/login`                       | guest | [ ]    |
+| Page: guest/privacy                     | `/privacy`                     | guest | [ ]    |
 | Page: guest/register                    | `/register`                    | guest | [ ]    |
 | Page: guest/services                    | `/services`                    | guest | [ ]    |
 | Page: guest/setup                       | `/setup`                       | guest | [ ]    |
+| Page: guest/terms                       | `/terms`                       | guest | [ ]    |
 | Page: portal/converter                  | `/converter`                   | user  | [ ]    |
 | Page: portal/dashboard                  | `/dashboard`                   | user  | [ ]    |
 | Page: portal/documentation              | `/documentation`               | user  | [ ]    |

@@ -1,13 +1,6 @@
-import React, { useContext, useEffect } from "react";
-import { GlobalState } from "../../store/Context";
+import React from "react";
+import StaffList from "../../components/Staff";
 
-const Admins = () => {
-	let { setStateName } = useContext(GlobalState);
-	useEffect(() => {
-		setStateName("admins");
-		// eslint-disable-next-line react-hooks/exhaustive-deps
-	}, []);
-	return <div>Admins</div>;
-};
+const Admins = () => <StaffList kind="admins" />;
 
 export default Admins;

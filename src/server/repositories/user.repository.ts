@@ -52,6 +52,8 @@ export interface UserRepository {
 	startReset(id: unknown, token: string): PromiseLike<any>;
 	finishReset(id: unknown, password: string): PromiseLike<any>;
 	setPrivilege(id: unknown, privilege: string): PromiseLike<any>;
+	/** what an employee may do; null makes them an administrator (src/shared/staff.ts) */
+	setStaffRole(id: unknown, staffRole: string | null): PromiseLike<any>;
 	hasAgent(): PromiseLike<boolean>;
 	findByPrivilege(privilege?: string): PromiseLike<any[]>;
 }

@@ -34,6 +34,7 @@ import {
 } from "./UserActions";
 import { getSettings } from "../Reducer/SettingsReducer";
 import { getUseCase } from "../Reducer/UseCaseReducer";
+import { mayCall } from "@/shared/staff";
 
 // LOGOUT
 export const logoutUser = () => async (dispatch?) => {
@@ -59,26 +60,33 @@ export const loadUser = () => async (dispatch?) => {
 				type: GET_USER,
 				payload: res.data,
 			});
+			const user = res.data.data;
+			// an employee's role leaves some of these out: asking would only be refused (ADR 0017)
+			const load = (route: string, action: unknown) =>
+				mayCall(user, route) && dispatch(action);
 			dispatch(getWalletBalance());
-			dispatch(getDirectDatas("network"));
-			dispatch(getNotify("incoming"));
-			dispatch(getUseCase());
-			dispatch(getSettings());
-			dispatch(dataServices("get"));
-			dispatch(getDirectDatas("data"));
-			dispatch(getDirectDatas("education"));
-			dispatch(manageManualBanks("get"));
-			dispatch(getDirectDatas("electricity"));
-			dispatch(getDirectDatas("cables-packages"));
-			dispatch(getDirectDatas("cables-types"));
-			dispatch(getServicesHistory("all", { streamline: "month" }));
-			dispatch(getServicesHistory("all", { streamline: "day" }));
-			dispatch(getServicesHistory("all"));
-			if (res?.data?.data?.privilege === "agent") {
-				dispatch(getAllUserTransactionAmount("notransact"));
-				dispatch(loadAllUser(null, "load"));
-				dispatch(loadFullUser());
-				dispatch(getProviderBalance());
+			load("GET /direct/network", getDirectDatas("network"));
+			load("GET /notification/", getNotify("incoming"));
+			load("GET /usecase/", getUseCase());
+			load("GET /settings/", getSettings());
+			load("GET /data/", dataServices("get"));
+			load("GET /direct/data", getDirectDatas("data"));
+			load("GET /direct/education", getDirectDatas("education"));
+			load("GET /user/manage-manual-bank", manageManualBanks("get"));
+			load("GET /direct/electricity", getDirectDatas("electricity"));
+			load("GET /direct/cables-packages", getDirectDatas("cables-packages"));
+			load("GET /direct/cables-types", getDirectDatas("cables-types"));
+			for (const period of [{ streamline: "month" }, { streamline: "day" }])
+				load("GET /transactions/", getServicesHistory("all", period));
+			load("GET /transactions/", getServicesHistory("all"));
+			if (user.privilege === "agent") {
+				load(
+					"PUT /user/manage-users/all-users",
+					getAllUserTransactionAmount("notransact")
+				);
+				load("GET /user/manage-users", loadAllUser(null, "load"));
+				load("GET /user/manage-users/all-users", loadFullUser());
+				load("GET /wallet/get-provider-balance", getProviderBalance());
 			}
 		} else {
 			dispatch({ type: GET_USER_FAIL });

@@ -2,10 +2,12 @@ import React, { Suspense, lazy, useEffect } from "react";
 import { useContext } from "react";
 import { useParams, useNavigate } from "@/client/lib/router";
 import { ErrorPage } from "../components";
+import NotInRole from "../components/not-in-role";
 import { GlobalState } from "../store/Context";
 import { Loader } from "../utils";
 import { pageRegistry } from "./pageRegistry";
-import { isMembersPage, pageNameFor } from "./pageName";
+import { folderFor, isMembersPage, pageNameFor } from "./pageName";
+import { mayOpen } from "@/shared/staff";
 
 // Pages are code-split. The registry is generated from the folders on disk
 // (npm run gen:pages), replacing the old webpack-only dynamic require().
@@ -70,14 +72,15 @@ const PageRender = () => {
 	if (general?.isLoading) return <Loader />;
 	if (mustSignIn) return <Loader />;
 
-	return generatePage(
-		pageName,
-		auth?.user?.privilege === "agent"
-			? "agent"
-			: auth?.user
-				? "portal"
-				: "guest"
-	);
+	const folder = folderFor(pageName, auth?.user);
+	// the server refuses what the page would ask for; saying so is kinder than an empty page (ADR 0017)
+	if (
+		folder === "agent" &&
+		pageRegistry[`agent/${pageName}`] &&
+		!mayOpen(auth?.user, pageName)
+	)
+		return <NotInRole />;
+	return generatePage(pageName, folder);
 };
 
 export default PageRender;

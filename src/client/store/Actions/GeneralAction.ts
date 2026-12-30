@@ -1,3 +1,4 @@
+import { mayCall } from "@/shared/staff";
 import axios from "axios";
 import { toast } from "react-toastify";
 import { returnErrors } from "../Reducer/ErrorReducer";
@@ -761,7 +762,10 @@ export const getReferrals = (data?) => async (dispatch?) => {
 	}
 };
 
-export const getWalletBalance = () => async (dispatch?) => {
+export const getWalletBalance = () => async (dispatch?, getState?) => {
+	// asked for after many actions; an employee has no wallet to look at (ADR 0017)
+	if (!mayCall(getState?.()?.auth?.user, "GET /wallet/manage-wallet-balance"))
+		return;
 	try {
 		let res = await axios.get(`/api/v1/wallet/manage-wallet-balance`);
 		dispatch({

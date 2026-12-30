@@ -4,11 +4,20 @@ import { isValidObjectId } from "../../middleware/auth";
 import { ErrorResponse, pagination } from "../../lib/api-helpers";
 import { notificationRepository } from "../../repositories/notification.repository";
 import { userRepository } from "../../repositories/user.repository";
+import { isDisabledStaff, isEmployee, mayDo } from "../../../shared/staff";
 
 export const createNotify = async (req: ApiRequest, res: ApiResponse) => {
 	try {
 		let { recipients, message, reply, multiple } = req.body,
 			sendTo;
+
+		if (multiple && !mayDo(req?.user, "notify-everyone"))
+			return ErrorResponse(
+				res,
+				403,
+				"Your role does not include notifying everyone",
+				"multiple"
+			);
 
 		if (!multiple) {
 			if (!recipients)
@@ -42,6 +51,13 @@ export const createNotify = async (req: ApiRequest, res: ApiResponse) => {
 			let users = await userRepository.findByPrivilege(
 				req?.user?.privilege === "agent" ? undefined : "agent"
 			);
+			// what a customer writes "to the admin" is for the administrators and customer support
+			if (req?.user?.privilege !== "agent")
+				users = users.filter(
+					agent =>
+						!isDisabledStaff(agent) &&
+						(!isEmployee(agent) || agent?.staffRole === "support")
+				);
 			for (let i = 0; i < users.length; i++) {
 				allUsers?.push(users?.[i]?._id?.toString());
 			}

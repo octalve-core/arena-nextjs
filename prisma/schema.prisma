@@ -66,6 +66,9 @@ model User {
   avatarId        String?  @map("avatar_id") @db.VarChar(24)
   walletId        String?  @map("wallet_id") @db.VarChar(24)
   privilege       String   @default("user")
+  /// What an employee may do (src/shared/staff.ts); null for customers and for administrators. Only an agent may have
+  /// one: a check constraint holds that (ADR 0017).
+  staffRole       String?  @map("staff_role")
   gender          String   @default("")
   organisationId  String?  @map("organisation_id") @db.VarChar(24)
   isAdmin         Boolean  @default(false) @map("is_admin")

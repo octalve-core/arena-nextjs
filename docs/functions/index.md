@@ -19,7 +19,7 @@ address for anyone else.
 | [`/api/v1/cables`](cables.md)             | 2      | 120/min    | `modules/cables/`       |
 | [`/api/v1/electricity`](electricity.md)   | 2      | 120/min    | `modules/electricity/`  |
 | [`/api/v1/faqs`](faqs.md)                 | 4      | 60/min     | `modules/faqs/`         |
-| [`/api/v1/transactions`](transactions.md) | 15     | 120/min    | `modules/transactions/` |
+| [`/api/v1/transactions`](transactions.md) | 16     | 120/min    | `modules/transactions/` |
 | [`/api/v1/wallet`](wallet.md)             | 33     | 120/min    | `modules/wallet/`       |
 | [`/api/v1/feedback`](feedback.md)         | 2      | 60/min     | `modules/feedback/`     |
 | [`/api/v1/settings`](settings.md)         | 2      | 60/min     | `modules/settings/`     |
@@ -28,9 +28,10 @@ address for anyone else.
 | [`/api/v1/education`](education.md)       | 6      | 60/min     | `modules/education/`    |
 | [`/api/v1/upgrade`](upgrade.md)           | 4      | 60/min     | `modules/upgrade/`      |
 | [`/api/v1/keys`](keys.md)                 | 4      | 60/min     | `modules/keys/`         |
+| [`/api/v1/staff`](staff.md)               | 4      | 60/min     | `modules/staff/`        |
 | [`/api/v1/setup`](setup.md)               | 2      | 300/min    | `modules/setup/`        |
 | [`/api/v1/dev`](dev.md)                   | 2      | 60/min     | `modules/dev/`          |
 
-Total: **136** route/method pairs across **20** mounts.
+Total: **141** route/method pairs across **21** mounts.
 
 How requests flow: [adapter ADR](../adr/0002-express-compatible-adapter-keeps-the-controllers-unchanged.md).

@@ -7,7 +7,14 @@ import { idOf } from "../ids";
 import { exec, inUnit } from "./exec";
 import { person, personSelect } from "./people";
 import { totalsBy } from "./periods";
-import { likeText, orderBy, pageOf, recordOf, writeColumns } from "./values";
+import {
+	likeText,
+	num,
+	orderBy,
+	pageOf,
+	recordOf,
+	writeColumns,
+} from "./values";
 import type {
 	ClaimGuard,
 	SalesFilter,
@@ -274,6 +281,22 @@ export const postgresTransactionRepository: TransactionRepository = {
 			total,
 		};
 	},
+	totalsByType: async criteria =>
+		(
+			await exec().transaction.groupBy({
+				by: ["type"],
+				where: whereOf(criteria),
+				_count: { _all: true },
+				_sum: { amount: true, profit: true },
+			})
+		)
+			.map(row => ({
+				type: row.type,
+				count: row._count._all,
+				amount: num(row._sum.amount),
+				profit: num(row._sum.profit),
+			}))
+			.sort((a, b) => b.amount - a.amount || a.type.localeCompare(b.type)),
 	periodTotals: async (filter, field = "amount") => {
 		const where = salesWhere(filter);
 		const [monthly, daily, weekly] = await Promise.all([

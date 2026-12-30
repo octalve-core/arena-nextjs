@@ -347,8 +347,8 @@
 		"id": "WT-044",
 		"title": "Sign-up and sign-in refer to terms and a privacy policy that do not exist",
 		"where": "guest /register, /login",
-		"status": "Open",
-		"resolution": "ISS-0087: needs the owner's texts",
+		"status": "Fixed",
+		"resolution": "ISS-0087: /terms and /privacy, linked from sign-up and sign-in; a draft until the owner approves it",
 		"match": "^$"
 	},
 	{

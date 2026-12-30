@@ -20,6 +20,14 @@ export interface TransactionCriteria {
 	search?: string;
 }
 
+/** One kind of product in a report: how many were sold, for how much, and what was earned on them. */
+export interface TypeTotals {
+	type: string;
+	count: number;
+	amount: number;
+	profit: number;
+}
+
 /** What the agent's statistics add up: completed live sales, narrowed by kind, category and network. */
 export interface SalesFilter {
 	type?: string;
@@ -61,6 +69,8 @@ export interface TransactionRepository {
 		requestQuery: Record<string, unknown> | undefined,
 		showProfit: boolean
 	): PromiseLike<{ data: any[]; total: number }>;
+	/** what `pageOf` would list for these criteria, added up by kind of product, the largest amount first */
+	totalsByType(criteria: TransactionCriteria): PromiseLike<TypeTotals[]>;
 	periodTotals(
 		filter: SalesFilter,
 		field?: "amount" | "profit"

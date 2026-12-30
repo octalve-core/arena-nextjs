@@ -1,5 +1,7 @@
 import React, { useContext } from "react";
 import Dashboard from "../components/Dashboard";
+import StaffDashboard from "../components/Staff/dashboard";
+import { isEmployee } from "@/shared/staff";
 import { GlobalState } from "../store/Context";
 const icon1 = "/Assets/Group%20(4).png";
 const icon2 = "/Assets/Hands%20Give.png";
@@ -7,7 +9,7 @@ const icon3 = "/Assets/Group%20(3).png";
 const icon4 = "/Assets/Group%20(5).png";
 
 const MainDashboard = () => {
-	const { wallet, users, numberWithCommas, nairaSignNeutral } =
+	const { auth, wallet, users, numberWithCommas, nairaSignNeutral } =
 		useContext(GlobalState);
 	let usersArr = [
 		{
@@ -72,6 +74,7 @@ const MainDashboard = () => {
 		},
 	];
 
+	if (isEmployee(auth?.user)) return <StaffDashboard />;
 	return <Dashboard usersArr={usersArr} />;
 };
 

@@ -5,6 +5,7 @@ import { Link, useLocation, useNavigate, useParams } from "@/client/lib/router";
 import { GlobalState } from "../store/Context";
 const user = "/Assets/avatar3.png";
 import { Modal, ModalBody, ModalHeader } from "reactstrap";
+import { isEmployee, staffRoleLabel } from "@/shared/staff";
 
 const DefaultHeader = () => {
 	const { auth, stateName } = useContext(GlobalState);
@@ -40,9 +41,11 @@ const DefaultHeader = () => {
 					<div className="">
 						{param.pathname === "/dashboard" ? (
 							<small className="ms-2 text-uppercase fw-5">
-								{auth?.user?.privilege === "agent"
-									? "admin"
-									: auth?.user?.privilege}
+								{isEmployee(auth?.user)
+									? staffRoleLabel(auth?.user?.staffRole)
+									: auth?.user?.privilege === "agent"
+										? "admin"
+										: auth?.user?.privilege}
 							</small>
 						) : (
 							<h2 className="h3 ms-2 text-capitalize my-0 fontReduceBig Lexend">
@@ -68,7 +71,7 @@ const DefaultHeader = () => {
 					>
 						<img
 							src={auth?.user?.avatar?.url || user}
-							alt={`${auth?.user?.fullname} `}
+							alt="Your profile and settings"
 							style={{
 								height: "3.5rem",
 								width: "3.5rem",

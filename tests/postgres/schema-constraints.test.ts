@@ -185,6 +185,28 @@ describe("the first-run lock (SetupLock): whoever inserts it owns the setup", ()
 });
 
 describe("required fields (the Mongoose `required` options)", () => {
+	it("only an account that works for the site has a staff role, whichever way it is written", async () => {
+		expect(await code(insertUser({ staffRole: "support" }))).not.toBe("ok");
+		const staff = await insertUser({
+			privilege: "agent",
+			bvn: null,
+			staffRole: "support",
+		});
+		expect(staff.staffRole).toBe("support");
+		expect(
+			await code(insertUser({ privilege: "agent", bvn: null, staffRole: "" }))
+		).not.toBe("ok");
+		// an employee turned into a customer would keep the role: the database refuses that too
+		expect(
+			await code(
+				db.user.update({
+					where: { id: staff.id },
+					data: { privilege: "user", bvn: "22222222222" },
+				})
+			)
+		).not.toBe("ok");
+	});
+
 	it("a person needs a BVN unless they are an agent (the first agent has none)", async () => {
 		const refused = async (overrides: object) =>
 			expect(await code(insertUser({ bvn: null, ...overrides }))).not.toBe(

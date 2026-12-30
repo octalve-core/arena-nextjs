@@ -30,7 +30,7 @@ const tiles = sources(root).flatMap(file => {
 	const code = fs.readFileSync(file, "utf8").replace(/^\s*\/\/.*$/gm, "");
 	return [
 		...code.matchAll(
-			/linear-gradient\((?:[^()"`]|\([^()]*\))*\)(["`],\s*textColor: "#000")?/g
+			/linear-gradient\((?:[^()"`]|\([^()]*\))*\)(["`],\s*(?:textColor|color): "#000")?/g
 		),
 	].map(match => ({
 		where: `${path.relative(root, file)}: ${match[0]}`,

@@ -33,6 +33,7 @@ const SUB_PAGES = new Map<string, string[]>([
 			"find-transactions",
 			"manage-wallet",
 			"wallet-funding",
+			"approvals",
 		],
 	],
 ]);
@@ -48,6 +49,23 @@ export const pageNameFor = (
 		? `${page}/${id}`
 		: `${page}/[id]`;
 };
+
+/**
+ * Pages that say the same to everybody, signed in or not: they live under `guest/` and have no copy for the agent or
+ * the customer. (Somebody signed in who opened one was told it does not exist.)
+ */
+const FOR_EVERYONE = new Set(["terms", "privacy"]);
+
+/** The folder a page is taken from, for who is asking. */
+export const folderFor = (
+	pageName: string,
+	user?: { privilege?: string } | null
+): "agent" | "portal" | "guest" =>
+	!user || FOR_EVERYONE.has(pageName)
+		? "guest"
+		: user.privilege === "agent"
+			? "agent"
+			: "portal";
 
 /**
  * A page that exists only for signed-in people: somebody signed out is asked to sign in there, instead of being told

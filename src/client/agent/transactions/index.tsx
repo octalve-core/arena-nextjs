@@ -2,6 +2,7 @@ import React, { useContext, useState } from "react";
 import { Container } from "reactstrap";
 import TransactionsFolder, { TopFolder } from "../../components/Transactions";
 import { GlobalState } from "../../store/Context";
+import { isAdministrator } from "@/shared/staff";
 // import { Link } from "@/client/lib/router";
 
 const MainTransactions = () => {
@@ -12,7 +13,8 @@ const MainTransactions = () => {
 	return (
 		<div className="bg-white">
 			<Container>
-				{auth?.user?.privilege === "agent" && (
+				{/* an employee buys nothing, so has no transactions of their own */}
+				{isAdministrator(auth?.user) && (
 					<div className="btn-group w-100 py-3">
 						<button
 							className={`btn py-3 text-capitalize fw-bold ${

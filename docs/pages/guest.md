@@ -20,6 +20,8 @@ Rendered for visitors with no session. Source: `src/client/guest/`.
 | `/home-three`      | `src/client/guest/home-three`      |
 | `/home-two`        | `src/client/guest/home-two`        |
 | `/login`           | `src/client/guest/login`           |
+| `/privacy`         | `src/client/guest/privacy`         |
 | `/register`        | `src/client/guest/register`        |
 | `/services`        | `src/client/guest/services`        |
 | `/setup`           | `src/client/guest/setup`           |
+| `/terms`           | `src/client/guest/terms`           |
