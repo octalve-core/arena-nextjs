@@ -18,7 +18,7 @@ const MainDashboard = () => {
 					? numberWithCommas(Number(wallet?.balance?.available).toFixed(2))
 					: 0
 			}`,
-			color: "linear-gradient(90deg, #DE0DE2 16.14%, #0E102D 101.45%)",
+			color: "linear-gradient(90deg, #CC0CD0 16.14%, #0E102D 101.45%)",
 			link: "/wallets/my-wallet",
 			type: "amount",
 			icon: icon1,
@@ -28,14 +28,14 @@ const MainDashboard = () => {
 			number: notifications?.paginate?.total
 				? numberWithCommas(notifications?.paginate?.total)
 				: 0,
-			color: "linear-gradient(90deg, #F45F83 16.14%, #9E1A2A 101.45%)",
+			color: "linear-gradient(90deg, #C34C69 16.14%, #9E1A2A 101.45%)",
 			link: "/notifications",
 			icon: icon2,
 		},
 		{
 			name: "total products",
 			number: productArr?.length,
-			color: "linear-gradient(90.18deg, #3199B7 -52.19%, #144468 81.92%)",
+			color: "linear-gradient(90.18deg, #287E97 -52.19%, #144468 81.92%)",
 			link: "/products",
 			icon: icon3,
 		},
@@ -48,7 +48,7 @@ const MainDashboard = () => {
 						)
 					: 0
 			}`,
-			color: "linear-gradient(90.18deg, #84C7DB -52.19%, #377FB6 81.92%)",
+			color: "linear-gradient(90.18deg, #527B88 -52.19%, #357AAF 81.92%)",
 			link: "/transactions",
 			icon: icon4,
 		},

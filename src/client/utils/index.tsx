@@ -180,8 +180,8 @@ export const OtpComponent = ({
  * The box a table scrolls in on a phone (app.css, ISS-0078), reachable with the keyboard. For tables whose rows hold
  * nothing that takes focus.
  */
-export const TableScroll = ({ label, children }: any) => (
-	<div tabIndex={0} role="region" aria-label={label}>
+export const TableScroll = ({ label, className, children }: any) => (
+	<div tabIndex={0} role="region" aria-label={label} className={className}>
 		{children}
 	</div>
 );
