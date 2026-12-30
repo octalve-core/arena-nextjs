@@ -157,7 +157,8 @@ export async function agentRunsTheStaff(
 			);
 			const sale = page.getByRole("dialog", { name: "Transaction details" });
 			await wt.pause(1500);
-			await wt.click(sale.getByRole("button", { name: "Close" }));
+			// the cross and the button under the receipt are both called Close: the button
+			await wt.click(sale.getByRole("button", { name: "Close" }).last());
 			await expect(sale).toBeHidden();
 		}
 	);
