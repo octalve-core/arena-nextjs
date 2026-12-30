@@ -5,6 +5,7 @@ import {
 } from "../../lib/code-limits";
 import { log } from "../../lib/logger";
 import { isProtectedAccount, seesAllRecords } from "../../../shared/roles";
+import { isDisabledStaff, isEmployee } from "../../../shared/staff";
 import type { ApiRequest, ApiResponse } from "../../http/types";
 import bcrypt from "bcryptjs";
 import moment from "moment";
@@ -517,6 +518,15 @@ export const LoginUser = async (req: ApiRequest, res: ApiResponse) => {
 			);
 		}
 
+		// told only to somebody who knows the password
+		if (isDisabledStaff(userData))
+			return ErrorResponse(
+				res,
+				403,
+				"Your account has been disabled, please contact the administrator",
+				"login"
+			);
+
 		// If login success, create accesstoken
 		const accesstoken = createUserToken({
 			id: userData._id,
@@ -635,7 +645,9 @@ export const confirmEmail2 = async (req: ApiRequest, res: ApiResponse) => {
 
 		var otpCheck = await userRepository.findAwaitingActivation(otp);
 
-		if (!otpCheck) return ErrorResponse(res, 404, "Invalid otp", "otp");
+		// an invitation that was withdrawn before it was used: activating would switch the account back on
+		if (!otpCheck || isDisabledStaff(otpCheck))
+			return ErrorResponse(res, 404, "Invalid otp", "otp");
 		await wrongCodes.release(req.ip);
 
 		if (otpCheck?.privilege === "agent") {
@@ -2184,6 +2196,26 @@ export const resetActivities = async (req: ApiRequest, res: ApiResponse) => {
 
 		let findUser = await userRepository.findById(user);
 		if (!findUser) return ErrorResponse(res, 400, "User not found", "user");
+
+		// Whoever can change an account's e-mail and then have its password sent there owns the account. So nobody
+		// does this to somebody else who works for the site, and an employee does not change contact details.
+		if (
+			findUser?.privilege === "agent" &&
+			(isEmployee(req?.user) || String(findUser._id) !== String(req?.user?._id))
+		)
+			return ErrorResponse(
+				res,
+				403,
+				"This cannot be done to a staff account",
+				"user"
+			);
+		if (isEmployee(req?.user) && type?.toLowerCase() === "details")
+			return ErrorResponse(
+				res,
+				403,
+				"Only an administrator can change a customer's email or telephone",
+				"type"
+			);
 
 		let message = type;
 

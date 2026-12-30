@@ -6,18 +6,21 @@ const icon2 = "/Assets/%D0%A1oding.png";
 const icon3 = "/Assets/Money.png";
 import { GlobalState } from "../../store/Context";
 import { Link } from "@/client/lib/router";
+import { mayCall, mayOpen } from "@/shared/staff";
 
 const UsersMain = () => {
 	let {
+		auth,
 		setStateName,
 		users,
 		numberWithCommas,
 		nairaSignNeutral,
 		getAllUserTransactionAmount,
 	} = useContext(GlobalState);
+	const seesTotals = mayCall(auth?.user, "PUT /user/manage-users/all-users");
 	useEffect(() => {
 		setStateName("users");
-		getAllUserTransactionAmount();
+		if (seesTotals) getAllUserTransactionAmount();
 		// eslint-disable-next-line react-hooks/exhaustive-deps
 	}, []);
 	let usersArr = [
@@ -55,14 +58,16 @@ const UsersMain = () => {
 	return (
 		<div className="bg-white">
 			<Container>
-				<ThreeBoxBar list={usersArr} />
-				<Link
-					to={`/users/upgrade`}
-					style={{ borderRadius: "30px" }}
-					className="btn-primary1 text-capitalize py-3 px-4 px-lg-5 my-4 btn"
-				>
-					upgrade request
-				</Link>
+				<ThreeBoxBar list={seesTotals ? usersArr : usersArr.slice(0, 1)} />
+				{mayOpen(auth?.user, "users/upgrade") && (
+					<Link
+						to={`/users/upgrade`}
+						style={{ borderRadius: "30px" }}
+						className="btn-primary1 text-capitalize py-3 px-4 px-lg-5 my-4 btn"
+					>
+						upgrade request
+					</Link>
+				)}
 				<UserListOne />
 			</Container>
 		</div>

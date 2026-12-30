@@ -23,7 +23,8 @@ import { ErrorResponse, pagination } from "../../lib/api-helpers";
 import axios from "axios";
 import moment from "moment";
 import { hmacSha512, rawBodyOf, signatureValid } from "../../lib/webhook";
-import { dayRangeFor } from "../../lib/date-range";
+import { dayRangeFor, reportRange } from "../../lib/date-range";
+import { recordAction } from "../../services/activity-log";
 
 export const WebhookLink = async (req: ApiRequest, res: ApiResponse) => {
 	try {
@@ -353,6 +354,18 @@ export const deleteTransaction = async (req: ApiRequest, res: ApiResponse) => {
  * What to say after doing something to several transactions. Those that are settled, gone or still with the provider
  * are left alone, so say how many were done, and refuse when none was (ISS-0086).
  */
+/** Settling a pending purchase decides whether the customer is refunded, so the record says who decided. */
+const recordSettled = (
+	req: ApiRequest,
+	trans: any,
+	outcome: "validated" | "failed"
+) =>
+	recordAction(req, {
+		message: `${outcome} pending transaction ${trans?.item_id ?? ""} (${trans?.amount})`,
+		reference: trans?._id,
+		IdPath: "Transaction",
+	});
+
 const respondForSeveral = (
 	res: ApiResponse,
 	done: number,
@@ -491,6 +504,7 @@ export const failTransaction = async (req: ApiRequest, res: ApiResponse) => {
 				"status"
 			);
 
+		await recordSettled(req, findTrans, "failed");
 		res.json({
 			msg: `Transaction, ${findTrans?.description} failed successfully`,
 		});
@@ -540,8 +554,10 @@ export const failedMultipleTransaction = async (
 				if (
 					findTrans?.properties?.resData?.code === 400 &&
 					(await failPending(findTrans))
-				)
+				) {
 					done++;
+					await recordSettled(req, findTrans, "failed");
+				}
 			}
 		}
 
@@ -607,6 +623,7 @@ export const successTransaction = async (req: ApiRequest, res: ApiResponse) => {
 				"Transaction was not a pending transaction",
 				"status"
 			);
+		await recordSettled(req, findTrans, "validated");
 		res.json({
 			msg: `Transaction, ${findTrans?.description} validated successfully`,
 		});
@@ -648,8 +665,10 @@ export const successMultipleTransaction = async (
 			if (
 				findTrans?.properties?.resData?.code === 400 &&
 				(await confirmPending(findTrans))
-			)
+			) {
 				done++;
+				await recordSettled(req, findTrans, "validated");
+			}
 		}
 		respondForSeveral(
 			res,
@@ -660,6 +679,68 @@ export const successMultipleTransaction = async (
 		);
 	} catch (error) {
 		if (error instanceof ServiceError) return respondServiceError(res, error);
+		console.log(error.message);
+		return res.status(500).json({
+			error: [{ msg: `Server Error: ${error.message}`, param: "server" }],
+		});
+	}
+};
+
+/**
+ * What was sold in one day, month or year: the totals, the same split by kind of product, and the sales themselves a
+ * page at a time. A sale is a completed live purchase, as in every other statistic; the totals and the list are asked
+ * with one condition, so they always agree. The day is the one the purchase was made on, by the Nigerian clock.
+ */
+export const getSalesReport = async (req: ApiRequest, res: ApiResponse) => {
+	try {
+		if (req?.userDomain === "test")
+			return ErrorResponse(
+				res,
+				400,
+				"This service is not available for test channel",
+				"domain"
+			);
+		const errors = validationResult(req);
+		if (!errors.isEmpty())
+			return res.status(400).json({ error: errors.array() });
+
+		const { period, date, page = 1, limit = 10 } = req.query;
+		const range = reportRange(period, date);
+		if (!range)
+			return ErrorResponse(
+				res,
+				400,
+				"That is not a date in the calendar",
+				"date"
+			);
+
+		const sales: TransactionCriteria = {
+			domain: "live",
+			delivered: true,
+			since: range.from,
+			before: range.to,
+		};
+		const [byType, { data, total }] = await Promise.all([
+			transactionRepository.totalsByType(sales),
+			transactionRepository.pageOf(sales, { page, limit }, true),
+		]);
+		const sum = (field: "count" | "amount" | "profit") =>
+			Math.round(byType.reduce((all, row) => all + row[field], 0) * 100) / 100;
+
+		res.json({
+			data,
+			paginate: pagination(total, page, limit, data.length),
+			summary: {
+				period,
+				date,
+				...range,
+				count: sum("count"),
+				amount: sum("amount"),
+				profit: sum("profit"),
+				byType,
+			},
+		});
+	} catch (error) {
 		console.log(error.message);
 		return res.status(500).json({
 			error: [{ msg: `Server Error: ${error.message}`, param: "server" }],

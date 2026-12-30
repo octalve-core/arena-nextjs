@@ -29,3 +29,4 @@ One short file per decision that someone might later **reverse by mistake**, or 
 | [0014](0014-money-stays-on-mongodb-with-transactions-postgres-spike-result.md)              | The money flows stay on MongoDB and gain transactions; Postgres is not adopted now | Accepted |
 | [0015](0015-the-data-moves-from-mongodb-to-postgresql-in-stages-behind-the-repositories.md) | The data moves from MongoDB to PostgreSQL, in stages, behind the repositories      | Accepted |
 | [0016](0016-a-purchase-is-recorded-before-the-provider-is-asked.md)                         | A purchase is recorded before the provider is asked, and no answer means pending   | Proposed |
+| [0017](0017-what-staff-may-do-is-one-shared-table-and-anything-else-is-refused.md)          | What staff may do is one shared table, and anything not in it is refused           | Proposed |

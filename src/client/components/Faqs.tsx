@@ -1,5 +1,6 @@
 import React, { useContext, useEffect, useState } from "react";
 import { IconButton } from "./icon-button";
+import { mayCall } from "@/shared/staff";
 import { GlobalState } from "../store/Context";
 import { Container } from "reactstrap";
 import { ModalComponents } from "./DefaultHeader";
@@ -7,7 +8,10 @@ import { Buttons, EmptyComponent } from "../utils";
 import { BiEditAlt, BiTrashAlt } from "react-icons/bi";
 
 const MainFaqs = () => {
-	let { setStateName, auth, faqs, manageFaqs } = useContext(GlobalState),
+	const { auth } = useContext(GlobalState);
+	const mayEdit =
+		auth?.user?.privilege === "agent" && mayCall(auth?.user, "PUT /faqs/");
+	let { setStateName, faqs, manageFaqs } = useContext(GlobalState),
 		[isOpen, setIsOpen] = useState<any>(false),
 		[datum, setDatum] = useState<any>(null),
 		toggle = () => {
@@ -35,7 +39,7 @@ const MainFaqs = () => {
 		<>
 			<div className="bg-white aboutScreen">
 				<Container className="py-5">
-					{auth?.user?.privilege === "agent" && (
+					{mayEdit && (
 						<Buttons
 							title={"add faq"}
 							css="btn-primary1 text-capitalize py-3 px-4 px-lg-5"
@@ -54,7 +58,7 @@ const MainFaqs = () => {
 										<summary>{item?.summary}</summary>
 										<div className="d-flex flex-column">
 											<pre className="noScroll">{item?.details}</pre>
-											{auth?.user?.privilege === "agent" && (
+											{mayEdit && (
 												<div className="d-flex align-items-center ms-auto">
 													{loading !== item?._id && (
 														<>

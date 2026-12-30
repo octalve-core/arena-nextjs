@@ -36,6 +36,7 @@ import AirtimePinRoute from "../modules/airtime-pin/airtime-pin.routes";
 import FaqRoute from "../modules/faqs/faqs.routes";
 import DevRoute from "../modules/dev/dev.routes";
 import SetupRoute from "../modules/setup/setup.routes";
+import StaffRoute from "../modules/staff/staff.routes";
 
 export const API_BASE = "/api/v1";
 
@@ -73,6 +74,8 @@ export const mounts: Mount[] = [
 	{ prefix: "/education", limiter: apiLimiter, router: EducationRoute },
 	{ prefix: "/upgrade", limiter: apiLimiter, router: UpgradeRoute },
 	{ prefix: "/keys", limiter: apiLimiter, router: ApiKeyRoute },
+	// Administrators and employees (new in the port, ADR 0017).
+	{ prefix: "/staff", limiter: apiLimiter, router: StaffRoute },
 	// First-run setup (new in the port, ADR 0012).
 	{ prefix: "/setup", limiter: apiLimiterFive, router: SetupRoute },
 	// Dev tools (new in the port, ADR 0011): answers 404 unless the dev-tools gate is on.

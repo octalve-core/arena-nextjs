@@ -2,7 +2,12 @@ import React, { createContext, useState } from "react";
 import { numberWithCommas as sharedNumberWithCommas } from "@/shared/format";
 import { connect, useSelector } from "react-redux";
 import { BiHomeAlt } from "react-icons/bi";
-import { TbAdjustmentsHorizontal, TbUsers } from "react-icons/tb";
+import {
+	TbAdjustmentsHorizontal,
+	TbReportMoney,
+	TbShieldCheck,
+	TbUsers,
+} from "react-icons/tb";
 import { VscBellDot } from "react-icons/vsc";
 import { AiOutlineSwap } from "react-icons/ai";
 import {
@@ -218,7 +223,16 @@ const DataProvider = ({
 			url: "/controls",
 			icon: <TbAdjustmentsHorizontal className="icon" size={24} />,
 		},
-		// Administration and Reports are left out until their screens work (ISS-0073): they show made-up rows.
+		{
+			name: "Sales report",
+			url: "/reports",
+			icon: <TbReportMoney className="icon" size={24} />,
+		},
+		{
+			name: "Administration",
+			url: "/administration",
+			icon: <TbShieldCheck className="icon" size={24} />,
+		},
 		{
 			name: "Faqs",
 			url: "/faqs",

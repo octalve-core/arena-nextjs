@@ -3,9 +3,10 @@ import { Link, useParams } from "@/client/lib/router";
 import { Container } from "reactstrap";
 import { GlobalState } from "../../store/Context";
 import { MakeWallet } from "./manual";
+import { mayCall, mayOpen } from "@/shared/staff";
 
 const ManageWallet = () => {
-	let { setStateName } = useContext(GlobalState);
+	let { auth, setStateName } = useContext(GlobalState);
 	useEffect(() => {
 		setStateName("Manage Wallet");
 		// eslint-disable-next-line react-hooks/exhaustive-deps
@@ -88,7 +89,18 @@ const ManageWallet = () => {
 				link: `/${params?.page}/wallet-funding`,
 				color: "linear-gradient(96.86deg, #F2E553 18.88%, #FF9900 125.77%)",
 			},
-		],
+			{
+				type: "link",
+				name: "Funding approvals",
+				link: `/${params?.page}/approvals`,
+				color: "linear-gradient(90.18deg, #4D8223 -52.19%, #0F5A16 81.92%)",
+				textColor: "white",
+			},
+		].filter(tile =>
+			tile.type === "link"
+				? mayOpen(auth?.user, tile.link.slice(1))
+				: mayCall(auth?.user, "POST /wallet/manage-wallet-debit-user")
+		),
 		[isOpen, setIsOpen] = useState<any>(false),
 		toggle = () => {
 			setIsOpen(!isOpen);

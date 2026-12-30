@@ -7,9 +7,11 @@ const user = "/Assets/avatar3.png";
 import { Buttons } from "../../../utils";
 import { ModalComponents } from "../../../components";
 import { customerTitle } from "../../../lib/person";
+import { isEmployee, mayCall } from "@/shared/staff";
 
 const UserProfile = () => {
 	const {
+			auth,
 			users,
 			numberWithCommas,
 			setStateName,
@@ -110,88 +112,92 @@ const UserProfile = () => {
 							</div>
 						</div>
 					</div>
-					<div className="row g-3 py-4 mx-0 align-items-center">
-						<div className="col-6 col-lg-3 px-2">
-							<Buttons
-								loading={loading === "password"}
-								onClick={async e => {
-									e.preventDefault();
-									setLoading("password");
-									await manageUserActiveness(
-										state._id,
-										"password",
-										null,
-										null,
-										data
-									);
-									setLoading("");
-								}}
-								width="auto"
-								css="btn-primary1 text-capitalize py-3 px-md-5"
-								title={"reset password"}
-							/>
+					{mayCall(auth?.user, "PATCH /user/manage-users/:user") && (
+						<div className="row g-3 py-4 mx-0 align-items-center">
+							<div className="col-6 col-lg-3 px-2">
+								<Buttons
+									loading={loading === "password"}
+									onClick={async e => {
+										e.preventDefault();
+										setLoading("password");
+										await manageUserActiveness(
+											state._id,
+											"password",
+											null,
+											null,
+											data
+										);
+										setLoading("");
+									}}
+									width="auto"
+									css="btn-primary1 text-capitalize py-3 px-md-5"
+									title={"reset password"}
+								/>
+							</div>
+							<div className="col-6 col-lg-3 px-2">
+								<Buttons
+									loading={loading === "wallet"}
+									onClick={async e => {
+										e.preventDefault();
+										setLoading("wallet");
+										await manageUserActiveness(
+											state._id,
+											"wallet",
+											null,
+											null,
+											data
+										);
+										setLoading("");
+									}}
+									width="auto"
+									css="btn-primary1 text-capitalize py-3 px-md-5"
+									title={"reset wallet pin"}
+								/>
+							</div>
+							<div className="col-6 col-lg-3 px-2">
+								<Buttons
+									loading={loading === "login"}
+									onClick={async e => {
+										e.preventDefault();
+										setLoading("login");
+										await manageUserActiveness(
+											state._id,
+											"login",
+											null,
+											null,
+											data
+										);
+										setLoading("");
+									}}
+									width="auto"
+									css="btn-primary1 text-capitalize py-3 px-md-5"
+									title={"reset login deactivation"}
+								/>
+							</div>
+							{!isEmployee(auth?.user) && (
+								<div className="col-6 col-lg-3 px-2">
+									<Buttons
+										onClick={async e => setIsOpen(true)}
+										// onClick={async e => {
+										// 	e.preventDefault();
+										// 	setLoading("login");
+										// 	await manageUserActiveness(
+										// 		state._id,
+										// 		"login",
+										// 		null,
+										// 		null,
+										// 		data
+										// 	);
+										// 	setLoading("");
+										// }}
+										width="auto"
+										css="btn-primary1 text-capitalize py-3 px-md-5"
+										title={"Change Email/Telephone"}
+									/>
+								</div>
+							)}
 						</div>
-						<div className="col-6 col-lg-3 px-2">
-							<Buttons
-								loading={loading === "wallet"}
-								onClick={async e => {
-									e.preventDefault();
-									setLoading("wallet");
-									await manageUserActiveness(
-										state._id,
-										"wallet",
-										null,
-										null,
-										data
-									);
-									setLoading("");
-								}}
-								width="auto"
-								css="btn-primary1 text-capitalize py-3 px-md-5"
-								title={"reset wallet pin"}
-							/>
-						</div>
-						<div className="col-6 col-lg-3 px-2">
-							<Buttons
-								loading={loading === "login"}
-								onClick={async e => {
-									e.preventDefault();
-									setLoading("login");
-									await manageUserActiveness(
-										state._id,
-										"login",
-										null,
-										null,
-										data
-									);
-									setLoading("");
-								}}
-								width="auto"
-								css="btn-primary1 text-capitalize py-3 px-md-5"
-								title={"reset login deactivation"}
-							/>
-						</div>
-						<div className="col-6 col-lg-3 px-2">
-							<Buttons
-								onClick={async e => setIsOpen(true)}
-								// onClick={async e => {
-								// 	e.preventDefault();
-								// 	setLoading("login");
-								// 	await manageUserActiveness(
-								// 		state._id,
-								// 		"login",
-								// 		null,
-								// 		null,
-								// 		data
-								// 	);
-								// 	setLoading("");
-								// }}
-								width="auto"
-								css="btn-primary1 text-capitalize py-3 px-md-5"
-								title={"Change Email/Telephone"}
-							/>
-						</div>
-					</div>
+					)}
 					<div
 						className="rounded20 text-white p-4 my-3"
 						style={{

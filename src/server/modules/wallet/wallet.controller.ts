@@ -26,6 +26,7 @@ import {
 	settleFunding,
 } from "./funding.service";
 import { serialPrefix } from "../../lib/brand";
+import { recordAction } from "../../services/activity-log";
 import { requireService } from "../../services/purchase.service";
 import { purchaseContextOf } from "../../lib/request-context";
 import { ServiceError, respondServiceError } from "../../lib/service-error";
@@ -798,6 +799,11 @@ export const updateManualApproval = async (
 		if (!isValidObjectId(id))
 			return ErrorResponse(res, 400, "Invalid update id", "id");
 		const { held, detailed } = await resolvePending(id, !!decline);
+		await recordAction(req, {
+			message: `${decline ? "declined" : "approved"} pending ${held?.type} funding of ${held?.amount}`,
+			reference: id,
+			IdPath: "PendingHistory",
+		});
 		// the bonus on a payment held for being over the card limit waits for the approval, and is paid with it
 		if (held?.data?.heldOverLimit)
 			await payReferralAfterFunding(

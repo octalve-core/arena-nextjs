@@ -442,6 +442,36 @@ export function transactionRepositoryContract(world: () => TransactionWorld) {
 		});
 	});
 
+	describe("totals by kind of product", () => {
+		it("adds up exactly what the list with the same criteria shows, largest amount first", async () => {
+			const user = await w().newUser();
+			const at = "2026-12-30T10:00:00.000Z";
+			const sold = { status: true, domain: "live" };
+			await sale(user, at, 10.1, { ...sold, type: "data", profit: 1 });
+			await sale(user, at, 10.2, { ...sold, type: "data", profit: 0.5 });
+			await sale(user, at, 900, { ...sold, type: "cables", profit: 9 });
+			await sale(user, at, 50, { ...sold, type: "cables", code: 400 });
+			await sale(user, "2026-12-31T10:00:00.000Z", 70, {
+				...sold,
+				type: "data",
+			});
+			const criteria = {
+				domain: "live",
+				delivered: true,
+				since: "2026-12-29T23:00:00.000Z",
+				before: "2026-12-30T23:00:00.000Z",
+			};
+			const rows = await repo().totalsByType(criteria);
+			expect(rows).toEqual([
+				{ type: "cables", count: 1, amount: 900, profit: 9 },
+				{ type: "data", count: 2, amount: 20.3, profit: 1.5 },
+			]);
+			expect((await repo().pageOf(criteria, {}, true)).total).toBe(
+				rows.reduce((all, row) => all + row.count, 0)
+			);
+		});
+	});
+
 	describe("serial numbers", () => {
 		it("the next one follows the highest in the scope, for that person and kind only", async () => {
 			const ada = await w().newUser();

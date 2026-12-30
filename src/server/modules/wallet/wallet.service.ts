@@ -5,6 +5,7 @@ import { ServiceError } from "../../lib/service-error";
 import { checkWalletPin } from "../../lib/wallet-pin";
 import { inTransaction } from "../../lib/transaction";
 import type { ActorContext } from "../../services/context";
+import { isEmployee } from "../../../shared/staff";
 import { bonusRepository } from "../../repositories/bonus.repository";
 import { pendingHistoryRepository } from "../../repositories/pending-history.repository";
 import { userRepository } from "../../repositories/user.repository";
@@ -175,7 +176,11 @@ export async function giveBonus(
 				},
 			]);
 		users = await userRepository.findByPrivilege(input.category);
-	} else users = await userRepository.findByPrivilege();
+	} else
+		// a bonus for everybody is for the customers and the site's own account, not for the employees
+		users = (await userRepository.findByPrivilege()).filter(
+			person => !isEmployee(person)
+		);
 
 	const given: { user: unknown; history?: unknown }[] = [];
 	try {

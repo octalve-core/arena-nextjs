@@ -17,6 +17,7 @@ import { NetworkList2 } from "../Products/airtime";
 import { MainPaginate } from "../Pagination";
 import { rowPress } from "@/client/lib/pressable";
 import { RowButton } from "../row-button";
+import { isEmployee, mayCall, mayOpen } from "@/shared/staff";
 
 const TransactionsFolder = ({ active = 0, subActive = 0 }: any) => {
 	return (
@@ -157,15 +158,17 @@ export const SubTransactionsFolder = ({ subActive = 0, active = 0 }: any) => {
 	return (
 		<>
 			<div className="d-flex justify-content-between align-items-center my-4">
-				{page === "transactions" && auth?.user?.privilege === "agent" && (
-					<Link
-						to={`/transactions/add`}
-						style={{ borderRadius: "30px" }}
-						className="btn-primary1 text-capitalize py-3 px-4 px-lg-5 btn"
-					>
-						manual debit
-					</Link>
-				)}
+				{page === "transactions" &&
+					auth?.user?.privilege === "agent" &&
+					mayOpen(auth?.user, "transactions/add") && (
+						<Link
+							to={`/transactions/add`}
+							style={{ borderRadius: "30px" }}
+							className="btn-primary1 text-capitalize py-3 px-4 px-lg-5 btn"
+						>
+							manual debit
+						</Link>
+					)}
 				{page === "transactions" && (
 					<Buttons
 						title={"filter"}
@@ -466,8 +469,9 @@ export const TransactionDetails = ({
 					<PDFMode thisData={thisData} setThisData={setThisData} />
 					{auth?.user?.privilege === "agent" && (
 						<div className="py-2 btn-group">
-							{thisData?.properties?.resData?.code === 300 ||
-							!thisData?.properties?.resData ? (
+							{mayCall(auth?.user, "PUT /transactions/:id/mark-delete") &&
+							(thisData?.properties?.resData?.code === 300 ||
+								!thisData?.properties?.resData) ? (
 								<Buttons
 									title={"delete transaction"}
 									css="btn btn-danger-2 btn-danger2 py-2 py-md-3 text-capitalize Lexend d-block"
@@ -488,7 +492,8 @@ export const TransactionDetails = ({
 									}}
 								/>
 							) : null}
-							{thisData?.properties?.resData?.code === 400 ? (
+							{mayCall(auth?.user, "PUT /transactions/:id/mark-success") &&
+							thisData?.properties?.resData?.code === 400 ? (
 								<>
 									<Buttons
 										title={"fail transaction"}
@@ -914,6 +919,10 @@ export const TransactionsData = ({
 		[isChecked, setIsChecked] = useState<any>([]),
 		{ page } = useParams(),
 		[loading, setLoading] = useState<any>(false);
+	// ticking a row is only for doing something with it
+	const maySettle =
+		auth?.user?.privilege === "agent" &&
+		mayCall(auth?.user, "PUT /transactions/mark-success");
 	useEffect(() => {
 		if (state) setIsChecked(state?.filter(item => item?.isCheckedFE));
 	}, [state]);
@@ -923,23 +932,25 @@ export const TransactionsData = ({
 		<div className="py-5">
 			{page !== "dashboard" && isChecked?.length > 0 && (
 				<div className="py-2 btn-group">
-					<Buttons
-						title={"delete selected"}
-						css="btn btn-danger-2 btn-danger2 py-2 py-md-3 text-capitalize Lexend"
-						width={"auto"}
-						loading={loading === "mark-delete"}
-						onClick={async () => {
-							setLoading("mark-delete");
-							await manageTransaction(
-								isChecked,
-								type,
-								criteria,
-								"multiple",
-								"mark-delete"
-							);
-							setLoading("");
-						}}
-					/>
+					{mayCall(auth?.user, "PUT /transactions/mark-delete") && (
+						<Buttons
+							title={"delete selected"}
+							css="btn btn-danger-2 btn-danger2 py-2 py-md-3 text-capitalize Lexend"
+							width={"auto"}
+							loading={loading === "mark-delete"}
+							onClick={async () => {
+								setLoading("mark-delete");
+								await manageTransaction(
+									isChecked,
+									type,
+									criteria,
+									"multiple",
+									"mark-delete"
+								);
+								setLoading("");
+							}}
+						/>
+					)}
 					<Buttons
 						title={"fail selected"}
 						css="btn btn-primary1 py-2 py-md-3 text-capitalize Lexend mx-md-3"
@@ -1034,7 +1045,7 @@ export const TransactionsData = ({
 								<span className="fontInherit">
 									{page !== "dashboard" && (
 										<>
-											{auth?.user?.privilege === "agent" && !it?.status && (
+											{maySettle && !it?.status && (
 												<input
 													type={"checkbox"}
 													className="form-control form-check-input myCursor"
@@ -1162,6 +1173,7 @@ export default TransactionsFolder;
 
 export const TopFolder = ({ active = 0, subActive, setSubActive }: any) => {
 	let {
+		auth,
 		setStateName,
 		wallet,
 		numberWithCommas,
@@ -1266,7 +1278,10 @@ export const TopFolder = ({ active = 0, subActive, setSubActive }: any) => {
 
 	return (
 		<ThreeBoxBar
-			list={active === 1 ? usersArr2 : usersArr}
+			// the totals come with the wallet, which an employee does not have: the tiles then only pick the list
+			list={(active === 1 ? usersArr2 : usersArr).map(tile =>
+				isEmployee(auth?.user) ? { ...tile, number: null } : tile
+			)}
 			subActive={subActive}
 			setSubActive={setSubActive}
 		/>

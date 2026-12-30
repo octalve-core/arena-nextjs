@@ -9,6 +9,7 @@ import { Buttons } from "../utils";
 import { ModalComponents } from "./DefaultHeader";
 import { useParams } from "@/client/lib/router";
 import axios from "axios";
+import { isAdministrator, isEmployee, staffRoleLabel } from "@/shared/staff";
 
 const MainSettings = () => {
 	const { auth, updateUser, setStateName } = useContext(GlobalState);
@@ -91,7 +92,7 @@ const MainSettings = () => {
 							>
 								profile
 							</button>
-							{auth?.user?.privilege === "agent" && (
+							{isAdministrator(auth?.user) && (
 								<>
 									<button
 										onClick={() => setActive(1)}
@@ -132,9 +133,11 @@ const MainSettings = () => {
 								{auth?.user?.firstName} {auth?.user?.lastName}
 							</h4>
 							<small className="text-uppercase">
-								{auth?.user?.privilege === "agent"
-									? "admin"
-									: auth?.user?.privilege}
+								{isEmployee(auth?.user)
+									? staffRoleLabel(auth?.user?.staffRole)
+									: auth?.user?.privilege === "agent"
+										? "admin"
+										: auth?.user?.privilege}
 							</small>
 						</div>
 					</div>
@@ -307,8 +310,13 @@ const ProfileSetup = ({
 						)}
 				</div>
 			)}
-			<WalletPinBox />
-			<BVNAddForm />
+			{/* an employee has no wallet to pay from (ADR 0017) */}
+			{!isEmployee(auth?.user) && (
+				<>
+					<WalletPinBox />
+					<BVNAddForm />
+				</>
+			)}
 			<PasswordBox />
 			<BecomeAgent isOpen={isRequest} back={closeRequest} />
 		</>

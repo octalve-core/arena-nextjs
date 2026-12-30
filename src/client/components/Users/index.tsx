@@ -13,6 +13,7 @@ import LoadMore, { BottomTab } from "../LoadMore";
 import { downloadExcel } from "react-export-table-to-excel";
 import { MakeBonus } from "../../agent/controls/bonus";
 import { MainPaginate, MainRanger } from "../Transactions";
+import { mayCall, mayOpen } from "@/shared/staff";
 
 const Users = () => {
 	return <div>Users</div>;
@@ -63,7 +64,7 @@ export const ThreeBoxBar = ({ list, subActive, setSubActive }: any) => (
 );
 
 export const UserListOne = () => {
-	const { users, numberWithCommas, loadAllUser, getReload, nairaSign } =
+	const { auth, users, numberWithCommas, loadAllUser, getReload, nairaSign } =
 		useContext(GlobalState);
 	let [data, setData] = useState<any>(null),
 		[isOpen, setIsOpen] = useState<any>(false),
@@ -183,22 +184,40 @@ export const UserListOne = () => {
 			name: "notification",
 			type: "button",
 			link: `notification`,
+			allowed: mayCall(auth?.user, "POST /notification/"),
 		},
 		{
 			name: "give bonus",
 			type: "button",
 			link: `bonus`,
+			allowed: mayCall(auth?.user, "POST /wallet/manage-bonus"),
 		},
-		{ name: "disable user", type: "button", link: `disable` },
-		{ name: "switch privilege", type: "button", link: `switch` },
+		{
+			name: "disable user",
+			type: "button",
+			link: `disable`,
+			allowed: mayCall(auth?.user, "POST /user/manage-users/:user"),
+		},
+		{
+			name: "switch privilege",
+			type: "button",
+			link: `switch`,
+			allowed: mayCall(auth?.user, "PUT /user/manage-users/:user"),
+		},
 		{
 			name: "add transaction",
 			type: "link",
 			link: `/transactions/add`,
 			case: "transaction",
+			allowed: mayOpen(auth?.user, "transactions/add"),
 		},
-		{ name: "delete user", type: "button", link: `delete` },
-	];
+		{
+			name: "delete user",
+			type: "button",
+			link: `delete`,
+			allowed: mayCall(auth?.user, "DELETE /user/manage-users/:user"),
+		},
+	].filter(action => action.allowed !== false);
 
 	let handleDownloadExcel = () => {
 		setDown(true);

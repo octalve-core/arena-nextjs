@@ -9,9 +9,10 @@ import moment from "moment";
 import LoadMore, { BottomTab } from "./LoadMore";
 import { BiTrashAlt } from "react-icons/bi";
 import { MainPaginate, MainRanger } from "./Transactions";
+import { mayCall, mayDo } from "@/shared/staff";
 
 const Notification = () => {
-	const { notifications, getNotify } = useContext(GlobalState);
+	const { auth, notifications, getNotify } = useContext(GlobalState);
 
 	let [active, setActive] = useState<any>(0),
 		btnTab = ["incoming", "outgoing"],
@@ -49,13 +50,15 @@ const Notification = () => {
 	return (
 		<div className="py-4 bg-white aboutScreen">
 			<Container className="py-5">
-				<Buttons
-					title={"send notification"}
-					css="btn-primary1 text-capitalize py-3 px-4 px-lg-5 mb-3"
-					width={"w-25 w25"}
-					onClick={toggle}
-					style={{ borderRadius: "30px" }}
-				/>
+				{mayDo(auth?.user, "notify-everyone") && (
+					<Buttons
+						title={"send notification"}
+						css="btn-primary1 text-capitalize py-3 px-4 px-lg-5 mb-3"
+						width={"w-25 w25"}
+						onClick={toggle}
+						style={{ borderRadius: "30px" }}
+					/>
+				)}
 				<div className="btn-group w-100">
 					{btnTab?.map((item, i) => (
 						<button
@@ -183,8 +186,11 @@ const NotificationList = ({ state, active }: any) => {
 								</small>
 								<p>{item?.message}</p>
 								<div className="d-flex align-items-center">
-									{item?.user?._id === auth?.user?._id ||
-									["agent", "superadmin"]?.includes(auth?.user?.privilege) ? (
+									{mayCall(auth?.user, "DELETE /notification/:id") &&
+									(item?.user?._id === auth?.user?._id ||
+										["agent", "superadmin"]?.includes(
+											auth?.user?.privilege
+										)) ? (
 										<IconButton
 											label="Delete notification"
 											onClick={() => {
@@ -195,17 +201,19 @@ const NotificationList = ({ state, active }: any) => {
 											<BiTrashAlt size={20} aria-hidden="true" />
 										</IconButton>
 									) : null}
-									{active === 0 && item?.title === "notification" && (
-										<button
-											onClick={() => {
-												setIsUser(item?.user?._id);
-												setIsReply(item?._id);
-											}}
-											className="btn btn-light text-capitalize d-block ms-auto"
-										>
-											notify
-										</button>
-									)}
+									{active === 0 &&
+										item?.title === "notification" &&
+										mayCall(auth?.user, "POST /notification/") && (
+											<button
+												onClick={() => {
+													setIsUser(item?.user?._id);
+													setIsReply(item?._id);
+												}}
+												className="btn btn-light text-capitalize d-block ms-auto"
+											>
+												notify
+											</button>
+										)}
 								</div>
 							</div>
 						</div>

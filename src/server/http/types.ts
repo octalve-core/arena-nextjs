@@ -23,6 +23,8 @@ export interface ApiRequest {
 	baseUrl: string;
 	/** Path inside the mounted router, e.g. `/manage-paystack` */
 	path: string;
+	/** The route that matched, as registered in the router, e.g. `/manage-users/:user` */
+	routePath?: string;
 	originalUrl: string;
 	ip: string;
 	body: any;

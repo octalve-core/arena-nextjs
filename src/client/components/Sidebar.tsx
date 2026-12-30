@@ -9,6 +9,7 @@ import { FaCircle, FaBars } from "react-icons/fa";
 import { GiThreeFriends } from "react-icons/gi";
 import { ModalComponents } from "./DefaultHeader";
 import { useIdleTimer } from "react-idle-timer";
+import { mayOpen } from "@/shared/staff";
 const dataarena = "/Assets/dataarena.png";
 
 export let CapitalizeFirst = (text?) => {
@@ -136,7 +137,10 @@ const Sidebar = () => {
 				<div className="menu-bar">
 					<div className="menu">
 						<ul className="menu-links list-unstyled">
-							{sidebarState?.map((item, i) => menuList(item, i))}
+							{sidebarState
+								// an employee's menu has only what their role opens (ADR 0017)
+								?.filter(item => mayOpen(auth?.user, item?.url?.slice(1)))
+								.map((item, i) => menuList(item, i))}
 							{["Cebizpay", "Teetop Digital"]?.includes(
 								process.env.NEXT_PUBLIC_AGENT_NAME
 							) && (
@@ -168,17 +172,19 @@ const Sidebar = () => {
 						</ul>
 					</div>
 					<ul className="bottom-content list-unstyled mb-0 !text-[#FFC107]">
-						<li
-							title="Refer a friend"
-							className={`nav-link tw-rounded-lg ${
-								location.pathname.includes("/referral") ? "headerActive" : ""
-							}`}
-						>
-							<Link onClick={toggleClose} to="/wallets/referral">
-								<GiThreeFriends className="icon" size={24} />
-								<span className="text nav-text">Refer a friend</span>
-							</Link>
-						</li>
+						{mayOpen(auth?.user, "wallets/referral") && (
+							<li
+								title="Refer a friend"
+								className={`nav-link tw-rounded-lg ${
+									location.pathname.includes("/referral") ? "headerActive" : ""
+								}`}
+							>
+								<Link onClick={toggleClose} to="/wallets/referral">
+									<GiThreeFriends className="icon" size={24} />
+									<span className="text nav-text">Refer a friend</span>
+								</Link>
+							</li>
+						)}
 						<li
 							title="Settings"
 							className={`nav-link ${

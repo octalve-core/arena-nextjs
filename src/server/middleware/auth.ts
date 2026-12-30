@@ -8,6 +8,7 @@ import { apiKeyRepository } from "../repositories/api-key.repository";
 import { jwtTokenRepository } from "../repositories/jwt-token.repository";
 import { loginAttemptRepository } from "../repositories/login-attempt.repository";
 import { userRepository } from "../repositories/user.repository";
+import { staffRefusal } from "./staff-access";
 import moment from "moment";
 import DeviceDetector from "node-device-detector";
 import ClientHints from "node-device-detector/client-hints.js";
@@ -146,6 +147,10 @@ export const UserAuth = async (
 				"Unauthorized User, Please verify your email to continue...",
 				"email"
 			);
+
+		// both ways in (a session, an API key) have met here: what an employee may do, and a disabled account
+		const refusal = staffRefusal(req, userFind, tokenAuth);
+		if (refusal) return ErrorResponse(res, 403, refusal, "role");
 
 		const detector = new DeviceDetector({
 			clientIndexes: true,

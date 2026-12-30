@@ -173,6 +173,8 @@ export class Router {
 			const match = layer.regex.exec(req.path);
 			if (!match) continue;
 
+			// as registered, so that a rule about a route can name it (staff-access.ts)
+			req.routePath = layer.path;
 			req.params = {};
 			layer.keys.forEach((key, i) => {
 				try {

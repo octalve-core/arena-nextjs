@@ -33,6 +33,7 @@ export const pageRegistry: Record<
 	"agent/users/upgrade": () => import("../agent/users/upgrade"),
 	"agent/users/wallet/[id]": () => import("../agent/users/wallet/[id]"),
 	"agent/wallets": () => import("../agent/wallets/index"),
+	"agent/wallets/approvals": () => import("../agent/wallets/approvals"),
 	"agent/wallets/bonus": () => import("../agent/wallets/bonus"),
 	"agent/wallets/bonus-data": () => import("../agent/wallets/bonus-data"),
 	"agent/wallets/commissions": () => import("../agent/wallets/commissions"),

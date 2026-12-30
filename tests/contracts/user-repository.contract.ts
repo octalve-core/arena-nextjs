@@ -210,6 +210,35 @@ export function userRepositoryContract(world: () => UserWorld) {
 			expect(login.password).toBeUndefined();
 		});
 
+		it("a staff role is in the session and the profile, and null takes it away again", async () => {
+			const staff = await id({
+				privilege: "agent",
+				bvn: undefined,
+				staffRole: "finance",
+			});
+			expect((await repo().findForSession(staff)).staffRole).toBe("finance");
+			expect((await repo().findProfile(staff)).staffRole).toBe("finance");
+			expect((await repo().setStaffRole(staff, "support")).staffRole).toBe(
+				"support"
+			);
+			const after = await repo().setStaffRole(staff, null);
+			expect(after.staffRole ?? null).toBeNull();
+			expect((await repo().findForSession(staff)).staffRole).toBeUndefined();
+		});
+
+		it("a person cannot give themselves a staff role with their profile", async () => {
+			const staff = await id({
+				privilege: "agent",
+				bvn: undefined,
+				staffRole: "support",
+			});
+			await repo().updateProfile(staff, { bio: "hi", staffRole: null });
+			expect(await repo().findById(staff)).toMatchObject({
+				bio: "hi",
+				staffRole: "support",
+			});
+		});
+
 		it("the agent's views of a person leave out the hash, the code and the BVN, and show the wallet without its PIN", async () => {
 			const user = await id();
 			const wallet = await w().newWallet(user, "W-1");

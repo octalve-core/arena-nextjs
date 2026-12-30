@@ -9,6 +9,7 @@ import {
 	findTransactionsStat,
 	getDataTransactions,
 	getDataTransactionsStat,
+	getSalesReport,
 	getTransactions,
 	getTransactionsStat,
 	manageTransactionWebhook,
@@ -76,6 +77,27 @@ router
 	.route("/data")
 	.get(UserAuth, UserAgentAuth, getDataTransactions)
 	.patch(UserAuth, UserAgentAuth, getDataTransactionsStat);
+
+router
+	.route("/sales-report")
+	.get(
+		UserAuth,
+		UserAgentAuth,
+		[
+			query("period", "Choose day, month or year")
+				.isString()
+				.bail()
+				.isIn(["day", "month", "year"]),
+			query("date", "A date is required").isString().bail().notEmpty(),
+			query("page", "Page must be a number from 1")
+				.optional()
+				.isInt({ min: 1, max: 1_000_000 }),
+			query("limit", "Limit must be a number from 1 to 100")
+				.optional()
+				.isInt({ min: 1, max: 100 }),
+		],
+		getSalesReport
+	);
 
 router
 	.route("/manage-transactions")
