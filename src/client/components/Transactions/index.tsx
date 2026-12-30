@@ -913,7 +913,9 @@ export const TransactionsData = ({
 			useContext(GlobalState),
 		[isChecked, setIsChecked] = useState<any>([]),
 		{ page } = useParams(),
-		[loading, setLoading] = useState<any>(false);
+		[loading, setLoading] = useState<any>(false),
+		// the rows the confirmation is about, kept while it is open
+		[toDelete, setToDelete] = useState<any>(null);
 	useEffect(() => {
 		if (state) setIsChecked(state?.filter(item => item?.isCheckedFE));
 	}, [state]);
@@ -927,18 +929,7 @@ export const TransactionsData = ({
 						title={"delete selected"}
 						css="btn btn-danger-2 btn-danger2 py-2 py-md-3 text-capitalize Lexend"
 						width={"auto"}
-						loading={loading === "mark-delete"}
-						onClick={async () => {
-							setLoading("mark-delete");
-							await manageTransaction(
-								isChecked,
-								type,
-								criteria,
-								"multiple",
-								"mark-delete"
-							);
-							setLoading("");
-						}}
+						onClick={() => setToDelete(isChecked)}
 					/>
 					<Buttons
 						title={"fail selected"}
@@ -976,6 +967,44 @@ export const TransactionsData = ({
 					/>
 				</div>
 			)}
+			<ModalComponents
+				isOpen={Boolean(toDelete)}
+				toggle={() => setToDelete(null)}
+				title={`Delete ${toDelete?.length === 1 ? "1 transaction" : `${toDelete?.length} transactions`}?`}
+			>
+				<p>
+					This cannot be undone. A delivered transaction is kept. One that was
+					charged and never confirmed is refunded.
+				</p>
+				<div className="d-flex justify-content-end py-2">
+					<button
+						type="button"
+						className="btn btn-outline-primary1 py-2 py-md-3 me-2 Lexend"
+						onClick={() => setToDelete(null)}
+					>
+						Cancel
+					</button>
+					<Buttons
+						title={"delete"}
+						css="btn btn-danger-2 btn-danger2 py-2 py-md-3 text-capitalize Lexend"
+						width={"auto"}
+						loading={loading === "mark-delete"}
+						onClick={async () => {
+							setLoading("mark-delete");
+							// the dialog closes only when the action worked, so a refusal stays on screen with its message
+							const done = await manageTransaction(
+								toDelete,
+								type,
+								criteria,
+								"multiple",
+								"mark-delete"
+							);
+							setLoading("");
+							if (done) setToDelete(null);
+						}}
+					/>
+				</div>
+			</ModalComponents>
 			<TableScroll label="Transactions">
 				<div className="row mx-0 py-3 bland">
 					<div className="col textTrunc my-auto text-uppercase fontReduce2 fw-bold Lexend">
@@ -1186,8 +1215,7 @@ export const TopFolder = ({ active = 0, subActive, setSubActive }: any) => {
 						)
 					: 0
 			}`,
-			color:
-				"linear-gradient(90deg, rgba(228, 51, 105, 0.7) 16.14%, rgba(194, 14, 25, 0.7) 101.45%)",
+			color: "linear-gradient(90deg, #B55673 16.14%, #C24F56 101.45%)",
 		},
 		{
 			icon: icon3,
@@ -1213,7 +1241,7 @@ export const TopFolder = ({ active = 0, subActive, setSubActive }: any) => {
 						)
 					: 0
 			}`,
-			color: "linear-gradient(90.18deg, #84C7DB -52.19%, #377FB6 81.92%)",
+			color: "linear-gradient(90.18deg, #527B88 -52.19%, #357AAF 81.92%)",
 		},
 	];
 	let usersArr2 = [
@@ -1229,8 +1257,7 @@ export const TopFolder = ({ active = 0, subActive, setSubActive }: any) => {
 						)
 					: 0
 			}`,
-			color:
-				"linear-gradient(90deg, rgba(228, 51, 105, 0.7) 16.14%, rgba(194, 14, 25, 0.7) 101.45%)",
+			color: "linear-gradient(90deg, #B55673 16.14%, #C24F56 101.45%)",
 		},
 		{
 			icon: icon3,
@@ -1260,7 +1287,7 @@ export const TopFolder = ({ active = 0, subActive, setSubActive }: any) => {
 						)
 					: 0
 			}`,
-			color: "linear-gradient(90.18deg, #84C7DB -52.19%, #377FB6 81.92%)",
+			color: "linear-gradient(90.18deg, #527B88 -52.19%, #357AAF 81.92%)",
 		},
 	];
 

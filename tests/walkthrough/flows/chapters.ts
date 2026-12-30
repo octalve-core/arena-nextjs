@@ -763,6 +763,13 @@ export async function agentManagesTransactions(wt: Walkthrough): Promise<void> {
 			async () => {
 				await wt.click(row(phone).getByRole("checkbox"));
 				await wt.click(page.getByRole("button", { name: button }));
+				// deleting several asks first (ISS-0095)
+				if (button === "delete selected")
+					await wt.click(
+						page
+							.getByRole("dialog")
+							.getByRole("button", { name: "delete", exact: true })
+					);
 				await closeSuccess(wt);
 			}
 		);

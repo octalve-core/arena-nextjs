@@ -15,14 +15,14 @@ const ManageWallet = () => {
 				name: "Monnify",
 				type: "link",
 				link: `/${params?.page}/${params?.id}/monnify`,
-				color: "linear-gradient(90deg, #DE0DE2 16.14%, #0E102D 101.45%)",
+				color: "linear-gradient(90deg, #CC0CD0 16.14%, #0E102D 101.45%)",
 				textColor: "white",
 			},
 			{
 				name: "Flutterwave",
 				type: "link",
 				link: `/${params?.page}/${params?.id}/flutterwave`,
-				color: "linear-gradient(90deg, #F45F83 16.14%, #9E1A2A 101.45%)",
+				color: "linear-gradient(90deg, #C34C69 16.14%, #9E1A2A 101.45%)",
 				textColor: "white",
 			},
 			{
@@ -30,12 +30,13 @@ const ManageWallet = () => {
 				type: "link",
 				link: `/${params?.page}/${params?.id}/paystack`,
 				color: "linear-gradient(96.86deg, #F2E553 18.88%, #FF9900 125.77%)",
+				textColor: "#000",
 			},
 			{
 				name: "Manual",
 				type: "link",
 				link: `/${params?.page}/${params?.id}/manual`,
-				color: "linear-gradient(90.18deg, #3199B7 -52.19%, #144468 81.92%)",
+				color: "linear-gradient(90.18deg, #287E97 -52.19%, #144468 81.92%)",
 				textColor: "white",
 			},
 			// {

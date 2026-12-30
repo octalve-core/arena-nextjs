@@ -99,5 +99,7 @@ Severity is a first estimate from reading the code. Items found by static analys
 | [ISS-0091](ISS-0091-an-error-showed-a-green-tick-half-of-the-time.md)                                     | Low      | An error showed a green tick half of the time                                                                     | Fixed                                    |
 | [ISS-0092](ISS-0092-dialogs-had-no-name-for-a-screen-reader.md)                                           | Low      | Dialogs had no name for a screen reader                                                                           | Fixed                                    |
 | [ISS-0093](ISS-0093-some-rows-and-tiles-reacted-to-the-mouse-only.md)                                     | Low      | Some rows and tiles reacted to the mouse only                                                                     | Fixed                                    |
+| [ISS-0094](ISS-0094-white-text-on-light-tiles-was-hard-to-read.md)                                        | Low      | White text on light tiles was hard to read                                                                        | Fixed                                    |
+| [ISS-0095](ISS-0095-delete-selected-did-not-ask-first.md)                                                 | Low      | "delete selected" did not ask first                                                                               | Fixed                                    |
 
 New issue: copy [`template.md`](template.md).
