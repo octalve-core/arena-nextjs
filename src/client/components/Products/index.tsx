@@ -11,14 +11,14 @@ export let productArr = [
 	{
 		name: "Airtime",
 		link: "/airtime",
-		color: "linear-gradient(90deg, #DE0DE2 16.14%, #880EC2 101.45%)",
+		color: "linear-gradient(90deg, #CC0CD0 16.14%, #880EC2 101.45%)",
 		textColor: "white",
 		icon: <BsTelephoneFill className="iconDash tw-text-[#0ea5e9]" />,
 	},
 	{
 		name: "Data",
 		link: "/data",
-		color: "linear-gradient(90.18deg, #3199B7 -52.19%, #144468 81.92%)",
+		color: "linear-gradient(90.18deg, #287E97 -52.19%, #144468 81.92%)",
 		textColor: "white",
 		icon: <BsPhone className="iconDash tw-text-[#2563eb]" />,
 	},
@@ -35,7 +35,7 @@ export let productArr = [
 		? {
 				name: "Recharge Cards",
 				link: "/airtime_pin",
-				color: "linear-gradient(90deg, #DE0DE2 16.14%, #0E102D 101.45%)",
+				color: "linear-gradient(90deg, #CC0CD0 16.14%, #0E102D 101.45%)",
 				textColor: "white",
 				icon: <SiCoderwall className="iconDash" />,
 			}
@@ -50,14 +50,14 @@ export let productArr = [
 	{
 		name: "Cable Subscriptions",
 		link: "/tv-subscriptions",
-		color: "linear-gradient(90.18deg, #6CB731 -52.19%, #0F5A16 81.92%)",
+		color: "linear-gradient(90.18deg, #4D8223 -52.19%, #0F5A16 81.92%)",
 		textColor: "white",
 		icon: <IoTvSharp className="iconDash tw-text-[#0ea5e9]" />,
 	},
 	{
 		name: "Electricity bills",
 		link: "/electricity-bills",
-		color: "linear-gradient(90deg, #E43369 16.14%, #C20E19 101.45%)",
+		color: "linear-gradient(90deg, #D93064 16.14%, #C20E19 101.45%)",
 		textColor: "white",
 		icon: <BsPlugFill className="iconDash tw-text-[#e11d48]" />,
 	},

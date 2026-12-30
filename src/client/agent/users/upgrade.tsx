@@ -26,7 +26,7 @@ const UpgradeMain = () => {
 			number: upgrade?.upgrade?.length
 				? numberWithCommas(upgrade?.upgrade?.length)
 				: 0,
-			color: "linear-gradient(90.18deg, #84C7DB -52.19%, #377FB6 81.92%)",
+			color: "linear-gradient(90.18deg, #527B88 -52.19%, #357AAF 81.92%)",
 		},
 		{
 			icon: icon2,
@@ -37,7 +37,7 @@ const UpgradeMain = () => {
 							?.length
 					) || 0
 				: 0,
-			color: "linear-gradient(90deg, #D88ADA 16.14%, #CA64FB 101.45%)",
+			color: "linear-gradient(90deg, #98619A 16.14%, #A350CA 101.45%)",
 		},
 		{
 			icon: icon3,

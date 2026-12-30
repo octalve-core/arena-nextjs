@@ -18,7 +18,9 @@ The page asks for its own figures.
 
 ## Left
 
-The API also returns BudPay's totals, which the page does not show: nothing in the app takes payments through BudPay.
+The page now shows BudPay's totals too, which the API always returned. Nothing in the app takes payments through BudPay, so they are zero unless a record says otherwise.
+
+Amounts in the millions were cut off on phones and tablets, more so with the sixth column. This table now has wider columns and scrolls sideways.
 
 ## How it was found
 
